@@ -1,258 +1,286 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Get All Storage Containers"
+  title: OpenSpecimen API — Get All Storage Containers
   description: |
-    Get All Storage Containers — generated from repository inspection.
+    Get All Storage Containers — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java` (`getStorageContainers`).
+  version: master
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: StorageContainers
-    description: "Operations from `StorageContainersController.java`"
+- name: StorageContainers
+  description: Operations from `StorageContainersController.java`
 paths:
   /storage-containers:
     get:
       operationId: getStorageContainers
-      summary: getStorageContainers
-      description: "GET /storage-containers — `StorageContainersController.java`.`getStorageContainers`"
+      summary: Get All Storage Containers
+      description: |-
+        `GET /storage-containers` - `StorageContainersController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X GET "https://<host>/openspecimen/rest/ng/storage-containers" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN"
+        ```
       tags:
-        - StorageContainers
+      - StorageContainers
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       parameters:
-        - name: id
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: integer
-              format: int64
-        - name: name
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: naam
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: barcode
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-        - name: site
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: canHold
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: onlyFreeContainers
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: startAt
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: maxResults
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 100
-        - name: parentContainerId
-          in: query
-          required: false
-          schema:
+      - name: id
+        in: query
+        required: false
+        description: Numeric identifier of the storagecontainer.
+        schema:
+          type: array
+          items:
             type: integer
             format: int64
-        - name: includeChildren
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: topLevelContainers
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: specimenClass
-          in: query
-          required: false
-          schema:
+        example:
+        - 1001
+      - name: name
+        in: query
+        required: false
+        description: Filter / option `name` (name).
+        schema:
+          type: string
+        example: Sample name
+      - name: naam
+        in: query
+        required: false
+        description: Filter / option `naam` (naam).
+        schema:
+          type: array
+          items:
             type: string
-        - name: specimenType
-          in: query
-          required: false
-          schema:
+        example:
+        - naam
+      - name: barcode
+        in: query
+        required: false
+        description: Filter / option `barcode` (barcode).
+        schema:
+          type: array
+          items:
             type: string
-        - name: storeSpecimensEnabled
-          in: query
-          required: false
-          schema:
-            type: boolean
-        - name: usageMode
-          in: query
-          required: false
-          schema:
+        example:
+        - barcode
+      - name: site
+        in: query
+        required: false
+        description: Filter / option `site` (site).
+        schema:
+          type: string
+        example: site
+      - name: canHold
+        in: query
+        required: false
+        description: Filter / option `canHold` (can hold).
+        schema:
+          type: string
+        example: canHold
+      - name: onlyFreeContainers
+        in: query
+        required: false
+        description: Filter / option `onlyFreeContainers` (only free containers).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: startAt
+        in: query
+        required: false
+        description: Zero-based index of the first record to return (paging).
+        schema:
+          type: integer
+          format: int32
+          default: 0
+        example: 0
+      - name: maxResults
+        in: query
+        required: false
+        description: Maximum number of records to return (paging).
+        schema:
+          type: integer
+          format: int32
+          default: 100
+        example: 100
+      - name: parentContainerId
+        in: query
+        required: false
+        description: Filter / option `parentContainerId` (parent container id).
+        schema:
+          type: integer
+          format: int64
+        example: 1001
+      - name: includeChildren
+        in: query
+        required: false
+        description: Filter / option `includeChildren` (include children).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: topLevelContainers
+        in: query
+        required: false
+        description: Filter / option `topLevelContainers` (top level containers).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: specimenClass
+        in: query
+        required: false
+        description: Filter / option `specimenClass` (specimen class).
+        schema:
+          type: string
+        example: specimenClass
+      - name: specimenType
+        in: query
+        required: false
+        description: Filter / option `specimenType` (specimen type).
+        schema:
+          type: string
+        example: specimenType
+      - name: storeSpecimensEnabled
+        in: query
+        required: false
+        description: Filter / option `storeSpecimensEnabled` (store specimens enabled).
+        schema:
+          type: boolean
+        example: false
+      - name: usageMode
+        in: query
+        required: false
+        description: Filter / option `usageMode` (usage mode).
+        schema:
+          type: string
+          default: ''
+        example: usageMode
+      - name: status
+        in: query
+        required: false
+        description: Filter / option `status` (status).
+        schema:
+          type: array
+          items:
             type: string
-            default: ""
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: array
-            items:
-              type: string
-            default: AVAILABLE
-        - name: hierarchical
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: includeStats
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: orderByStarred
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+          default:
+          - AVAILABLE
+        example:
+        - status
+      - name: hierarchical
+        in: query
+        required: false
+        description: Filter / option `hierarchical` (hierarchical).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: includeStats
+        in: query
+        required: false
+        description: When true, include usage statistics in each record.
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: orderByStarred
+        in: query
+        required: false
+        description: Filter / option `orderByStarred` (order by starred).
+        schema:
+          type: boolean
+          default: false
+        example: false
       responses:
         '200':
-          description: "Get All Storage Containers completed successfully (`GET /storage-containers`). Returns the standard OpenSpecimen JSON payload for this operation."
+          description: Get All Storage Containers succeeded.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/StorageContainerSummary"
+                  $ref: '#/components/schemas/StorageContainerSummary'
               example:
-                - id: 2001
-                  name: Freezer_A_Box_01
+              - id: 2001
+                name: Freezer_A_Box_01
         '400':
-          description: "Request failed validation or business rules for `GET /storage-containers` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Get All Storage Containers, invalid identifiers in the path, or domain constraints on storage containers."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                storageValidation:
-                  summary: "Storage validation failed"
+                accessDenied:
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
                   value:
-                    - code: USER_ERROR
-                      message: "Invalid storage container or position data."
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
         '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `GET /storage-containers` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `GET /storage-containers` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for storage containers operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                storageAccessDenied:
-                  summary: "Storage access denied"
-                  value:
-                    - code: SPECIMEN_CONTAINER_ACCESS_DENIED
-                      message: "You do not have access to this container."
-        '404':
-          description: "No rows matched filters for `GET /storage-containers` (`ErrorType.NOT_FOUND` or empty list depending on endpoint). Adjust query parameters such as name, label, or cpId."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                containerNotFound:
-                  summary: "Container not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Storage container not found."
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `GET /storage-containers` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X GET "https://<host>/openspecimen/rest/ng/storage-containers" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN"
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     StorageContainerSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerSummary.java`
       properties:
         id:
           type: integer
@@ -275,9 +303,9 @@ components:
         siteName:
           type: string
         storageLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         noOfColumns:
           type: integer
           format: int32
@@ -314,13 +342,13 @@ components:
         childContainers:
           type: array
           items:
-            $ref: "#/components/schemas/StorageContainerSummary"
+            $ref: '#/components/schemas/StorageContainerSummary'
         starred:
           type: boolean
         status:
           type: string
         blockedLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         freezerId:
           type: integer
           format: int64
@@ -330,9 +358,33 @@ components:
           type: string
         freezerDisplayName:
           type: string
+        allowedCollectionProtocols:
+          type: array
+          items:
+            type: string
+        calcAllowedCollectionProtocols:
+          type: array
+          items:
+            type: string
+        allowedSpecimenClasses:
+          type: array
+          items:
+            type: string
+        calcAllowedSpecimenClasses:
+          type: array
+          items:
+            type: string
+        allowedSpecimenTypes:
+          type: array
+          items:
+            type: string
+        calcAllowedSpecimenTypes:
+          type: array
+          items:
+            type: string
     StorageLocationSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`
       properties:
         id:
           type: integer
@@ -355,10 +407,9 @@ components:
         reservationId:
           type: string
         checkoutBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         checkoutTime:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         checkoutComments:
           type: string
         siteId:
@@ -372,7 +423,7 @@ components:
           type: string
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -416,8 +467,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -425,33 +475,34 @@ components:
         daysBeforePasswordExpiry:
           type: integer
           format: int32
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'

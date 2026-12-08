@@ -1,167 +1,147 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Get CPR Consent Form"
+  title: OpenSpecimen API — Get CPR Consent Form
   description: |
-    Get CPR Consent Form — generated from repository inspection.
+    Get CPR Consent Form — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java` (`downloadConsentForm`).
+  version: master
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: CollectionProtocolRegistrations
-    description: "Operations from `CollectionProtocolRegistrationsController.java`"
+- name: CollectionProtocolRegistrations
+  description: Operations from `CollectionProtocolRegistrationsController.java`
 paths:
   /collection-protocol-registrations/{cprId}/consent-form:
     get:
       operationId: downloadConsentForm
-      summary: downloadConsentForm
-      description: "GET /collection-protocol-registrations/{id}/consent-form — `CollectionProtocolRegistrationsController.java`.`downloadConsentForm`"
+      summary: Get CPR Consent Form
+      description: |-
+        `GET /collection-protocol-registrations/{cprId}/consent-form` - `CollectionProtocolRegistrationsController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X GET "https://<host>/openspecimen/rest/ng/collection-protocol-registrations/11/consent-form" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN"
+        ```
       tags:
-        - CollectionProtocolRegistrations
+      - CollectionProtocolRegistrations
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+      - name: cprId
+        in: path
+        required: true
+        description: Path variable `cprId` (cpr id).
+        schema:
+          type: integer
+          format: int64
+        example: 11
       responses:
         '200':
-          description: "Get CPR Consent Form completed successfully (`GET /collection-protocol-registrations/{cprId}/consent-form`). Returns the standard OpenSpecimen JSON payload for this operation."
+          description: Get CPR Consent Form succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/void"
+                $ref: '#/components/schemas/void'
               example:
                 contentType: application/pdf
                 fileName: consent_PT_001.pdf
         '400':
-          description: "Request failed validation or business rules for `GET /collection-protocol-registrations/{cprId}/consent-form` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Get CPR Consent Form, invalid identifiers in the path, or domain constraints on collection protocol registrations. Examples: invalid `cpId`, closed CP, or duplicate registration for the participant."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                cprValidation:
-                  summary: "CPR validation failed"
+                notFound:
+                  summary: No record for the given identifier (OpenSpecimen returns 400, not 404)
                   value:
-                    - code: USER_ERROR
-                      message: "Invalid CPR or participant registration data."
+                  - code: CPR_NOT_FOUND
+                    message: Participant does not exist.
+                accessDenied:
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
+                  value:
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
         '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `GET /collection-protocol-registrations/{cprId}/consent-form` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `GET /collection-protocol-registrations/{cprId}/consent-form` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for collection protocol registrations operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                cprForbidden:
-                  summary: "CPR access denied"
-                  value:
-                    - code: FORBIDDEN
-                      message: "You do not have permission for this collection protocol."
-        '404':
-          description: "No entity exists for the identifiers in `GET /collection-protocol-registrations/{cprId}/consent-form` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                cprNotFound:
-                  summary: "CPR not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Collection protocol registration not found."
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `GET /collection-protocol-registrations/{cprId}/consent-form` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X GET "https://<host>/openspecimen/rest/ng/collection-protocol-registrations/11/consent-form" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN"
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     void:
       type: object
-      description: "Type `void` (Java source not found in repository)"
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
-    OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Type `void` (Java source not found in repository)
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'

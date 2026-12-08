@@ -1,145 +1,152 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Create Specimen Aliquots"
+  title: OpenSpecimen API — Create Specimen Aliquots
   description: |
-    Create Specimen Aliquots — generated from repository inspection.
+    Create Specimen Aliquots — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimensController.java` (`catalogOp`).
     DTO: `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java`.
+  version: v12.2
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: Specimens
-    description: "Operations from `SpecimensController.java`"
+- name: Specimens
+  description: Operations from `SpecimensController.java`
 paths:
-  /specimens/aliquots:
+  /specimens:
     post:
       operationId: createSpecimenAliquots
-      summary: "Create Specimen Aliquots"
-      description: "Catalog endpoint `POST /specimens/aliquots` documented for OpenSpecimen core API. Java `@RequestMapping` may differ or be absent on this branch; schemas/examples follow the catalog DTO."
+      summary: Create Specimen Aliquots
+      description: |-
+        `POST /specimens` - `SpecimensController.java`.
+        Aliquots are created with `POST /specimens` using `lineage: Aliquot` and the parent specimen ID.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X POST "https://<host>/openspecimen/rest/ng/specimens" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"lineage": "Aliquot", "parentId": 1001, "initialQty": 0.5}'
+        ```
       tags:
-        - Specimens
+      - Specimens
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SpecimenDetail"
-            example:
-              noOfAliquots: 4
-              parentSpecimenId: 1001
-              qtyPerAliquot: 2.5
+              $ref: '#/components/schemas/SpecimenDetail'
+            examples:
+              minimal:
+                summary: Only the required fields
+                value:
+                  lineage: Aliquot
+                  parentId: 1001
+                  initialQty: 0.5
+        description: 'Required: `lineage`, `parentId`, `initialQty`. `initialQty` is required while the `biospecimen.mandatory_aliquot_qty` setting is on (default) and the aliquot has no requirement quantity.'
       responses:
-        '201':
-          description: "Create Specimen Aliquots completed successfully (`POST /specimens/aliquots`). Returns the standard OpenSpecimen JSON payload for this operation."
+        '200':
+          description: Create Specimen Aliquots succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SpecimenDetail"
+                $ref: '#/components/schemas/SpecimenDetail'
               example:
-                - id: 1002
-                  label: SPEC_001-A1
-                  availableQty: 2.5
+                id: 1001
+                label: BRC-001-0001-SER-01
+                lineage: Aliquot
+                specimenClass: Fluid
+                status: Collected
+                activityStatus: Active
+                parentId: 1001
+                initialQty: 0.5
         '400':
-          description: "Request failed validation or business rules for `POST /specimens/aliquots` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Create Specimen Aliquots, invalid identifiers in the path, or domain constraints on specimens. Examples: `SPECIMEN_LABEL_REQUIRED`, `SPECIMEN_DUP_LABEL`, insufficient quantity, or invalid status transition."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                specimenValidation:
-                  summary: "Specimen validation failed"
+                validationError:
+                  summary: Required field missing / business rule violated
                   value:
-                    - code: SPECIMEN_LABEL_REQUIRED
-                      message: "Specimen label is required."
+                  - code: SPECIMEN_PARENT_REQUIRED
+                    message: Parent specimen details required.
+                invalidRequest:
+                  summary: Malformed JSON or wrong value type
+                  value:
+                  - code: COMMON_INVALID_REQUEST
+                    message: Invalid request. Please consult API docs for more detail on API usage.
+                accessDenied:
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
+                  value:
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
         '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `POST /specimens/aliquots` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `POST /specimens/aliquots` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for specimens operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                specimenAccessDenied:
-                  summary: "Specimen access denied"
-                  value:
-                    - code: SPECIMEN_ACCESS_DENIED
-                      message: "You do not have access to this specimen."
-        '404':
-          description: "No entity exists for the identifiers in `POST /specimens/aliquots` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                specimenNotFound:
-                  summary: "Specimen not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Specimen not found for the given id."
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `POST /specimens/aliquots` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X POST "https://<host>/openspecimen/rest/ng/specimens" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"lineage": "Aliquot", "parentId": 1001, "initialQty": 0.5}'
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     SpecimenDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java`
       properties:
         id:
           type: integer
@@ -169,8 +176,7 @@ components:
         sprNo:
           type: string
         visitDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         cpShortTitle:
           type: string
         reqId:
@@ -219,27 +225,25 @@ components:
         parentLabel:
           type: string
         storageLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         storageType:
           type: string
         collector:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         collectionContainer:
           type: string
         collectionDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         receiver:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         storageSite:
           type: string
         activityStatus:
           type: string
         createdOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         code:
           type: string
         availabilityStatus:
@@ -252,7 +256,7 @@ components:
         externalIds:
           type: array
           items:
-            $ref: "#/components/schemas/NameValuePair"
+            $ref: '#/components/schemas/NameValuePair'
         labelAutoPrintMode:
           type: string
         printLabel:
@@ -260,9 +264,9 @@ components:
         preBarcodedTube:
           type: boolean
         collectionEvent:
-          $ref: "#/components/schemas/CollectionEventDetail"
+          $ref: '#/components/schemas/CollectionEventDetail'
         receivedEvent:
-          $ref: "#/components/schemas/ReceivedEventDetail"
+          $ref: '#/components/schemas/ReceivedEventDetail'
         labelFmt:
           type: string
         biohazards:
@@ -274,19 +278,19 @@ components:
         children:
           type: array
           items:
-            $ref: "#/components/schemas/SpecimenDetail"
+            $ref: '#/components/schemas/SpecimenDetail'
         specimensPool:
           type: array
           items:
-            $ref: "#/components/schemas/SpecimenInfo"
+            $ref: '#/components/schemas/SpecimenInfo'
         pooledSpecimens:
           type: array
           items:
-            $ref: "#/components/schemas/SpecimenInfo"
+            $ref: '#/components/schemas/SpecimenInfo'
         poolSpecimen:
           type: boolean
         extensionDetail:
-          $ref: "#/components/schemas/ExtensionDetail"
+          $ref: '#/components/schemas/ExtensionDetail'
         reserved:
           type: boolean
         forceDelete:
@@ -303,7 +307,7 @@ components:
         checkedOut:
           type: boolean
         checkoutPosition:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         kitLabel:
           type: string
         kitBarcode:
@@ -313,9 +317,13 @@ components:
         ancestorId:
           type: integer
           format: int64
+      required:
+      - lineage
+      - parentId
+      - initialQty
     StorageLocationSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`
       properties:
         id:
           type: integer
@@ -338,10 +346,9 @@ components:
         reservationId:
           type: string
         checkoutBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         checkoutTime:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         checkoutComments:
           type: string
         siteId:
@@ -355,7 +362,7 @@ components:
           type: string
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -397,8 +404,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -408,7 +414,7 @@ components:
           format: int32
     NameValuePair:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/NameValuePair.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/NameValuePair.java`
       properties:
         name:
           type: string
@@ -416,16 +422,15 @@ components:
           type: string
     CollectionEventDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionEventDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionEventDetail.java`
       properties:
         id:
           type: integer
           format: int64
         time:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         user:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         comments:
           type: string
         specimenLabel:
@@ -441,16 +446,15 @@ components:
           type: string
     ReceivedEventDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ReceivedEventDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ReceivedEventDetail.java`
       properties:
         id:
           type: integer
           format: int64
         time:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         user:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         comments:
           type: string
         specimenLabel:
@@ -466,7 +470,7 @@ components:
           type: string
     SpecimenInfo:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java`
       properties:
         id:
           type: integer
@@ -496,8 +500,7 @@ components:
         sprNo:
           type: string
         visitDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         cpShortTitle:
           type: string
         reqId:
@@ -546,27 +549,25 @@ components:
         parentLabel:
           type: string
         storageLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         storageType:
           type: string
         collector:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         collectionContainer:
           type: string
         collectionDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         receiver:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         storageSite:
           type: string
         activityStatus:
           type: string
         createdOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         code:
           type: string
         availabilityStatus:
@@ -579,7 +580,7 @@ components:
         externalIds:
           type: array
           items:
-            $ref: "#/components/schemas/NameValuePair"
+            $ref: '#/components/schemas/NameValuePair'
         labelAutoPrintMode:
           type: string
         printLabel:
@@ -588,7 +589,7 @@ components:
           type: boolean
     ExtensionDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`
       properties:
         id:
           type: integer
@@ -604,7 +605,7 @@ components:
         dataEntryStatus:
           type: string
         attrsMap:
-          $ref: "#/components/schemas/Map"
+          $ref: '#/components/schemas/Map'
         useUdn:
           type: boolean
         name:
@@ -614,43 +615,52 @@ components:
         caption:
           type: string
         value:
-
+          description: Any JSON value (Java `Object`).
         type:
           type: string
         displayValue:
           type: string
         codedValue:
           type: string
+        attrs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttrDetail'
     Map:
       type: object
-      description: "Type `Map` (Java source not found in repository)"
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
+      description: Free-form JSON object (Java `Map`).
+      additionalProperties: true
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'
+    AttrDetail:
+      type: object
+      description: Type `AttrDetail` (Java source not found in repository)

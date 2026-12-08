@@ -146,8 +146,9 @@ def strip_generics(java_type: str) -> str:
 
 
 def generic_arg(java_type: str) -> str | None:
-    m = re.search(r"<([^<>]+)>", java_type)
-    return m.group(1).strip() if m else None
+    """Outermost generic argument: `List<Map<String, Object>>` -> `Map<String, Object>`."""
+    start, end = java_type.find("<"), java_type.rfind(">")
+    return java_type[start + 1:end].strip() if 0 <= start < end else None
 
 
 def tag_from_controller_class(class_name: str) -> str:
@@ -411,16 +412,21 @@ def parse_java_class(path: Path) -> JavaClassModel:
             fields=[],
             source_path=path,
         )
-    class_m = re.search(r"public\s+class\s+(\w+)(?:\s+extends\s+(\w+))?", text)
+    class_m = re.search(
+        r"public\s+(?:abstract\s+|final\s+)*(class|interface)\s+(\w+)(?:<[^>{]*>)?(?:\s+extends\s+(\w+))?", text
+    )
     if not class_m:
         raise ValueError(f"Could not parse class declaration in {path}")
-    simple_name = class_m.group(1)
-    extends = class_m.group(2)
+    if class_m.group(1) == "interface":
+        return JavaClassModel(simple_name=class_m.group(2), extends=None, fields=[], source_path=path)
+    simple_name = class_m.group(2)
+    extends = class_m.group(3)
     json_ignore = parse_json_ignore_fields(text)
 
     fields: list[JavaField] = []
     for block, java_type, fname in re.findall(
-        r"((?:@\w+(?:\([^)]*\))?\s*)*)private\s+([\w<>,\s]+)\s+(\w+)\s*;",
+        # Fields may carry an initializer (`= new ArrayList<>()`); static constants are not JSON properties.
+        r"((?:@\w+(?:\([^)]*\))?\s*)*)private\s+(?!static\b)(?:final\s+)?([\w<>,\s\?\[\]]+?)\s+(\w+)\s*(?:=[^;]*)?;",
         text,
     ):
         if "@JsonIgnore" in block:
@@ -488,6 +494,8 @@ class SchemaRegistry:
                 "type": "array",
                 "items": self.java_type_to_schema(inner),
             }
+        if raw.startswith("Map<") or raw == "Map":
+            return {"type": "object", "additionalProperties": True}
         base = strip_generics(raw)
         if not base:
             return {"type": "string"}

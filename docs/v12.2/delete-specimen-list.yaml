@@ -1,145 +1,129 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Delete Specimen List"
+  title: OpenSpecimen API — Delete Specimen List
   description: |
-    Delete Specimen List — generated from repository inspection.
+    Delete Specimen List — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java` (`deleteSpecimenList`).
+  version: v12.2
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: SpecimenLists
-    description: "Operations from `SpecimenListsController.java`"
+- name: SpecimenLists
+  description: Operations from `SpecimenListsController.java`
 paths:
   /specimen-lists/{id}:
     delete:
       operationId: deleteSpecimenList
-      summary: deleteSpecimenList
-      description: "DELETE /specimen-lists/{listId} — `SpecimenListsController.java`.`deleteSpecimenList`"
+      summary: Delete Specimen List
+      description: |-
+        `DELETE /specimen-lists/{id}` - `SpecimenListsController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X DELETE "https://<host>/openspecimen/rest/ng/specimen-lists/1001" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN"
+        ```
       tags:
-        - SpecimenLists
+      - SpecimenLists
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       parameters:
-        - name: listId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+      - name: id
+        in: path
+        required: true
+        description: Numeric identifier of the specimenlist.
+        schema:
+          type: integer
+          format: int64
+        example: 1001
       responses:
         '200':
-          description: "Delete Specimen List completed successfully (`DELETE /specimen-lists/{id}`). Returns the standard OpenSpecimen JSON payload for this operation."
+          description: Delete Specimen List succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SpecimenListDetail"
+                $ref: '#/components/schemas/SpecimenListDetail'
               example:
-                deleted: true
+                id: 1001
         '400':
-          description: "Request failed validation or business rules for `DELETE /specimen-lists/{id}` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Delete Specimen List, invalid identifiers in the path, or domain constraints on specimen lists."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                requestValidation:
-                  summary: "Request validation failed"
-                  value:
-                    - code: USER_ERROR
-                      message: "Invalid request for Delete Specimen List."
-        '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `DELETE /specimen-lists/{id}` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `DELETE /specimen-lists/{id}` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for specimen lists operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                accessDenied:
-                  summary: "Access denied"
-                  value:
-                    - code: FORBIDDEN
-                      message: "You are not authorized for Delete Specimen List."
-        '404':
-          description: "No entity exists for the identifiers in `DELETE /specimen-lists/{id}` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
                 notFound:
-                  summary: "Resource not found"
+                  summary: No record for the given identifier (OpenSpecimen returns 400, not 404)
                   value:
-                    - code: NOT_FOUND
-                      message: "Resource not found for DELETE /specimen-lists/{id}."
+                  - code: SPECIMEN_LIST_NOT_FOUND
+                    message: Specimen cart 1001 does not exist.
+                accessDenied:
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
+                  value:
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `DELETE /specimen-lists/{id}` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                internalError:
-                  summary: "Internal error"
-                  value:
-                    - code: internal_error
-                      message: "An unexpected error occurred."
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X DELETE "https://<host>/openspecimen/rest/ng/specimen-lists/1001" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN"
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     SpecimenListDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListDetail.java`
       properties:
         id:
           type: integer
@@ -149,13 +133,11 @@ components:
         description:
           type: string
         createdOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         lastUpdatedOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         owner:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         defaultList:
           type: boolean
         specimenCount:
@@ -173,11 +155,11 @@ components:
         sharedWith:
           type: array
           items:
-            $ref: "#/components/schemas/UserSummary"
+            $ref: '#/components/schemas/UserSummary'
         sharedWithGroups:
           type: array
           items:
-            $ref: "#/components/schemas/UserGroupSummary"
+            $ref: '#/components/schemas/UserGroupSummary'
         specimenIds:
           type: array
           items:
@@ -185,7 +167,7 @@ components:
             format: int64
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -227,8 +209,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -238,7 +219,7 @@ components:
           format: int32
     UserGroupSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/UserGroupSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/UserGroupSummary.java`
       properties:
         id:
           type: integer
@@ -254,33 +235,34 @@ components:
           format: int32
         activityStatus:
           type: string
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'

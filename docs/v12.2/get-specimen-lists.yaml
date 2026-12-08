@@ -1,179 +1,168 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Get Specimen Lists"
+  title: OpenSpecimen API — Get Specimen Lists
   description: |
-    Get Specimen Lists — generated from repository inspection.
+    Get Specimen Lists — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java` (`getSpecimenLists`).
+  version: v12.2
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: SpecimenLists
-    description: "Operations from `SpecimenListsController.java`"
+- name: SpecimenLists
+  description: Operations from `SpecimenListsController.java`
 paths:
   /specimen-lists:
     get:
       operationId: getSpecimenLists
-      summary: getSpecimenLists
-      description: "GET /specimen-lists — `SpecimenListsController.java`.`getSpecimenLists`"
+      summary: Get Specimen Lists
+      description: |-
+        `GET /specimen-lists` - `SpecimenListsController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X GET "https://<host>/openspecimen/rest/ng/specimen-lists" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN"
+        ```
       tags:
-        - SpecimenLists
+      - SpecimenLists
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       parameters:
-        - name: name
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: folderId
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-        - name: startAt
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: maxResults
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 100
-        - name: includeStats
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: orderByStarred
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: name
+        in: query
+        required: false
+        description: Filter / option `name` (name).
+        schema:
+          type: string
+        example: Sample name
+      - name: folderId
+        in: query
+        required: false
+        description: Filter / option `folderId` (folder id).
+        schema:
+          type: integer
+          format: int64
+        example: 1001
+      - name: startAt
+        in: query
+        required: false
+        description: Zero-based index of the first record to return (paging).
+        schema:
+          type: integer
+          format: int32
+          default: 0
+        example: 0
+      - name: maxResults
+        in: query
+        required: false
+        description: Maximum number of records to return (paging).
+        schema:
+          type: integer
+          format: int32
+          default: 100
+        example: 100
+      - name: includeStats
+        in: query
+        required: false
+        description: When true, include usage statistics in each record.
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: orderByStarred
+        in: query
+        required: false
+        description: Filter / option `orderByStarred` (order by starred).
+        schema:
+          type: boolean
+          default: false
+        example: false
       responses:
         '200':
-          description: "Get Specimen Lists completed successfully (`GET /specimen-lists`). Returns the standard OpenSpecimen JSON payload for this operation."
+          description: Get Specimen Lists succeeded.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/SpecimenListSummary"
+                  $ref: '#/components/schemas/SpecimenListSummary'
               example:
-                - id: 50
-                  name: "High Priority Aliquots"
+              - id: 50
+                name: High Priority Aliquots
         '400':
-          description: "Request failed validation or business rules for `GET /specimen-lists` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Get Specimen Lists, invalid identifiers in the path, or domain constraints on specimen lists."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                requestValidation:
-                  summary: "Request validation failed"
-                  value:
-                    - code: USER_ERROR
-                      message: "Invalid request for Get Specimen Lists."
-        '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `GET /specimen-lists` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `GET /specimen-lists` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for specimen lists operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
                 accessDenied:
-                  summary: "Access denied"
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
                   value:
-                    - code: FORBIDDEN
-                      message: "You are not authorized for Get Specimen Lists."
-        '404':
-          description: "No rows matched filters for `GET /specimen-lists` (`ErrorType.NOT_FOUND` or empty list depending on endpoint). Adjust query parameters such as name, label, or cpId."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                notFound:
-                  summary: "Resource not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Resource not found for GET /specimen-lists."
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `GET /specimen-lists` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                internalError:
-                  summary: "Internal error"
-                  value:
-                    - code: internal_error
-                      message: "An unexpected error occurred."
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X GET "https://<host>/openspecimen/rest/ng/specimen-lists" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN"
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     SpecimenListSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListSummary.java`
       properties:
         id:
           type: integer
@@ -183,13 +172,11 @@ components:
         description:
           type: string
         createdOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         lastUpdatedOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         owner:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         defaultList:
           type: boolean
         specimenCount:
@@ -206,7 +193,7 @@ components:
           format: int64
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -248,8 +235,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -257,33 +243,34 @@ components:
         daysBeforePasswordExpiry:
           type: integer
           format: int32
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'

@@ -1,238 +1,28 @@
 [
   {
-    "name": "Sign In",
-    "method": "POST",
-    "path": "/sessions"
-  },
-  {
-    "name": "Sign Out",
-    "method": "DELETE",
-    "path": "/sessions"
-  },
-  {
-    "name": "Get Version",
-    "method": "GET",
-    "path": "/version"
-  },
-  {
-    "name": "Get About",
-    "method": "GET",
-    "path": "/about"
-  },
-  {
-    "name": "Get All Biohazards",
-    "method": "GET",
-    "path": "/biohazards"
-  },
-  {
-    "name": "Get Biohazard",
-    "method": "GET",
-    "path": "/biohazards/{id}"
-  },
-  {
-    "name": "Create Biohazard",
-    "method": "POST",
-    "path": "/biohazards"
-  },
-  {
-    "name": "Update Biohazard",
-    "method": "PUT",
-    "path": "/biohazards/{id}"
-  },
-  {
-    "name": "Patch Biohazard",
-    "method": "PATCH",
-    "path": "/biohazards/{id}"
-  },
-  {
-    "name": "Delete Biohazard",
-    "method": "DELETE",
-    "path": "/biohazards/{id}"
-  },
-  {
-    "name": "Get All Collection Protocols",
-    "method": "GET",
-    "path": "/collection-protocols"
-  },
-  {
-    "name": "Get Collection Protocol",
-    "method": "GET",
-    "path": "/collection-protocols/{id}"
-  },
-  {
-    "name": "Create Collection Protocol",
-    "method": "POST",
-    "path": "/collection-protocols"
-  },
-  {
-    "name": "Update Collection Protocol",
-    "method": "PUT",
-    "path": "/collection-protocols/{id}"
-  },
-  {
-    "name": "Delete Collection Protocol",
-    "method": "DELETE",
-    "path": "/collection-protocols/{id}"
-  },
-  {
-    "name": "Merge Collection Protocols",
-    "method": "POST",
-    "path": "/collection-protocols/{id}/merge"
-  },
-  {
-    "name": "Get All Consent Tiers",
-    "method": "GET",
-    "path": "/collection-protocols/{cpId}/consent-tiers"
-  },
-  {
     "name": "Add Consent Tier",
     "method": "POST",
     "path": "/collection-protocols/{cpId}/consent-tiers"
   },
   {
-    "name": "Update Consent Tier",
+    "name": "Assign User Role",
+    "method": "POST",
+    "path": "/rbac/subjects/{userId}/roles"
+  },
+  {
+    "name": "Change User Password",
     "method": "PUT",
-    "path": "/collection-protocols/{cpId}/consent-tiers/{tierId}"
+    "path": "/users/password"
   },
   {
-    "name": "Delete Consent Tier",
-    "method": "DELETE",
-    "path": "/collection-protocols/{cpId}/consent-tiers/{tierId}"
-  },
-  {
-    "name": "Get All Collection Protocol Events",
-    "method": "GET",
-    "path": "/collection-protocol-events"
-  },
-  {
-    "name": "Get Collection Protocol Event",
-    "method": "GET",
-    "path": "/collection-protocol-events/{id}"
-  },
-  {
-    "name": "Create Collection Protocol Event",
+    "name": "Check In Out Specimens",
     "method": "POST",
-    "path": "/collection-protocol-events"
+    "path": "/specimens/check-in-out"
   },
   {
-    "name": "Update Collection Protocol Event",
-    "method": "PUT",
-    "path": "/collection-protocol-events/{id}"
-  },
-  {
-    "name": "Delete Collection Protocol Event",
-    "method": "DELETE",
-    "path": "/collection-protocol-events/{id}"
-  },
-  {
-    "name": "Get Event Specimen Requirements",
-    "method": "GET",
-    "path": "/collection-protocol-events/{eventId}/specimen-requirements"
-  },
-  {
-    "name": "Get Specimen Requirement",
-    "method": "GET",
-    "path": "/specimen-requirements/{id}"
-  },
-  {
-    "name": "Create Specimen Requirement",
-    "method": "POST",
-    "path": "/specimen-requirements"
-  },
-  {
-    "name": "Create Aliquot Requirements",
-    "method": "POST",
-    "path": "/specimen-requirements/{id}/aliquots"
-  },
-  {
-    "name": "Create Derived Specimen Requirement",
-    "method": "POST",
-    "path": "/specimen-requirements/{id}/derivatives"
-  },
-  {
-    "name": "Update Specimen Requirement",
-    "method": "PUT",
-    "path": "/specimen-requirements/{id}"
-  },
-  {
-    "name": "Reparent Specimen Requirement",
-    "method": "PUT",
-    "path": "/specimen-requirements/{id}/parent"
-  },
-  {
-    "name": "Delete Specimen Requirement",
-    "method": "DELETE",
-    "path": "/specimen-requirements/{id}"
-  },
-  {
-    "name": "Create CPR",
-    "method": "POST",
-    "path": "/collection-protocol-registrations"
-  },
-  {
-    "name": "Get CPR",
-    "method": "GET",
-    "path": "/collection-protocol-registrations/{id}"
-  },
-  {
-    "name": "Get CPR List",
-    "method": "GET",
-    "path": "/collection-protocol-registrations"
-  },
-  {
-    "name": "Update CPR",
-    "method": "PUT",
-    "path": "/collection-protocol-registrations/{id}"
-  },
-  {
-    "name": "Delete CPR",
-    "method": "DELETE",
-    "path": "/collection-protocol-registrations/{id}"
-  },
-  {
-    "name": "Get CPR Consents",
-    "method": "GET",
-    "path": "/collection-protocol-registrations/{cprId}/consents"
-  },
-  {
-    "name": "Create Participant",
-    "method": "POST",
-    "path": "/participants"
-  },
-  {
-    "name": "Get Participant",
-    "method": "GET",
-    "path": "/participants/{id}"
-  },
-  {
-    "name": "Match Participants",
-    "method": "POST",
-    "path": "/participants/match"
-  },
-  {
-    "name": "Update Participant",
-    "method": "PUT",
-    "path": "/participants/{id}"
-  },
-  {
-    "name": "Delete Participant",
-    "method": "DELETE",
-    "path": "/participants/{id}"
-  },
-  {
-    "name": "Create Visit",
-    "method": "POST",
-    "path": "/visits"
-  },
-  {
-    "name": "Get Visit",
-    "method": "GET",
-    "path": "/visits/{id}"
-  },
-  {
-    "name": "Get Visits",
-    "method": "GET",
-    "path": "/visits"
+    "name": "Check Specimen Exists",
+    "method": "HEAD",
+    "path": "/specimens"
   },
   {
     "name": "Collect Visit And Specimen",
@@ -240,19 +30,134 @@
     "path": "/visits/collect"
   },
   {
-    "name": "Update Visit",
-    "method": "PUT",
-    "path": "/visits/{id}"
-  },
-  {
-    "name": "Delete Visit",
-    "method": "DELETE",
-    "path": "/visits/{id}"
-  },
-  {
-    "name": "Upload SPR File",
+    "name": "Copy Specimen Requirement Tree",
     "method": "POST",
-    "path": "/visits/{id}/spr-file"
+    "path": "/specimen-requirements/{id}/copy"
+  },
+  {
+    "name": "Create Aliquot Requirements",
+    "method": "POST",
+    "path": "/specimen-requirements/{id}/aliquots"
+  },
+  {
+    "name": "Create Biohazard",
+    "method": "POST",
+    "path": "/permissible-values"
+  },
+  {
+    "name": "Create Collection Protocol Event",
+    "method": "POST",
+    "path": "/collection-protocol-events"
+  },
+  {
+    "name": "Create Collection Protocol",
+    "method": "POST",
+    "path": "/collection-protocols"
+  },
+  {
+    "name": "Create Container Type",
+    "method": "POST",
+    "path": "/container-types"
+  },
+  {
+    "name": "Create CPR",
+    "method": "POST",
+    "path": "/collection-protocol-registrations"
+  },
+  {
+    "name": "Create Department",
+    "method": "POST",
+    "path": "/departments"
+  },
+  {
+    "name": "Create Derived Specimen Requirement",
+    "method": "POST",
+    "path": "/specimen-requirements/{id}/derived"
+  },
+  {
+    "name": "Create Distribution Order",
+    "method": "POST",
+    "path": "/distribution-orders"
+  },
+  {
+    "name": "Create Distribution Protocol",
+    "method": "POST",
+    "path": "/distribution-protocols"
+  },
+  {
+    "name": "Create Export Job",
+    "method": "POST",
+    "path": "/export-jobs"
+  },
+  {
+    "name": "Create Import Job",
+    "method": "POST",
+    "path": "/import-jobs"
+  },
+  {
+    "name": "Create Institute",
+    "method": "POST",
+    "path": "/institutes"
+  },
+  {
+    "name": "Create Participant",
+    "method": "POST",
+    "path": "/participants"
+  },
+  {
+    "name": "Create Permissible Value",
+    "method": "POST",
+    "path": "/permissible-values"
+  },
+  {
+    "name": "Create Print Rule",
+    "method": "POST",
+    "path": "/print-rules"
+  },
+  {
+    "name": "Create Role",
+    "method": "POST",
+    "path": "/rbac/roles"
+  },
+  {
+    "name": "Create Shipment",
+    "method": "POST",
+    "path": "/shipments"
+  },
+  {
+    "name": "Create Site",
+    "method": "POST",
+    "path": "/sites"
+  },
+  {
+    "name": "Create Specimen Aliquots",
+    "method": "POST",
+    "path": "/specimens"
+  },
+  {
+    "name": "Create Specimen Derivatives",
+    "method": "POST",
+    "path": "/specimens"
+  },
+  {
+    "name": "Create Specimen Event",
+    "method": "POST",
+    "path": "/specimen-events/{formId}"
+  },
+  {
+    "name": "Create Specimen Events Bulk",
+    "method": "POST",
+    "path": "/specimen-events/{formId}"
+  },
+  {
+    "name": "Create Specimen List",
+    "method": "POST",
+    "path": "/specimen-lists"
+  },
+  {
+    "name": "Create Specimen Requirement",
+    "method": "POST",
+    "path": "/specimen-requirements"
   },
   {
     "name": "Create Specimen",
@@ -260,34 +165,104 @@
     "path": "/specimens"
   },
   {
-    "name": "Get Specimen",
-    "method": "GET",
-    "path": "/specimens/{id}"
+    "name": "Create Storage Container",
+    "method": "POST",
+    "path": "/storage-containers"
   },
   {
-    "name": "Get Specimens",
-    "method": "GET",
-    "path": "/specimens"
+    "name": "Create User",
+    "method": "POST",
+    "path": "/users"
   },
   {
-    "name": "Check Specimen Exists",
-    "method": "GET",
-    "path": "/specimens/exists"
+    "name": "Create Visit",
+    "method": "POST",
+    "path": "/visits"
   },
   {
-    "name": "Update Specimen",
-    "method": "PUT",
-    "path": "/specimens/{id}"
+    "name": "Delete Biohazard",
+    "method": "DELETE",
+    "path": "/permissible-values/{id}"
   },
   {
-    "name": "Update Specimen Status",
-    "method": "PUT",
-    "path": "/specimens/{id}/status"
+    "name": "Delete Collection Protocol Event",
+    "method": "DELETE",
+    "path": "/collection-protocol-events/{id}"
   },
   {
-    "name": "Update Specimens Status",
-    "method": "PUT",
-    "path": "/specimens/status"
+    "name": "Delete Collection Protocol",
+    "method": "DELETE",
+    "path": "/collection-protocols/{id}"
+  },
+  {
+    "name": "Delete Consent Tier",
+    "method": "DELETE",
+    "path": "/collection-protocols/{cpId}/consent-tiers/{tierId}"
+  },
+  {
+    "name": "Delete Container Type",
+    "method": "DELETE",
+    "path": "/container-types/{id}"
+  },
+  {
+    "name": "Delete CPR Consent Form",
+    "method": "DELETE",
+    "path": "/collection-protocol-registrations/{cprId}/consent-form"
+  },
+  {
+    "name": "Delete CPR",
+    "method": "DELETE",
+    "path": "/collection-protocol-registrations/{id}"
+  },
+  {
+    "name": "Delete Distribution Order",
+    "method": "DELETE",
+    "path": "/distribution-orders/{id}"
+  },
+  {
+    "name": "Delete Distribution Protocol",
+    "method": "DELETE",
+    "path": "/distribution-protocols/{id}"
+  },
+  {
+    "name": "Delete Form Data Record",
+    "method": "DELETE",
+    "path": "/forms/{formId}/data/{recordId}"
+  },
+  {
+    "name": "Delete Institute",
+    "method": "DELETE",
+    "path": "/institutes/{id}"
+  },
+  {
+    "name": "Delete Participant",
+    "method": "DELETE",
+    "path": "/participants/{id}"
+  },
+  {
+    "name": "Delete Print Rule",
+    "method": "DELETE",
+    "path": "/print-rules/{id}"
+  },
+  {
+    "name": "Delete Shipment",
+    "method": "DELETE",
+    "path": "/shipments/{id}"
+  },
+  {
+    "name": "Delete Site",
+    "method": "DELETE",
+    "path": "/sites/{id}"
+  },
+  {
+    "name": "Delete Specimen List",
+    "method": "DELETE",
+    "path": "/specimen-lists/{id}"
+  },
+  {
+    "name": "Delete Specimen Requirement",
+    "method": "DELETE",
+    "path": "/specimen-requirements/{id}"
   },
   {
     "name": "Delete Specimen",
@@ -300,129 +275,19 @@
     "path": "/specimens"
   },
   {
-    "name": "Get Specimen Dependent Entities",
-    "method": "GET",
-    "path": "/specimens/{id}/dependent-entities"
-  },
-  {
-    "name": "Create Specimen List",
-    "method": "POST",
-    "path": "/specimen-lists"
-  },
-  {
-    "name": "Get Specimen Lists",
-    "method": "GET",
-    "path": "/specimen-lists"
-  },
-  {
-    "name": "Get Specimen List",
-    "method": "GET",
-    "path": "/specimen-lists/{id}"
-  },
-  {
-    "name": "Update Specimen List",
-    "method": "PUT",
-    "path": "/specimen-lists/{id}"
-  },
-  {
-    "name": "Delete Specimen List",
+    "name": "Delete SPR File",
     "method": "DELETE",
-    "path": "/specimen-lists/{id}"
+    "path": "/visits/{id}/spr-file"
   },
   {
-    "name": "Get Specimen List Specimens",
-    "method": "GET",
-    "path": "/specimen-lists/{id}/specimens"
-  },
-  {
-    "name": "Update Specimen List Specimens",
-    "method": "PUT",
-    "path": "/specimen-lists/{id}/specimens"
-  },
-  {
-    "name": "Share Specimen List",
-    "method": "PUT",
-    "path": "/specimen-lists/{id}/share"
-  },
-  {
-    "name": "Create Distribution Protocol",
-    "method": "POST",
-    "path": "/distribution-protocols"
-  },
-  {
-    "name": "Get Distribution Protocol",
-    "method": "GET",
-    "path": "/distribution-protocols/{id}"
-  },
-  {
-    "name": "Update Distribution Protocol",
-    "method": "PUT",
-    "path": "/distribution-protocols/{id}"
-  },
-  {
-    "name": "Delete Distribution Protocol",
+    "name": "Delete User",
     "method": "DELETE",
-    "path": "/distribution-protocols/{id}"
+    "path": "/users/{id}"
   },
   {
-    "name": "Reserve Specimens For DP",
-    "method": "POST",
-    "path": "/distribution-protocols/{id}/reserved-specimens"
-  },
-  {
-    "name": "Create Distribution Order",
-    "method": "POST",
-    "path": "/distribution-orders"
-  },
-  {
-    "name": "Get Distribution Order",
-    "method": "GET",
-    "path": "/distribution-orders/{id}"
-  },
-  {
-    "name": "Get Distribution Orders",
-    "method": "GET",
-    "path": "/distribution-orders"
-  },
-  {
-    "name": "Get Distribution Order Items",
-    "method": "GET",
-    "path": "/distribution-orders/{id}/items"
-  },
-  {
-    "name": "Export Distribution Order",
-    "method": "GET",
-    "path": "/distribution-orders/{id}/export"
-  },
-  {
-    "name": "Update Distribution Order",
-    "method": "PUT",
-    "path": "/distribution-orders/{id}"
-  },
-  {
-    "name": "Delete Distribution Order",
+    "name": "Delete Visit",
     "method": "DELETE",
-    "path": "/distribution-orders/{id}"
-  },
-  {
-    "name": "Create Storage Container",
-    "method": "POST",
-    "path": "/storage-containers"
-  },
-  {
-    "name": "Get Storage Container",
-    "method": "GET",
-    "path": "/storage-containers/{id}"
-  },
-  {
-    "name": "Get All Storage Containers",
-    "method": "GET",
-    "path": "/storage-containers"
-  },
-  {
-    "name": "Update Storage Container",
-    "method": "PUT",
-    "path": "/storage-containers/{id}"
+    "path": "/visits/{id}"
   },
   {
     "name": "Disable Storage Container",
@@ -430,9 +295,119 @@
     "path": "/storage-containers/{id}"
   },
   {
-    "name": "Create Container Type",
+    "name": "Download Export Job Output",
+    "method": "GET",
+    "path": "/export-jobs/{jobId}/output"
+  },
+  {
+    "name": "Download Import Job Output",
+    "method": "GET",
+    "path": "/import-jobs/{jobId}/output"
+  },
+  {
+    "name": "Download Scheduled Job Run Result",
+    "method": "GET",
+    "path": "/scheduled-jobs/{jobId}/runs/{runId}/result-file"
+  },
+  {
+    "name": "Download SPR File",
+    "method": "GET",
+    "path": "/visits/{id}/spr-file"
+  },
+  {
+    "name": "Export Distribution Order",
+    "method": "GET",
+    "path": "/distribution-orders/{id}/report"
+  },
+  {
+    "name": "Export Query Data",
     "method": "POST",
-    "path": "/container-types"
+    "path": "/query/export"
+  },
+  {
+    "name": "Forgot Password",
+    "method": "POST",
+    "path": "/users/forgot-password"
+  },
+  {
+    "name": "Get About",
+    "method": "GET",
+    "path": "/config-settings/app-props"
+  },
+  {
+    "name": "Get All Biohazards",
+    "method": "GET",
+    "path": "/permissible-values"
+  },
+  {
+    "name": "Get All Collection Protocol Events",
+    "method": "GET",
+    "path": "/collection-protocol-events"
+  },
+  {
+    "name": "Get All Collection Protocols",
+    "method": "GET",
+    "path": "/collection-protocols"
+  },
+  {
+    "name": "Get All Config Settings",
+    "method": "GET",
+    "path": "/config-settings"
+  },
+  {
+    "name": "Get All Consent Tiers",
+    "method": "GET",
+    "path": "/collection-protocols/{cpId}/consent-tiers"
+  },
+  {
+    "name": "Get All Departments",
+    "method": "GET",
+    "path": "/departments"
+  },
+  {
+    "name": "Get All Institutes",
+    "method": "GET",
+    "path": "/institutes"
+  },
+  {
+    "name": "Get All Print Rules",
+    "method": "GET",
+    "path": "/print-rules"
+  },
+  {
+    "name": "Get All Sites",
+    "method": "GET",
+    "path": "/sites"
+  },
+  {
+    "name": "Get All Storage Containers",
+    "method": "GET",
+    "path": "/storage-containers"
+  },
+  {
+    "name": "Get All Users",
+    "method": "GET",
+    "path": "/users"
+  },
+  {
+    "name": "Get Biohazard",
+    "method": "GET",
+    "path": "/permissible-values/v/{id}"
+  },
+  {
+    "name": "Get Collection Protocol Event",
+    "method": "GET",
+    "path": "/collection-protocol-events/{id}"
+  },
+  {
+    "name": "Get Collection Protocol",
+    "method": "GET",
+    "path": "/collection-protocols/{id}"
+  },
+  {
+    "name": "Get Config Settings By Module",
+    "method": "GET",
+    "path": "/config-settings"
   },
   {
     "name": "Get Container Type",
@@ -445,44 +420,29 @@
     "path": "/container-types"
   },
   {
-    "name": "Update Container Type",
-    "method": "PUT",
-    "path": "/container-types/{id}"
-  },
-  {
-    "name": "Delete Container Type",
-    "method": "DELETE",
-    "path": "/container-types/{id}"
-  },
-  {
-    "name": "Create Institute",
-    "method": "POST",
-    "path": "/institutes"
-  },
-  {
-    "name": "Get Institute",
+    "name": "Get CPR Consent Form",
     "method": "GET",
-    "path": "/institutes/{id}"
+    "path": "/collection-protocol-registrations/{cprId}/consent-form"
   },
   {
-    "name": "Get All Institutes",
+    "name": "Get CPR Consent Responses",
     "method": "GET",
-    "path": "/institutes"
+    "path": "/collection-protocol-registrations/{id}/consents"
   },
   {
-    "name": "Update Institute",
-    "method": "PUT",
-    "path": "/institutes/{id}"
+    "name": "Get CPR Consents",
+    "method": "GET",
+    "path": "/collection-protocol-registrations/{id}/consents"
   },
   {
-    "name": "Delete Institute",
-    "method": "DELETE",
-    "path": "/institutes/{id}"
+    "name": "Get CPR List",
+    "method": "GET",
+    "path": "/collection-protocol-registrations"
   },
   {
-    "name": "Create Department",
-    "method": "POST",
-    "path": "/departments"
+    "name": "Get CPR",
+    "method": "GET",
+    "path": "/collection-protocol-registrations/{id}"
   },
   {
     "name": "Get Department",
@@ -490,89 +450,24 @@
     "path": "/departments/{id}"
   },
   {
-    "name": "Get All Departments",
+    "name": "Get Distribution Order Items",
     "method": "GET",
-    "path": "/departments"
+    "path": "/distribution-orders/{id}/items"
   },
   {
-    "name": "Update Department",
-    "method": "PUT",
-    "path": "/departments/{id}"
-  },
-  {
-    "name": "Create Site",
-    "method": "POST",
-    "path": "/sites"
-  },
-  {
-    "name": "Get Site",
+    "name": "Get Distribution Order",
     "method": "GET",
-    "path": "/sites/{id}"
+    "path": "/distribution-orders/{id}"
   },
   {
-    "name": "Get All Sites",
+    "name": "Get Distribution Orders",
     "method": "GET",
-    "path": "/sites"
+    "path": "/distribution-orders"
   },
   {
-    "name": "Update Site",
-    "method": "PUT",
-    "path": "/sites/{id}"
-  },
-  {
-    "name": "Delete Site",
-    "method": "DELETE",
-    "path": "/sites/{id}"
-  },
-  {
-    "name": "Create User",
-    "method": "POST",
-    "path": "/users"
-  },
-  {
-    "name": "Get User",
+    "name": "Get Distribution Protocol",
     "method": "GET",
-    "path": "/users/{id}"
-  },
-  {
-    "name": "Get All Users",
-    "method": "GET",
-    "path": "/users"
-  },
-  {
-    "name": "Update User",
-    "method": "PUT",
-    "path": "/users/{id}"
-  },
-  {
-    "name": "Delete User",
-    "method": "DELETE",
-    "path": "/users/{id}"
-  },
-  {
-    "name": "Change User Password",
-    "method": "PUT",
-    "path": "/users/{id}/password"
-  },
-  {
-    "name": "Validate Password",
-    "method": "POST",
-    "path": "/users/validate-password"
-  },
-  {
-    "name": "Create Print Rule",
-    "method": "POST",
-    "path": "/print-rules"
-  },
-  {
-    "name": "Get Print Rule",
-    "method": "GET",
-    "path": "/print-rules/{id}"
-  },
-  {
-    "name": "Update Print Rule",
-    "method": "PUT",
-    "path": "/print-rules/{id}"
+    "path": "/distribution-protocols/{id}"
   },
   {
     "name": "Get Entity Form Metadata",
@@ -585,9 +480,14 @@
     "path": "/{entity}/{objectId}/forms/{formCtxtId}/records"
   },
   {
-    "name": "Save Form Data",
-    "method": "POST",
-    "path": "/forms/{formId}/data"
+    "name": "Get Event Specimen Requirements",
+    "method": "GET",
+    "path": "/specimen-requirements"
+  },
+  {
+    "name": "Get Export Job Status",
+    "method": "GET",
+    "path": "/export-jobs/{jobId}"
   },
   {
     "name": "Get Form Data Record",
@@ -595,54 +495,29 @@
     "path": "/forms/{formId}/data/{recordId}"
   },
   {
-    "name": "Update Form Data Record",
-    "method": "PUT",
-    "path": "/forms/{formId}/data/{recordId}"
-  },
-  {
-    "name": "Delete Form Data Record",
-    "method": "DELETE",
-    "path": "/forms/{formId}/data/{recordId}"
-  },
-  {
-    "name": "Create Import Job",
-    "method": "POST",
-    "path": "/import-jobs"
-  },
-  {
     "name": "Get Import Job Status",
     "method": "GET",
     "path": "/import-jobs/{jobId}"
   },
   {
-    "name": "Download Import Job Output",
+    "name": "Get Institute",
     "method": "GET",
-    "path": "/import-jobs/{jobId}/output"
+    "path": "/institutes/{id}"
   },
   {
-    "name": "Create Export Job",
-    "method": "POST",
-    "path": "/export-jobs"
-  },
-  {
-    "name": "Download Export Job Output",
+    "name": "Get Occupied Positions",
     "method": "GET",
-    "path": "/export-jobs/{jobId}/output"
+    "path": "/storage-containers/{id}/occupied-positions"
   },
   {
-    "name": "Run Scheduled Job",
-    "method": "POST",
-    "path": "/scheduled-jobs/{jobId}/runs"
-  },
-  {
-    "name": "List Scheduled Job Runs",
+    "name": "Get Participant",
     "method": "GET",
-    "path": "/scheduled-jobs/{jobId}/runs"
+    "path": "/participants/{id}"
   },
   {
-    "name": "Run Query",
-    "method": "POST",
-    "path": "/query"
+    "name": "Get Print Rule",
+    "method": "GET",
+    "path": "/print-rules/{id}"
   },
   {
     "name": "Get Query AQL",
@@ -650,13 +525,393 @@
     "path": "/query/aql"
   },
   {
-    "name": "Get All Config Settings",
+    "name": "Get Role",
     "method": "GET",
-    "path": "/config-settings"
+    "path": "/rbac/roles/{id}"
+  },
+  {
+    "name": "Get Site",
+    "method": "GET",
+    "path": "/sites/{id}"
+  },
+  {
+    "name": "Get Specimen Dependent Entities",
+    "method": "GET",
+    "path": "/specimens/{id}/dependent-entities"
+  },
+  {
+    "name": "Get Specimen Event Forms",
+    "method": "GET",
+    "path": "/specimens/{id}/forms"
+  },
+  {
+    "name": "Get Specimen List Specimens",
+    "method": "GET",
+    "path": "/specimen-lists/{id}/specimens"
+  },
+  {
+    "name": "Get Specimen List",
+    "method": "GET",
+    "path": "/specimen-lists/{id}"
+  },
+  {
+    "name": "Get Specimen Lists",
+    "method": "GET",
+    "path": "/specimen-lists"
+  },
+  {
+    "name": "Get Specimen Requirement",
+    "method": "GET",
+    "path": "/specimen-requirements/{id}"
+  },
+  {
+    "name": "Get Specimen",
+    "method": "GET",
+    "path": "/specimens/{id}"
+  },
+  {
+    "name": "Get Specimens",
+    "method": "GET",
+    "path": "/specimens"
+  },
+  {
+    "name": "Get SPR Text",
+    "method": "GET",
+    "path": "/visits/{id}/spr-text"
+  },
+  {
+    "name": "Get Storage Container By Name",
+    "method": "GET",
+    "path": "/storage-containers/byname"
+  },
+  {
+    "name": "Get Storage Container",
+    "method": "GET",
+    "path": "/storage-containers/{id}"
+  },
+  {
+    "name": "Get User Roles",
+    "method": "GET",
+    "path": "/rbac/subjects/{userId}/roles"
+  },
+  {
+    "name": "Get User",
+    "method": "GET",
+    "path": "/users/{id}"
+  },
+  {
+    "name": "Get Version",
+    "method": "GET",
+    "path": "/config-settings/app-props"
+  },
+  {
+    "name": "Get Visit",
+    "method": "GET",
+    "path": "/visits/{id}"
+  },
+  {
+    "name": "Get Visits By CPR",
+    "method": "GET",
+    "path": "/visits"
+  },
+  {
+    "name": "List Scheduled Job Runs",
+    "method": "GET",
+    "path": "/scheduled-jobs/{jobId}/runs"
+  },
+  {
+    "name": "Lock Unlock SPR",
+    "method": "PUT",
+    "path": "/visits/{id}/spr-lock"
+  },
+  {
+    "name": "Match Participants",
+    "method": "POST",
+    "path": "/participants/match"
+  },
+  {
+    "name": "Merge Collection Protocols",
+    "method": "POST",
+    "path": "/collection-protocols/merge"
+  },
+  {
+    "name": "Merge Participants",
+    "method": "POST",
+    "path": "/participants/{id}/merge"
+  },
+  {
+    "name": "Patch Biohazard",
+    "method": "PATCH",
+    "path": "/biohazards/{id}"
+  },
+  {
+    "name": "Patch Distribution Protocol",
+    "method": "PUT",
+    "path": "/distribution-protocols/{id}/activity-status"
+  },
+  {
+    "name": "Patch Print Rule",
+    "method": "PUT",
+    "path": "/print-rules/{id}"
+  },
+  {
+    "name": "Patch Site",
+    "method": "PATCH",
+    "path": "/sites/{id}"
+  },
+  {
+    "name": "Patch Storage Container",
+    "method": "PATCH",
+    "path": "/storage-containers/{id}"
+  },
+  {
+    "name": "Patch User",
+    "method": "PATCH",
+    "path": "/users/{id}"
+  },
+  {
+    "name": "Query Audit Query Times",
+    "method": "GET",
+    "path": "/query-audit-logs"
+  },
+  {
+    "name": "Query Audit Revisions",
+    "method": "GET",
+    "path": "/audit/revisions"
+  },
+  {
+    "name": "Reparent Specimen Requirement",
+    "method": "PUT",
+    "path": "/specimen-requirements/{id}/parent"
+  },
+  {
+    "name": "Reserve Specimens For DP",
+    "method": "PUT",
+    "path": "/distribution-protocols/{id}/reserved-specimens"
+  },
+  {
+    "name": "Reserve Storage Positions",
+    "method": "POST",
+    "path": "/storage-containers/reserve-positions"
+  },
+  {
+    "name": "Reset Password",
+    "method": "POST",
+    "path": "/users/reset-password"
+  },
+  {
+    "name": "Run Query",
+    "method": "POST",
+    "path": "/query"
+  },
+  {
+    "name": "Run Scheduled Job",
+    "method": "POST",
+    "path": "/scheduled-jobs/{jobId}/runs"
+  },
+  {
+    "name": "Save CPR Consents",
+    "method": "PUT",
+    "path": "/collection-protocol-registrations/{id}/consents"
+  },
+  {
+    "name": "Save Form Data",
+    "method": "POST",
+    "path": "/forms/{formId}/data"
+  },
+  {
+    "name": "Search Empty Storage Places",
+    "method": "POST",
+    "path": "/storage-containers/empty-places"
+  },
+  {
+    "name": "Send External App Message",
+    "method": "POST",
+    "path": "/external-app-messages"
+  },
+  {
+    "name": "Share Specimen List",
+    "method": "PUT",
+    "path": "/specimen-lists/{listId}/users"
+  },
+  {
+    "name": "Sign In",
+    "method": "POST",
+    "path": "/sessions"
+  },
+  {
+    "name": "Sign Out",
+    "method": "DELETE",
+    "path": "/sessions"
+  },
+  {
+    "name": "Unreserve Specimens For DP",
+    "method": "PUT",
+    "path": "/distribution-protocols/{id}/reserved-specimens"
+  },
+  {
+    "name": "Update Biohazard",
+    "method": "PUT",
+    "path": "/permissible-values/{id}"
+  },
+  {
+    "name": "Update Collection Protocol Event",
+    "method": "PUT",
+    "path": "/collection-protocol-events/{id}"
+  },
+  {
+    "name": "Update Collection Protocol Group",
+    "method": "PUT",
+    "path": "/collection-protocol-groups/{id}"
+  },
+  {
+    "name": "Update Collection Protocol",
+    "method": "PUT",
+    "path": "/collection-protocols/{id}"
   },
   {
     "name": "Update Config Setting",
     "method": "PUT",
-    "path": "/config-settings/{module}/{property}"
+    "path": "/config-settings"
+  },
+  {
+    "name": "Update Consent Tier",
+    "method": "PUT",
+    "path": "/collection-protocols/{cpId}/consent-tiers/{tierId}"
+  },
+  {
+    "name": "Update Container Type",
+    "method": "PUT",
+    "path": "/container-types/{id}"
+  },
+  {
+    "name": "Update CPR",
+    "method": "PUT",
+    "path": "/collection-protocol-registrations/{id}"
+  },
+  {
+    "name": "Update Department",
+    "method": "PUT",
+    "path": "/departments/{id}"
+  },
+  {
+    "name": "Update Distribution Order Status",
+    "method": "PUT",
+    "path": "/distribution-orders/{id}"
+  },
+  {
+    "name": "Update Distribution Order",
+    "method": "PUT",
+    "path": "/distribution-orders/{id}"
+  },
+  {
+    "name": "Update Distribution Protocol",
+    "method": "PUT",
+    "path": "/distribution-protocols/{id}"
+  },
+  {
+    "name": "Update Form Data Record",
+    "method": "PUT",
+    "path": "/forms/{formId}/data"
+  },
+  {
+    "name": "Update Institute",
+    "method": "PUT",
+    "path": "/institutes/{id}"
+  },
+  {
+    "name": "Update Participant",
+    "method": "PUT",
+    "path": "/participants/{id}"
+  },
+  {
+    "name": "Update Print Rule",
+    "method": "PUT",
+    "path": "/print-rules/{id}"
+  },
+  {
+    "name": "Update Role",
+    "method": "PUT",
+    "path": "/rbac/roles/{id}"
+  },
+  {
+    "name": "Update Shipment",
+    "method": "PUT",
+    "path": "/shipments/{id}"
+  },
+  {
+    "name": "Update Site",
+    "method": "PUT",
+    "path": "/sites/{id}"
+  },
+  {
+    "name": "Update Specimen Labels",
+    "method": "PUT",
+    "path": "/specimens/labels"
+  },
+  {
+    "name": "Update Specimen List Specimens",
+    "method": "PUT",
+    "path": "/specimen-lists/{id}/specimens"
+  },
+  {
+    "name": "Update Specimen List",
+    "method": "PUT",
+    "path": "/specimen-lists/{id}"
+  },
+  {
+    "name": "Update Specimen Requirement",
+    "method": "PUT",
+    "path": "/specimen-requirements/{id}"
+  },
+  {
+    "name": "Update Specimen Status",
+    "method": "PUT",
+    "path": "/specimens/{id}/status"
+  },
+  {
+    "name": "Update Specimen",
+    "method": "PUT",
+    "path": "/specimens/{id}"
+  },
+  {
+    "name": "Update Specimens Status",
+    "method": "PUT",
+    "path": "/specimens/status"
+  },
+  {
+    "name": "Update Storage Container Extension",
+    "method": "PUT",
+    "path": "/storage-containers/{id}/extension"
+  },
+  {
+    "name": "Update Storage Container",
+    "method": "PUT",
+    "path": "/storage-containers/{id}"
+  },
+  {
+    "name": "Update User",
+    "method": "PUT",
+    "path": "/users/{id}"
+  },
+  {
+    "name": "Update Visit",
+    "method": "PUT",
+    "path": "/visits/{id}"
+  },
+  {
+    "name": "Upload Import Input File",
+    "method": "POST",
+    "path": "/import-jobs/input-file"
+  },
+  {
+    "name": "Upload SPR File",
+    "method": "POST",
+    "path": "/visits/{id}/spr-file"
+  },
+  {
+    "name": "Validate Password",
+    "method": "POST",
+    "path": "/users/validate-password"
   }
 ]

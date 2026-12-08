@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Generate docs/api/endpoints.html (master + v12.2) and docs/index.html redirect."""
+"""Generate docs/api/endpoints.html (master + v12.2) and docs/index.html redirect.
+
+Entries are read from the per-endpoint specs in docs/master/*.yaml (method, path, summary, deprecated flag),
+so the index always shows the documented route; docs/core-api-endpoints.json is rewritten from them."""
 
 from __future__ import annotations
 
 import html
 import json
+
+import yaml
 import re
 import sys
 from pathlib import Path
@@ -24,8 +29,21 @@ def spec_relative_path(version: str, api_name: str) -> str:
     return f"../{version}/{kebab(api_name)}.yaml"
 
 
+def load_entries() -> list[dict]:
+    entries = []
+    for f in sorted((REPO_ROOT / "docs" / "master").glob("*.yaml")):
+        spec = yaml.safe_load(f.read_text(encoding="utf-8"))
+        for path, item in spec["paths"].items():
+            for method, op in item.items():
+                entries.append({
+                    "name": op.get("summary") or f.stem, "file": f.stem, "method": method.upper(), "path": path,
+                    "verified": op.get("x-os-route-verified", True),
+                })
+    return entries
+
+
 def swagger_link(version: str, api_name: str, label: str) -> str:
-    rel = spec_relative_path(version, api_name)
+    rel = f"../{version}/{api_name}.yaml"
     q = quote(rel, safe="")
     return (
         f'<a class="open-spec" href="swagger-view.html?yaml={q}" '
@@ -39,8 +57,10 @@ def build_endpoints_html(entries: list[dict[str, str]]) -> str:
         name = ep["name"]
         method = ep["method"]
         path = ep["path"]
-        master_link = swagger_link("master", name, "master")
-        v122_link = swagger_link("v12.2", name, "v12.2")
+        master_link = swagger_link("master", ep["file"], "master")
+        v122_link = swagger_link("v12.2", ep["file"], "v12.2")
+        if not ep.get("verified", True):
+            name += " (not in core sources)"
         search_blob = f"{method} {path} {name}".lower()
         rows.append(
             f"""    <tr class="endpoint-row" data-search="{html.escape(search_blob, quote=True)}">
@@ -152,10 +172,9 @@ def build_index_redirect() -> str:
 
 
 def main() -> int:
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if len(entries) != 183:
-        print(f"ERROR: expected 183 manifest entries, got {len(entries)}", file=sys.stderr)
-        return 1
+    entries = load_entries()
+    MANIFEST.write_text(json.dumps([{k: e[k] for k in ("name", "method", "path")} for e in entries], indent=2) + "\n",
+                        encoding="utf-8")
 
     OUT_ENDPOINTS.parent.mkdir(parents=True, exist_ok=True)
     OUT_ENDPOINTS.write_text(build_endpoints_html(entries), encoding="utf-8")

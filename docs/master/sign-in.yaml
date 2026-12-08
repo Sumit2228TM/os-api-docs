@@ -1,136 +1,161 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Sign In"
+  title: OpenSpecimen API — Sign In
   description: |
-    Sign In — generated from repository inspection.
+    Sign In — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuthenticationController.java` (`authenticate`).
     DTO: `WEB-INF/src/com/krishagni/catissueplus/core/auth/events/LoginDetail.java`.
+  version: master
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: Authentication
-    description: "Operations from `AuthenticationController.java`"
+- name: Authentication
+  description: Operations from `AuthenticationController.java`
 paths:
   /sessions:
     post:
       operationId: authenticate
-      summary: authenticate
-      description: "POST /sessions — `AuthenticationController.java`.`authenticate`"
+      summary: Sign In
+      description: |-
+        `POST /sessions` - `AuthenticationController.java`.
+        Public endpoint: no `X-OS-API-TOKEN` needed.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X POST "https://<host>/openspecimen/rest/ng/sessions" \
+          -H "Content-Type: application/json" \
+          -d '{"loginName": "admin", "password": "Login@123"}'
+        ```
       tags:
-        - Authentication
+      - Authentication
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LoginDetail"
-            example:
-              domainName: openspecimen
-              loginName: admin
-              password: "LoginPassword123!"
-      responses:
-        '201':
-          description: "Sign In completed successfully (`POST /sessions`). Returns the standard OpenSpecimen JSON payload for this operation."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Map"
-              example:
-                domainName: openspecimen
-                loginName: admin
-                password: "LoginPassword123!"
-                id: 1
-                token: session-token-example
-                user:
-                  id: 1
+              $ref: '#/components/schemas/LoginDetail'
+            examples:
+              minimal:
+                summary: Only the required fields
+                value:
                   loginName: admin
-        '400':
-          description: "Invalid login payload or authentication failure for `POST /sessions` (`ErrorType.USER_ERROR`). Typical causes: unknown `loginName`, wrong password, locked account, or missing `domainName`."
+                  password: Login@123
+        description: 'Required: `loginName`, `password`.'
+      responses:
+        '200':
+          description: Sign In succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                type: object
+                description: Signed-in user and API token (`AuthenticationController.authenticate`).
+                required:
+                - id
+                - loginName
+                - token
+                properties:
+                  id:
+                    type: integer
+                    format: int64
+                  firstName:
+                    type: string
+                  lastName:
+                    type: string
+                  loginName:
+                    type: string
+                  token:
+                    type: string
+                    description: Send as `X-OS-API-TOKEN` on later requests.
+                  admin:
+                    type: boolean
+                  instituteAdmin:
+                    type: boolean
+              example:
+                id: 2
+                firstName: Admin
+                lastName: User
+                loginName: admin
+                token: 4b1f0b5c-37f5-4c3e-9a4e-0f0d5d8f9c11
+                admin: true
+                instituteAdmin: false
+        '400':
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
                 invalidCredentials:
-                  summary: "Invalid credentials"
+                  summary: Wrong login name or password
                   value:
-                    - code: USER_ERROR
-                      message: "Invalid login name or password."
-        '401':
-          description: "Not used for sign-in; unauthenticated clients may call `POST /sessions` without a token."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                signInUnauthorized:
-                  summary: "Not applicable for sign-in"
+                  - code: AUTH_INVALID_CREDENTIALS
+                    message: Username or password or OTP is incorrect.
+                invalidRequest:
+                  summary: Malformed JSON or wrong value type
                   value:
-                    - code: UNAUTHORIZED
-                      message: "Not used for sign-in."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `POST /sessions` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for sessions operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        '404':
-          description: "No entity exists for the identifiers in `POST /sessions` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                  - code: COMMON_INVALID_REQUEST
+                    message: Invalid request. Please consult API docs for more detail on API usage.
         '500':
-          description: "Unexpected failure while processing `POST /sessions` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X POST "https://<host>/openspecimen/rest/ng/sessions" \
+            -H "Content-Type: application/json" \
+            -d '{"loginName": "admin", "password": "Login@123"}'
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     LoginDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/auth/events/LoginDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/auth/events/LoginDetail.java`
       properties:
         emailAddress:
           type: string
@@ -150,36 +175,29 @@ components:
           type: string
         deviceDetails:
           type: string
-    Map:
-      type: object
-      description: "Type `Map` (Java source not found in repository)"
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
-    OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+        props:
+          type: object
+          additionalProperties: true
+      required:
+      - loginName
+      - password
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'

@@ -1,233 +1,240 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Get All Collection Protocols"
+  title: OpenSpecimen API — Get All Collection Protocols
   description: |
-    Get All Collection Protocols — generated from repository inspection.
+    Get All Collection Protocols — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java` (`getCollectionProtocols`).
+  version: master
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: CollectionProtocols
-    description: "Operations from `CollectionProtocolsController.java`"
+- name: CollectionProtocols
+  description: Operations from `CollectionProtocolsController.java`
 paths:
   /collection-protocols:
     get:
       operationId: getCollectionProtocols
-      summary: getCollectionProtocols
-      description: "GET /collection-protocols — `CollectionProtocolsController.java`.`getCollectionProtocols`"
+      summary: Get All Collection Protocols
+      description: |-
+        `GET /collection-protocols` - `CollectionProtocolsController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X GET "https://<host>/openspecimen/rest/ng/collection-protocols" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN"
+        ```
       tags:
-        - CollectionProtocols
+      - CollectionProtocols
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       parameters:
-        - name: query
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: title
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: irbId
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: piId
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-        - name: repositoryName
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: instituteId
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-        - name: groupId
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-        - name: startAt
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: maxResults
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 100
-        - name: includePi
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: includeWfInheritance
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: includeStats
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: detailedList
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: orderByStarred
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: onlyParticipantConsentCps
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: query
+        in: query
+        required: false
+        description: Free-text search string.
+        schema:
+          type: string
+        example: query
+      - name: title
+        in: query
+        required: false
+        description: Filter / option `title` (title).
+        schema:
+          type: string
+        example: title
+      - name: irbId
+        in: query
+        required: false
+        description: Filter / option `irbId` (irb id).
+        schema:
+          type: string
+        example: '1001'
+      - name: piId
+        in: query
+        required: false
+        description: Filter / option `piId` (pi id).
+        schema:
+          type: integer
+          format: int64
+        example: 1001
+      - name: repositoryName
+        in: query
+        required: false
+        description: Filter / option `repositoryName` (repository name).
+        schema:
+          type: string
+        example: repositoryName
+      - name: instituteId
+        in: query
+        required: false
+        description: Filter / option `instituteId` (institute id).
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      - name: groupId
+        in: query
+        required: false
+        description: Filter / option `groupId` (group id).
+        schema:
+          type: integer
+          format: int64
+        example: 9
+      - name: startAt
+        in: query
+        required: false
+        description: Zero-based index of the first record to return (paging).
+        schema:
+          type: integer
+          format: int32
+          default: 0
+        example: 0
+      - name: maxResults
+        in: query
+        required: false
+        description: Maximum number of records to return (paging).
+        schema:
+          type: integer
+          format: int32
+          default: 100
+        example: 100
+      - name: includePi
+        in: query
+        required: false
+        description: Filter / option `includePi` (include pi).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: includeWfInheritance
+        in: query
+        required: false
+        description: Filter / option `includeWfInheritance` (include wf inheritance).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: includeStats
+        in: query
+        required: false
+        description: When true, include usage statistics in each record.
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: detailedList
+        in: query
+        required: false
+        description: Filter / option `detailedList` (detailed list).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: orderByStarred
+        in: query
+        required: false
+        description: Filter / option `orderByStarred` (order by starred).
+        schema:
+          type: boolean
+          default: false
+        example: false
+      - name: onlyParticipantConsentCps
+        in: query
+        required: false
+        description: Filter / option `onlyParticipantConsentCps` (only participant consent cps).
+        schema:
+          type: boolean
+          default: false
+        example: false
       responses:
         '200':
-          description: "Get All Collection Protocols completed successfully (`GET /collection-protocols`). Returns the standard OpenSpecimen JSON payload for this operation."
+          description: Get All Collection Protocols succeeded.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/CollectionProtocolSummary"
+                  $ref: '#/components/schemas/CollectionProtocolSummary'
               example:
-                - id: 1
-                  shortTitle: ONC_STUDY
-                  title: "Oncology Study 2026"
-                  principalInvestigator:
-                    id: 1
+              - id: 1
+                shortTitle: ONC_STUDY
+                title: Oncology Study 2026
+                principalInvestigator:
+                  id: 1
         '400':
-          description: "Request failed validation or business rules for `GET /collection-protocols` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Get All Collection Protocols, invalid identifiers in the path, or domain constraints on collection protocols."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                requestValidation:
-                  summary: "Request validation failed"
-                  value:
-                    - code: USER_ERROR
-                      message: "Invalid request for Get All Collection Protocols."
-        '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `GET /collection-protocols` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `GET /collection-protocols` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for collection protocols operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
                 accessDenied:
-                  summary: "Access denied"
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
                   value:
-                    - code: FORBIDDEN
-                      message: "You are not authorized for Get All Collection Protocols."
-        '404':
-          description: "No rows matched filters for `GET /collection-protocols` (`ErrorType.NOT_FOUND` or empty list depending on endpoint). Adjust query parameters such as name, label, or cpId."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                notFound:
-                  summary: "Resource not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Resource not found for GET /collection-protocols."
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `GET /collection-protocols` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                internalError:
-                  summary: "Internal error"
-                  value:
-                    - code: internal_error
-                      message: "An unexpected error occurred."
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X GET "https://<host>/openspecimen/rest/ng/collection-protocols" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN"
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     CollectionProtocolSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolSummary.java`
       properties:
         id:
           type: integer
@@ -239,13 +246,11 @@ components:
         code:
           type: string
         principalInvestigator:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         startDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         endDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         participantCount:
           type: integer
           format: int64
@@ -269,7 +274,7 @@ components:
           type: boolean
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -313,8 +318,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -322,33 +326,34 @@ components:
         daysBeforePasswordExpiry:
           type: integer
           format: int32
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'

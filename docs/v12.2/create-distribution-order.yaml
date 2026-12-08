@@ -1,157 +1,155 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Create Distribution Order"
+  title: OpenSpecimen API — Create Distribution Order
   description: |
-    Create Distribution Order — generated from repository inspection.
+    Create Distribution Order — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java` (`createDistribution`).
     DTO: `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderDetail.java`.
+  version: v12.2
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: DistributionOrder
-    description: "Operations from `DistributionOrderController.java`"
+- name: DistributionOrder
+  description: Operations from `DistributionOrderController.java`
 paths:
   /distribution-orders:
     post:
       operationId: createDistribution
-      summary: createDistribution
-      description: "POST /distribution-orders — `DistributionOrderController.java`.`createDistribution`"
+      summary: Create Distribution Order
+      description: |-
+        `POST /distribution-orders` - `DistributionOrderController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X POST "https://<host>/openspecimen/rest/ng/distribution-orders" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"name": "ORD-2026-001", "distributionProtocol": {"shortTitle": "DP-001"}, "requester": {"id": 5}, "siteName": "Main Hospital"}'
+        ```
       tags:
-        - DistributionOrder
+      - DistributionOrder
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DistributionOrderDetail"
-            example:
-              distributionProtocol:
-                id: 1
-              name: Order_2026_01
-              orderItems:
-                - specimen:
-                    id: 1001
-              requester:
-                id: 5
+              $ref: '#/components/schemas/DistributionOrderDetail'
+            examples:
+              minimal:
+                summary: Only the required fields
+                value:
+                  name: ORD-2026-001
+                  distributionProtocol:
+                    shortTitle: DP-001
+                  requester:
+                    id: 5
+                  siteName: Main Hospital
+        description: 'Required: `name`, `distributionProtocol`, `requester`, `siteName`.'
       responses:
-        '201':
-          description: "Create Distribution Order completed successfully (`POST /distribution-orders`). Returns the standard OpenSpecimen JSON payload for this operation."
+        '200':
+          description: Create Distribution Order succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DistributionOrderDetail"
+                $ref: '#/components/schemas/DistributionOrderDetail'
               example:
+                id: 1001
+                activityStatus: Active
+                name: ORD-2026-001
                 distributionProtocol:
-                  id: 1
-                name: Order_2026_01
-                orderItems:
-                  - specimen:
-                      id: 1001
+                  id: 1001
+                  shortTitle: DP-001
                 requester:
                   id: 5
-                id: 6001
-                status: PENDING
+                siteName: Main Hospital
         '400':
-          description: "Request failed validation or business rules for `POST /distribution-orders` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Create Distribution Order, invalid identifiers in the path, or domain constraints on distribution orders."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                distributionValidation:
-                  summary: "Distribution validation failed"
+                validationError:
+                  summary: Required field missing / business rule violated
                   value:
-                    - code: USER_ERROR
-                      message: "Invalid distribution protocol or order data."
+                  - code: DIST_ORDER_NAME_REQUIRED
+                    message: Order name is required.
+                invalidRequest:
+                  summary: Malformed JSON or wrong value type
+                  value:
+                  - code: COMMON_INVALID_REQUEST
+                    message: Invalid request. Please consult API docs for more detail on API usage.
+                accessDenied:
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
+                  value:
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
         '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `POST /distribution-orders` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `POST /distribution-orders` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for distribution orders operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                distributionForbidden:
-                  summary: "Distribution access denied"
-                  value:
-                    - code: FORBIDDEN
-                      message: "You do not have permission for this distribution protocol."
-        '404':
-          description: "No entity exists for the identifiers in `POST /distribution-orders` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                orderNotFound:
-                  summary: "Order not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Distribution order not found."
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `POST /distribution-orders` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X POST "https://<host>/openspecimen/rest/ng/distribution-orders" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"name": "ORD-2026-001", "distributionProtocol": {"shortTitle": "DP-001"}, "requester": {"id": 5}, "siteName": "Main Hospital"}'
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     DistributionOrderDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderDetail.java`
       properties:
         id:
           type: integer
@@ -159,7 +157,7 @@ components:
         name:
           type: string
         distributionProtocol:
-          $ref: "#/components/schemas/DistributionProtocolDetail"
+          $ref: '#/components/schemas/DistributionProtocolDetail'
         instituteName:
           type: string
         siteId:
@@ -168,25 +166,23 @@ components:
         siteName:
           type: string
         requester:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         executionDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         status:
           type: string
         distributor:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         trackingUrl:
           type: string
         comments:
           type: string
         request:
-          $ref: "#/components/schemas/SpecimenRequestSummary"
+          $ref: '#/components/schemas/SpecimenRequestSummary'
         specimenList:
-          $ref: "#/components/schemas/SpecimenListSummary"
+          $ref: '#/components/schemas/SpecimenListSummary'
         allReservedSpmns:
           type: boolean
         clearListId:
@@ -197,11 +193,11 @@ components:
         activityStatus:
           type: string
         extraAttrs:
-          $ref: "#/components/schemas/Map"
+          $ref: '#/components/schemas/Map'
         extensionDetail:
-          $ref: "#/components/schemas/ExtensionDetail"
+          $ref: '#/components/schemas/ExtensionDetail'
         orderItem:
-          $ref: "#/components/schemas/DistributionOrderItemDetail"
+          $ref: '#/components/schemas/DistributionOrderItemDetail'
         async:
           type: boolean
         copyItemsFromExistingOrder:
@@ -210,9 +206,23 @@ components:
           type: boolean
         checkout:
           type: boolean
+        specimenCnt:
+          type: integer
+          format: int64
+        orderItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/DistributionOrderItemDetail'
+        completed:
+          type: boolean
+      required:
+      - name
+      - distributionProtocol
+      - requester
+      - siteName
     DistributionProtocolDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolDetail.java`
       properties:
         id:
           type: integer
@@ -222,13 +232,11 @@ components:
         shortTitle:
           type: string
         principalInvestigator:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         startDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         endDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         instituteName:
           type: string
         defReceivingSiteName:
@@ -241,15 +249,15 @@ components:
         coordinators:
           type: array
           items:
-            $ref: "#/components/schemas/UserSummary"
+            $ref: '#/components/schemas/UserSummary'
         irbId:
           type: string
         activityStatus:
           type: string
         report:
-          $ref: "#/components/schemas/SavedQuerySummary"
+          $ref: '#/components/schemas/SavedQuerySummary'
         orderExtnForm:
-          $ref: "#/components/schemas/FormSummary"
+          $ref: '#/components/schemas/FormSummary'
         disableEmailNotifs:
           type: boolean
         attachmentType:
@@ -257,10 +265,13 @@ components:
         orderItemLabelFormat:
           type: string
         extensionDetail:
-          $ref: "#/components/schemas/ExtensionDetail"
+          $ref: '#/components/schemas/ExtensionDetail'
+        distributingSites:
+          type: object
+          additionalProperties: true
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -302,8 +313,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -313,7 +323,7 @@ components:
           format: int32
     SavedQuerySummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/SavedQuerySummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/SavedQuerySummary.java`
       properties:
         id:
           type: integer
@@ -321,17 +331,16 @@ components:
         title:
           type: string
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         lastModifiedBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         lastModifiedOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         starred:
           type: boolean
     FormSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/FormSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/FormSummary.java`
       properties:
         formId:
           type: integer
@@ -341,13 +350,11 @@ components:
         caption:
           type: string
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         creationTime:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         modificationTime:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         associations:
           type: integer
           format: int32
@@ -367,9 +374,13 @@ components:
         cpId:
           type: integer
           format: int64
+        notifUserGroups:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserGroupSummary'
     ExtensionDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`
       properties:
         id:
           type: integer
@@ -385,7 +396,7 @@ components:
         dataEntryStatus:
           type: string
         attrsMap:
-          $ref: "#/components/schemas/Map"
+          $ref: '#/components/schemas/Map'
         useUdn:
           type: boolean
         name:
@@ -395,19 +406,24 @@ components:
         caption:
           type: string
         value:
-
+          description: Any JSON value (Java `Object`).
         type:
           type: string
         displayValue:
           type: string
         codedValue:
           type: string
+        attrs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttrDetail'
     Map:
       type: object
-      description: "Type `Map` (Java source not found in repository)"
+      description: Free-form JSON object (Java `Map`).
+      additionalProperties: true
     SpecimenRequestSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SpecimenRequestSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SpecimenRequestSummary.java`
       properties:
         id:
           type: integer
@@ -416,7 +432,7 @@ components:
           type: integer
           format: int64
         requestor:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         requestorEmailId:
           type: string
         irbId:
@@ -432,22 +448,20 @@ components:
         cpShortTitle:
           type: string
         dateOfRequest:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         screeningStatus:
           type: string
         dateOfScreening:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         screenedBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         screeningComments:
           type: string
         activityStatus:
           type: string
     SpecimenListSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListSummary.java`
       properties:
         id:
           type: integer
@@ -457,13 +471,11 @@ components:
         description:
           type: string
         createdOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         lastUpdatedOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         owner:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         defaultList:
           type: boolean
         specimenCount:
@@ -480,7 +492,7 @@ components:
           format: int64
     DistributionOrderItemDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderItemDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderItemDetail.java`
       properties:
         id:
           type: integer
@@ -491,7 +503,7 @@ components:
         orderName:
           type: string
         specimen:
-          $ref: "#/components/schemas/SpecimenInfo"
+          $ref: '#/components/schemas/SpecimenInfo'
         specimenLocation:
           type: string
         quantity:
@@ -501,14 +513,14 @@ components:
         label:
           type: string
         holdingLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         printLabel:
           type: boolean
         status:
           type: string
     SpecimenInfo:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java`
       properties:
         id:
           type: integer
@@ -538,8 +550,7 @@ components:
         sprNo:
           type: string
         visitDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         cpShortTitle:
           type: string
         reqId:
@@ -588,27 +599,25 @@ components:
         parentLabel:
           type: string
         storageLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         storageType:
           type: string
         collector:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         collectionContainer:
           type: string
         collectionDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         receiver:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         storageSite:
           type: string
         activityStatus:
           type: string
         createdOn:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         code:
           type: string
         availabilityStatus:
@@ -621,7 +630,7 @@ components:
         externalIds:
           type: array
           items:
-            $ref: "#/components/schemas/NameValuePair"
+            $ref: '#/components/schemas/NameValuePair'
         labelAutoPrintMode:
           type: string
         printLabel:
@@ -630,7 +639,7 @@ components:
           type: boolean
     StorageLocationSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`
       properties:
         id:
           type: integer
@@ -653,10 +662,9 @@ components:
         reservationId:
           type: string
         checkoutBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         checkoutTime:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         checkoutComments:
           type: string
         siteId:
@@ -670,39 +678,61 @@ components:
           type: string
     NameValuePair:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/NameValuePair.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/NameValuePair.java`
       properties:
         name:
           type: string
         value:
           type: string
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'
+    UserGroupSummary:
+      type: object
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/UserGroupSummary.java`
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        institute:
+          type: string
+        noOfUsers:
+          type: integer
+          format: int32
+        activityStatus:
+          type: string
+    AttrDetail:
+      type: object
+      description: Type `AttrDetail` (Java source not found in repository)

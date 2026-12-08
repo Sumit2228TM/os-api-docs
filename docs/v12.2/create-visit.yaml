@@ -1,154 +1,148 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Create Visit"
+  title: OpenSpecimen API — Create Visit
   description: |
-    Create Visit — generated from repository inspection.
+    Create Visit — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java` (`addVisit`).
     DTO: `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/VisitDetail.java`.
+  version: v12.2
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: Visits
-    description: "Operations from `VisitsController.java`"
+- name: Visits
+  description: Operations from `VisitsController.java`
 paths:
   /visits:
     post:
       operationId: addVisit
-      summary: addVisit
-      description: "POST /visits — `VisitsController.java`.`addVisit`"
+      summary: Create Visit
+      description: |-
+        `POST /visits` - `VisitsController.java`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X POST "https://<host>/openspecimen/rest/ng/visits" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"cprId": 11, "eventId": 31}'
+        ```
       tags:
-        - Visits
+      - Visits
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/VisitDetail"
-            example:
-              cprId: 1
-              name: Visit_001
-              status: Complete
-              visitDate: 2026-10-26
+              $ref: '#/components/schemas/VisitDetail'
+            examples:
+              minimal:
+                summary: Only the required fields
+                value:
+                  cprId: 11
+                  eventId: 31
+        description: 'Required: `cprId`, `eventId`. Instead of `cprId` you may send `cpShortTitle` + `ppid`; instead of `eventId`, `eventLabel`. `visitDate` defaults to now and `status` to Complete.'
       responses:
-        '201':
-          description: "Create Visit completed successfully (`POST /visits`). Returns the standard OpenSpecimen JSON payload for this operation."
+        '200':
+          description: Create Visit succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/VisitDetail"
+                $ref: '#/components/schemas/VisitDetail'
               example:
-                cprId: 1
-                name: Visit_001
+                id: 1001
+                name: BRC-001-0001-V1
                 status: Complete
-                visitDate: 2026-10-26
-                id: 10
+                activityStatus: Active
+                cprId: 11
+                eventId: 31
         '400':
-          description: "Request failed validation or business rules for `POST /visits` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Create Visit, invalid identifiers in the path, or domain constraints on visits."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                requestValidation:
-                  summary: "Request validation failed"
+                validationError:
+                  summary: Required field missing / business rule violated
                   value:
-                    - code: USER_ERROR
-                      message: "Invalid request for Create Visit."
-        '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `POST /visits` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
+                  - code: CPR_PPID_REQUIRED
+                    message: PPID is required.
+                invalidRequest:
+                  summary: Malformed JSON or wrong value type
                   value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `POST /visits` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for visits operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
+                  - code: COMMON_INVALID_REQUEST
+                    message: Invalid request. Please consult API docs for more detail on API usage.
                 accessDenied:
-                  summary: "Access denied"
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
                   value:
-                    - code: FORBIDDEN
-                      message: "You are not authorized for Create Visit."
-        '404':
-          description: "No entity exists for the identifiers in `POST /visits` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                notFound:
-                  summary: "Resource not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Resource not found for POST /visits."
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `POST /visits` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                internalError:
-                  summary: "Internal error"
-                  value:
-                    - code: internal_error
-                      message: "An unexpected error occurred."
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: true
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X POST "https://<host>/openspecimen/rest/ng/visits" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"cprId": 11, "eventId": 31}'
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     VisitDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/VisitDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/VisitDetail.java`
       properties:
         id:
           type: integer
@@ -174,15 +168,13 @@ components:
           type: integer
           format: int32
         eventPointUnit:
-          $ref: "#/components/schemas/IntervalUnit"
+          $ref: '#/components/schemas/IntervalUnit'
         status:
           type: string
         visitDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         anticipatedVisitDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         totalPendingSpmns:
           type: integer
           format: int32
@@ -213,7 +205,7 @@ components:
         missedReason:
           type: string
         missedBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         cpTitle:
           type: string
         cpShortTitle:
@@ -225,7 +217,7 @@ components:
         diagnosisList:
           type: array
           items:
-            $ref: "#/components/schemas/PermissibleValueDetails"
+            $ref: '#/components/schemas/PermissibleValueDetails'
         clinicalStatus:
           type: string
         activityStatus:
@@ -245,22 +237,25 @@ components:
         cohort:
           type: string
         extensionDetail:
-          $ref: "#/components/schemas/ExtensionDetail"
+          $ref: '#/components/schemas/ExtensionDetail'
         forceDelete:
           type: boolean
         lookupVisitsByName:
           type: boolean
+      required:
+      - cprId
+      - eventId
     IntervalUnit:
       type: string
       enum:
-        - DAYS
-        - WEEKS
-        - MONTHS
-        - YEARS
-      description: "Java enum `IntervalUnit` from `WEB-INF/src/com/krishagni/catissueplus/core/common/domain/IntervalUnit.java`"
+      - DAYS
+      - WEEKS
+      - MONTHS
+      - YEARS
+      description: Java enum `IntervalUnit` from `WEB-INF/src/com/krishagni/catissueplus/core/common/domain/IntervalUnit.java`
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -302,8 +297,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -313,7 +307,7 @@ components:
           format: int32
     PermissibleValueDetails:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PermissibleValueDetails.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PermissibleValueDetails.java`
       properties:
         id:
           type: integer
@@ -329,9 +323,14 @@ components:
           type: string
         conceptCode:
           type: string
+        props:
+          type: object
+          additionalProperties: true
+        activityStatus:
+          type: string
     ExtensionDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`
       properties:
         id:
           type: integer
@@ -347,7 +346,7 @@ components:
         dataEntryStatus:
           type: string
         attrsMap:
-          $ref: "#/components/schemas/Map"
+          $ref: '#/components/schemas/Map'
         useUdn:
           type: boolean
         name:
@@ -357,43 +356,52 @@ components:
         caption:
           type: string
         value:
-
+          description: Any JSON value (Java `Object`).
         type:
           type: string
         displayValue:
           type: string
         codedValue:
           type: string
+        attrs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttrDetail'
     Map:
       type: object
-      description: "Type `Map` (Java source not found in repository)"
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
+      description: Free-form JSON object (Java `Map`).
+      additionalProperties: true
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'
+    AttrDetail:
+      type: object
+      description: Type `AttrDetail` (Java source not found in repository)

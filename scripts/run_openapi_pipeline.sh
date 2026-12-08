@@ -32,6 +32,10 @@ python3 "$REPO_ROOT/scripts/sync_core_catalog.py"
 python3 "$REPO_ROOT/scripts/populate_api_list.py"
 find "$OUTPUT_DIR" -maxdepth 1 -name '*.yaml' -delete 2>/dev/null || true
 python3 "$REPO_ROOT/scripts/generate_openapi_specs.py" --output-dir "$OUTPUT_DIR" --force
+# Source-verified corrections (routes, required fields, examples, error model) + example tests.
+python3 "$REPO_ROOT/scripts/fix_openapi_specs.py" "docs/$OUT_NAME"
+python3 "$REPO_ROOT/scripts/test_openapi_specs.py" "docs/$OUT_NAME"
+python3 "$REPO_ROOT/scripts/generate_swagger_index.py"
 
 COUNT="$(find "$OUTPUT_DIR" -maxdepth 1 -name '*.yaml' | wc -l | tr -d ' ')"
 echo "Generated $COUNT OpenAPI files in docs/$OUT_NAME/"

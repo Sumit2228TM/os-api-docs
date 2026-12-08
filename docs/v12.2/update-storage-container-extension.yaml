@@ -1,156 +1,152 @@
 openapi: 3.0.3
 info:
-  title: "OpenSpecimen API — Update Storage Container Extension"
+  title: OpenSpecimen API — Update Storage Container Extension
   description: |
-    Update Storage Container Extension — generated from repository inspection.
+    Update Storage Container Extension — documented from the OpenSpecimen Java sources.
     Controller: `WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java` (`catalogOp`).
     DTO: `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerDetail.java`.
+  version: v12.2
 servers:
-  - url: /rest/ng
-    description: "OpenSpecimen REST servlet context"
+- url: '{scheme}://{host}/{context}/rest/ng'
+  description: OpenSpecimen REST API
+  variables:
+    scheme:
+      default: https
+      enum:
+      - https
+      - http
+    host:
+      default: localhost:8080
+      description: Host name and port of the OpenSpecimen server
+    context:
+      default: openspecimen
+      description: Web application context path
 security:
-  - ApiToken: []
+- ApiToken: []
+- BasicAuth: []
 tags:
-  - name: StorageContainers
-    description: "Operations from `StorageContainersController.java`"
+- name: StorageContainers
+  description: Operations from `StorageContainersController.java`
 paths:
   /storage-containers/{id}/extension:
     put:
       operationId: updateStorageContainerExtension
-      summary: "Update Storage Container Extension"
-      description: "Catalog endpoint `PUT /storage-containers/{id}/extension` documented for OpenSpecimen core API. Java `@RequestMapping` may differ or be absent on this branch; schemas/examples follow the catalog DTO."
+      summary: Update Storage Container Extension
+      description: |-
+        `PUT /storage-containers/{id}/extension` - `StorageContainersController.java`.
+        **Not found in the OpenSpecimen core sources** - this catalog entry has no matching `@RequestMapping`. No container extension endpoint exists; send `extensionDetail` in `PUT /storage-containers/{id}`.
+
+        **Try it** (minimal request):
+
+        ```bash
+        curl -X PUT "https://<host>/openspecimen/rest/ng/storage-containers/1001/extension" \
+          -H "X-OS-API-TOKEN: $OS_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{}'
+        ```
+      deprecated: true
       tags:
-        - StorageContainers
+      - StorageContainers
       security:
-        - ApiToken: []
+      - ApiToken: []
+      - BasicAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
+      - name: id
+        in: path
+        required: true
+        description: Numeric identifier of the storagecontainer.
+        schema:
+          type: integer
+          format: int64
+        example: 1001
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/StorageContainerDetail"
-            example:
-              formName: ContainerCustomFields
-              records:
-                - field: MaintenanceDate
-                  value: 2026-10-01
+              $ref: '#/components/schemas/StorageContainerDetail'
+            examples:
+              typical:
+                summary: Partial update - only the attributes being changed
+                value: {}
+        description: Only the attributes present in the body are changed (`isAttrModified`).
       responses:
         '200':
-          description: "Update Storage Container Extension completed successfully (`PUT /storage-containers/{id}/extension`). Returns the standard OpenSpecimen JSON payload for this operation."
+          description: Update Storage Container Extension succeeded.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StorageContainerDetail"
+                $ref: '#/components/schemas/StorageContainerDetail'
               example:
-                formName: ContainerCustomFields
-                records:
-                  - field: MaintenanceDate
-                    value: 2026-10-01
-                id: 1
-                saved: true
+                id: 1001
         '400':
-          description: "Request failed validation or business rules for `PUT /storage-containers/{id}/extension` (`ErrorType.USER_ERROR`). Typical causes: malformed JSON, missing required fields for Update Storage Container Extension, invalid identifiers in the path, or domain constraints on storage containers."
+          description: Validation, business-rule, not-found or access-denied error (`ErrorType.USER_ERROR`). OpenSpecimen reports all of these with HTTP 400; inspect `code` to tell them apart.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: '#/components/schemas/ErrorResponse'
               examples:
-                storageValidation:
-                  summary: "Storage validation failed"
+                invalidRequest:
+                  summary: Malformed JSON or wrong value type
                   value:
-                    - code: USER_ERROR
-                      message: "Invalid storage container or position data."
+                  - code: COMMON_INVALID_REQUEST
+                    message: Invalid request. Please consult API docs for more detail on API usage.
+                notFound:
+                  summary: No record for the given identifier (OpenSpecimen returns 400, not 404)
+                  value:
+                  - code: STORAGE_CONTAINER_NOT_FOUND
+                    message: Storage Container 1001 does not exist.
+                accessDenied:
+                  summary: Authenticated, but the role lacks rights (OpenSpecimen returns 400, not 403)
+                  value:
+                  - code: RBAC_ACCESS_DENIED
+                    message: User does not have sufficient rights.
         '401':
-          description: "Missing, expired, or invalid `X-OS-API-TOKEN` when calling `PUT /storage-containers/{id}/extension` (`ErrorType.UNAUTHORIZED`). Obtain a token from `POST /sessions` and send it on every request except sign-in and sign-out."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                missingApiToken:
-                  summary: "Missing API token"
-                  value:
-                    - code: UNAUTHORIZED
-                      message: "Invalid or missing X-OS-API-TOKEN header."
-        '403':
-          description: "Authenticated user lacks RBAC permission or site/CP scope for `PUT /storage-containers/{id}/extension` (`ErrorType.FORBIDDEN` or equivalent access-denied codes surfaced as 400 on some deployments). Verify role assignments for storage containers operations."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                storageAccessDenied:
-                  summary: "Storage access denied"
-                  value:
-                    - code: SPECIMEN_CONTAINER_ACCESS_DENIED
-                      message: "You do not have access to this container."
-        '404':
-          description: "No entity exists for the identifiers in `PUT /storage-containers/{id}/extension` (`ErrorType.NOT_FOUND`). Confirm path IDs (and query filters for list endpoints) reference persisted records."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                containerNotFound:
-                  summary: "Container not found"
-                  value:
-                    - code: NOT_FOUND
-                      message: "Storage container not found."
+          $ref: '#/components/responses/Unauthorized'
         '500':
-          description: "Unexpected failure while processing `PUT /storage-containers/{id}/extension` (`ErrorType.SYSTEM_ERROR`, code `internal_error`). Retry later; contact the administrator if the error persists."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+          $ref: '#/components/responses/InternalError'
+      x-os-route-verified: false
+      x-codeSamples:
+      - lang: Shell
+        label: curl
+        source: |-
+          curl -X PUT "https://<host>/openspecimen/rest/ng/storage-containers/1001/extension" \
+            -H "X-OS-API-TOKEN: $OS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{}'
 components:
   securitySchemes:
     ApiToken:
       type: apiKey
       in: header
       name: X-OS-API-TOKEN
-      description: "Token from `POST /sessions`"
+      description: Token returned by `POST /sessions` (sign-in).
+    BasicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic authentication with OpenSpecimen login name and password (accepted by `AuthTokenFilter`).
   responses:
-    BadRequest:
-      description: "Invalid request (`ErrorType.USER_ERROR`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     Unauthorized:
-      description: "Missing or invalid API token (`ErrorType.UNAUTHORIZED`)"
+      description: Missing, invalid or expired `X-OS-API-TOKEN` / Basic credentials. Sent by `AuthTokenFilter` via `HttpServletResponse.sendError`, so the body is the servlet container's error page, not
+        JSON.
       content:
-        application/json:
+        text/html:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: "Insufficient permissions (`ErrorType.FORBIDDEN`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: "Resource not found (`ErrorType.NOT_FOUND`)"
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            type: string
+          example: You must supply valid credentials to access the OpenSpecimen REST API
     InternalError:
-      description: "Server error (`internal_error`)"
+      description: Unexpected server failure (`ErrorType.SYSTEM_ERROR`, code `internal_error`).
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+          - code: internal_error
+            message: 'Sorry, something went wrong. Please report this error to the system administrator. Error: 7f3c2a.'
   schemas:
     StorageContainerDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerDetail.java`
       properties:
         id:
           type: integer
@@ -173,9 +169,9 @@ components:
         siteName:
           type: string
         storageLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         noOfColumns:
           type: integer
           format: int32
@@ -209,13 +205,13 @@ components:
         childContainers:
           type: array
           items:
-            $ref: "#/components/schemas/StorageContainerSummary"
+            $ref: '#/components/schemas/StorageContainerSummary'
         starred:
           type: boolean
         status:
           type: string
         blockedLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         freezerId:
           type: integer
           format: int64
@@ -233,28 +229,64 @@ components:
         comments:
           type: string
         extensionDetail:
-          $ref: "#/components/schemas/ExtensionDetail"
+          $ref: '#/components/schemas/ExtensionDetail'
         specimensByType:
-          $ref: "#/components/schemas/Map"
+          $ref: '#/components/schemas/Map'
         rootContainerId:
           type: integer
           format: int64
         printLabels:
           type: boolean
         transferredBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         transferDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         transferComments:
           type: string
         checkOut:
           type: boolean
         createIfAbsent:
           type: boolean
+        allowedCollectionProtocols:
+          type: array
+          items:
+            type: string
+        calcAllowedCollectionProtocols:
+          type: array
+          items:
+            type: string
+        allowedSpecimenClasses:
+          type: array
+          items:
+            type: string
+        calcAllowedSpecimenClasses:
+          type: array
+          items:
+            type: string
+        allowedSpecimenTypes:
+          type: array
+          items:
+            type: string
+        calcAllowedSpecimenTypes:
+          type: array
+          items:
+            type: string
+        allowedDistributionProtocols:
+          type: array
+          items:
+            type: string
+        calcAllowedDistributionProtocols:
+          type: array
+          items:
+            type: string
+        occupiedPositions:
+          type: array
+          items:
+            type: integer
+            format: int32
     StorageLocationSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java`
       properties:
         id:
           type: integer
@@ -277,10 +309,9 @@ components:
         reservationId:
           type: string
         checkoutBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         checkoutTime:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         checkoutComments:
           type: string
         siteId:
@@ -294,7 +325,7 @@ components:
           type: string
     UserSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java`
       properties:
         id:
           type: integer
@@ -336,8 +367,7 @@ components:
           type: integer
           format: int32
         creationDate:
-          type: string
-          format: date-time
+          $ref: '#/components/schemas/OsDateTime'
         activityStatus:
           type: string
         impersonated:
@@ -347,7 +377,7 @@ components:
           format: int32
     StorageContainerSummary:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerSummary.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerSummary.java`
       properties:
         id:
           type: integer
@@ -370,9 +400,9 @@ components:
         siteName:
           type: string
         storageLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         createdBy:
-          $ref: "#/components/schemas/UserSummary"
+          $ref: '#/components/schemas/UserSummary'
         noOfColumns:
           type: integer
           format: int32
@@ -406,13 +436,13 @@ components:
         childContainers:
           type: array
           items:
-            $ref: "#/components/schemas/StorageContainerSummary"
+            $ref: '#/components/schemas/StorageContainerSummary'
         starred:
           type: boolean
         status:
           type: string
         blockedLocation:
-          $ref: "#/components/schemas/StorageLocationSummary"
+          $ref: '#/components/schemas/StorageLocationSummary'
         freezerId:
           type: integer
           format: int64
@@ -422,9 +452,33 @@ components:
           type: string
         freezerDisplayName:
           type: string
+        allowedCollectionProtocols:
+          type: array
+          items:
+            type: string
+        calcAllowedCollectionProtocols:
+          type: array
+          items:
+            type: string
+        allowedSpecimenClasses:
+          type: array
+          items:
+            type: string
+        calcAllowedSpecimenClasses:
+          type: array
+          items:
+            type: string
+        allowedSpecimenTypes:
+          type: array
+          items:
+            type: string
+        calcAllowedSpecimenTypes:
+          type: array
+          items:
+            type: string
     ExtensionDetail:
       type: object
-      description: "From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`"
+      description: From `WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java`
       properties:
         id:
           type: integer
@@ -440,7 +494,7 @@ components:
         dataEntryStatus:
           type: string
         attrsMap:
-          $ref: "#/components/schemas/Map"
+          $ref: '#/components/schemas/Map'
         useUdn:
           type: boolean
         name:
@@ -450,43 +504,52 @@ components:
         caption:
           type: string
         value:
-
+          description: Any JSON value (Java `Object`).
         type:
           type: string
         displayValue:
           type: string
         codedValue:
           type: string
+        attrs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttrDetail'
     Map:
       type: object
-      description: "Type `Map` (Java source not found in repository)"
-    OsDate:
-      type: string
-      format: date
-      description: "Calendar date (`yyyy-MM-dd`) used in OpenSpecimen REST payloads"
-      example: 2026-10-26
+      description: Free-form JSON object (Java `Map`).
+      additionalProperties: true
     OsDateTime:
-      type: string
-      format: date-time
-      description: "ISO-8601 date-time in UTC or server-local offset"
-      example: "2026-10-26T10:00:00Z"
+      description: Java `Date`. **Responses** carry epoch milliseconds (e.g. `1765180800000`). **Requests** accept epoch milliseconds, `yyyy-MM-dd` or ISO-8601 date-time (`2026-12-08T10:00:00Z`).
+      anyOf:
+      - type: integer
+        format: int64
+        description: Epoch milliseconds
+      - type: string
+        format: date-time
+      - type: string
+        format: date
+      example: 1765180800000
     ErrorMessage:
       type: object
-      description: "REST error entry (`com.krishagni.catissueplus.rest.ErrorMessage`)"
+      description: One REST error (`com.krishagni.catissueplus.rest.ErrorMessage`).
       required:
-        - code
-        - message
+      - code
+      - message
       properties:
         code:
           type: string
-          example: SPECIMEN_LABEL_REQUIRED
+          description: Error code, e.g. `SPECIMEN_NOT_FOUND`.
+          example: SPECIMEN_NOT_FOUND
         message:
           type: string
-          example: "Specimen label is required."
+          description: Localised message.
+          example: Specimen 1001 does not exist.
     ErrorResponse:
       type: array
-      description: "Standard error payload: JSON array of `ErrorMessage` objects"
+      description: 'Error payload: JSON array of `ErrorMessage` (`RestErrorController`).'
       items:
-        $ref: "#/components/schemas/ErrorMessage"
-    ErrorMessageList:
-      $ref: "#/components/schemas/ErrorResponse"
+        $ref: '#/components/schemas/ErrorMessage'
+    AttrDetail:
+      type: object
+      description: Type `AttrDetail` (Java source not found in repository)
