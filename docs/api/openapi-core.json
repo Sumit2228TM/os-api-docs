@@ -1,0 +1,442 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API",
+    "version": "2026.10.30-c196570",
+    "description": "REST API of OpenSpecimen. Conventions used throughout: base path `/rest/ng`; auth via `X-OS-API-TOKEN` (from POST /sessions) or HTTP Basic; dates are epoch milliseconds; null properties are omitted from responses unless a schema says otherwise (for example, a specimen's `collectionEvent` and `receivedEvent` return unset fields as `null`); PUT/PATCH are partial updates; user errors, missing objects and access denial return 400 with an ErrorResponse array; credential failures return 401 (non-JSON); 404/405 (RFC 7807 problem document) only for an unknown URL or an unsupported HTTP method, never for a missing record. See the companion API conventions guide for workflows.",
+    "x-source": {
+      "repository": "https://github.com/krishagni/openspecimen",
+      "branch": "master",
+      "commit": "c196570",
+      "commitDate": "2026-10-30",
+      "versionLabel": "No release tag exists at this commit; version = <commit date>-<short commit>."
+    }
+  },
+  "servers": [
+    {
+      "url": "{scheme}://{host}/openspecimen/rest/ng",
+      "description": "OpenSpecimen REST API root. `/openspecimen` is the default web-application context path; change it if your deployment uses another.",
+      "variables": {
+        "scheme": {
+          "default": "https",
+          "enum": [
+            "https",
+            "http"
+          ]
+        },
+        "host": {
+          "default": "openspecimen.example.org"
+        }
+      },
+      "x-source": [
+        "WEB-INF/web.xml (REST servlet mapped to /rest/ng/*)"
+      ]
+    }
+  ],
+  "security": [
+    {
+      "osApiToken": []
+    },
+    {
+      "basicAuth": []
+    }
+  ],
+  "tags": [],
+  "paths": {},
+  "components": {
+    "securitySchemes": {
+      "osApiToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-OS-API-TOKEN",
+        "description": "Token from POST /sessions (`token` in the response). Expires after `token_inactive_interval` minutes of inactivity (default 60). DELETE /sessions to log out. The same token is also accepted from the `osAuthToken` cookie set by POST /sessions. Sending an invalid or expired token returns 401 even on endpoints that need no sign-in.",
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/filter/AuthTokenFilter.java#doFilter (header, then osAuthToken cookie)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/AuthUtil.java#getAuthTokenFromHeader,getTokenFromCookie"
+        ]
+      },
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "loginName:password sent on every request, always checked against the `openspecimen` authentication domain. No token is issued, so DELETE /sessions cannot be used with it.",
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/filter/AuthTokenFilter.java#doBasicAuthentication (domainName = User.DEFAULT_AUTH_DOMAIN, doNotGenerateToken = true)"
+        ]
+      }
+    },
+    "schemas": {
+      "ErrorItem": {
+        "type": "object",
+        "description": "One error. `code` is a stable, machine-readable error code (e.g. `SPECIMEN_SPECIMEN_TYPE_REQUIRED`); `message` is the matching human-readable text, HTML-escaped. Malformed JSON and wrong parameter types use code `INVALID_REQUEST`.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error code.",
+            "example": "SPECIMEN_SPECIMEN_TYPE_REQUIRED"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable message.",
+            "example": "Specimen type is required."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/SpecimenErrorCode.java (code = \"SPECIMEN_\" + name)",
+          "WEB-INF/resources/errors/messages.properties (key = lower-case code)"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "array",
+        "description": "Body of every JSON error: an array of one or more ErrorItem objects. All validation errors detected in one pass are returned together.",
+        "items": {
+          "$ref": "#/components/schemas/ErrorItem"
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java",
+          "WEB-INF/src/com/krishagni/catissueplus/rest/ErrorMessage.java"
+        ]
+      },
+      "UserSummary": {
+        "type": "object",
+        "description": "User reference. On input only `id` or `emailAddress` is read to look the user up (USER_NOT_FOUND if neither matches). On output, null properties are omitted; callers without user-management rights over that user receive only id, firstName, lastName, emailAddress, type, loginName, domain.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "User ID. Lookup key on input.",
+            "format": "int64",
+            "example": 12
+          },
+          "emailAddress": {
+            "type": "string",
+            "description": "Email address. Lookup key on input when `id` is absent.",
+            "format": "email",
+            "example": "jane.doe@example.org"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name.",
+            "example": "Jane",
+            "readOnly": true
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name.",
+            "example": "Doe",
+            "readOnly": true
+          },
+          "loginName": {
+            "type": "string",
+            "description": "Login name.",
+            "example": "jdoe",
+            "readOnly": true
+          },
+          "type": {
+            "type": "string",
+            "description": "User type.",
+            "example": "NONE",
+            "readOnly": true,
+            "enum": [
+              "CONTACT",
+              "SUPER",
+              "INSTITUTE",
+              "NONE"
+            ],
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#Type (serialised with name())"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Authentication domain name.",
+            "example": "openspecimen",
+            "readOnly": true
+          },
+          "instituteId": {
+            "type": "integer",
+            "description": "Institute ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "instituteName": {
+            "type": "string",
+            "description": "Institute name.",
+            "readOnly": true
+          },
+          "admin": {
+            "type": "boolean",
+            "description": "Super-admin flag.",
+            "readOnly": true
+          },
+          "instituteAdmin": {
+            "type": "boolean",
+            "description": "Institute-admin flag.",
+            "readOnly": true
+          },
+          "apiUser": {
+            "type": "boolean",
+            "description": "API-only user flag.",
+            "readOnly": true
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Active / Locked / Closed / Pending / Expired.",
+            "readOnly": true
+          },
+          "creationDate": {
+            "type": "integer",
+            "description": "Account creation time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/UserSummary.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/UserDetailsFilter.java"
+        ]
+      },
+      "NameValuePair": {
+        "type": "object",
+        "description": "External identifier of a specimen. `name` and `value` are required together (SPECIMEN_EXT_ID_NO_NAME_VALUE); `name` must be unique within the list (SPECIMEN_EXT_ID_DUP_NAME). The server silently skips an entry whose name and value are both blank.",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Identifier source / system name.",
+            "example": "LIMS"
+          },
+          "value": {
+            "type": "string",
+            "description": "Identifier value.",
+            "example": "LIMS-000123"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/NameValuePair.java"
+        ]
+      },
+      "StorageLocationSummary": {
+        "type": "object",
+        "description": "Storage position. On input the container is resolved by `id`, else `name`, else `barcode`. Omit the object, or send it without id/name/barcode (or `id: -1`), to keep the specimen virtual (unstored). If `positionX`/`positionY` are omitted the next free position is used; for linear-labelled containers `position` may be sent instead. Location is ignored when the specimen is not Collected. On output an unstored specimen has `{\"id\": -1}`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Container ID (-1 = virtual).",
+            "format": "int64",
+            "example": 301
+          },
+          "name": {
+            "type": "string",
+            "description": "Container name.",
+            "example": "Freezer-A_Rack-1_Box-01"
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Container barcode."
+          },
+          "positionX": {
+            "type": "string",
+            "description": "Column (dimension one) label/ordinal.",
+            "example": "1"
+          },
+          "positionY": {
+            "type": "string",
+            "description": "Row (dimension two) label/ordinal.",
+            "example": "1"
+          },
+          "position": {
+            "type": "integer",
+            "description": "Linear position (1..capacity); used when the container uses linear labelling and X/Y are not given.",
+            "format": "int32"
+          },
+          "reservationId": {
+            "type": "string",
+            "description": "ID of a reservation made earlier for this position."
+          },
+          "mode": {
+            "type": "string",
+            "description": "Position labelling mode of the container.",
+            "readOnly": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Container display name.",
+            "readOnly": true
+          },
+          "siteId": {
+            "type": "integer",
+            "description": "Site ID of the container.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "siteName": {
+            "type": "string",
+            "description": "Site name of the container.",
+            "readOnly": true
+          },
+          "formattedPosition": {
+            "type": "string",
+            "description": "Position formatted per container labelling scheme.",
+            "readOnly": true
+          },
+          "hierarchy": {
+            "type": "string",
+            "description": "Container hierarchy path.",
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#isVirtual,getPosition (id null or -1 with no name/barcode = virtual)"
+        ]
+      },
+      "ExtensionAttr": {
+        "type": "object",
+        "description": "One custom-field value. On input only `name` and `value` are read; `codedValue` is accepted on input and never returned.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Field name in the custom form.",
+            "example": "collectionSiteRoom"
+          },
+          "value": {
+            "description": "Stored value. Scalar, list (multi-select / file) or, for `type` = subForm, a list of ExtensionAttr lists.",
+            "nullable": true
+          },
+          "udn": {
+            "type": "string",
+            "description": "User-defined name of the field.",
+            "readOnly": true
+          },
+          "caption": {
+            "type": "string",
+            "description": "Field caption.",
+            "readOnly": true
+          },
+          "type": {
+            "type": "string",
+            "description": "Field type, e.g. textField, datePicker, booleanCheckbox, fileUpload, subForm.",
+            "readOnly": true
+          },
+          "displayValue": {
+            "type": "string",
+            "description": "Value formatted for display.",
+            "readOnly": true
+          },
+          "codedValue": {
+            "type": "string",
+            "description": "Coded value. Accepted on input, never returned.",
+            "writeOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java#AttrDetail",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/domain/DeObject.java#createExtension"
+        ]
+      },
+      "ExtensionDetail": {
+        "type": "object",
+        "description": "Custom fields (extension form) of the specimen's CP. Input: send `attrsMap` (preferred; field name -> value, or field UDN -> value when `useUdn` is true) or `attrs`. `attrsMap` is write-only (never returned); responses carry `attrs`. `attrs` is read-write: the server also reads it on input. Fields not sent keep their existing values. If omitted on create and the specimen requirement has default custom-field values, those are applied.",
+        "properties": {
+          "attrsMap": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Field name (or UDN if `useUdn`) -> value. Sub-form: nested object, or array of objects for multi-row sub-forms.",
+            "example": {
+              "collectionSiteRoom": "OR-3",
+              "tubeColour": "Lavender"
+            },
+            "writeOnly": true
+          },
+          "useUdn": {
+            "type": "boolean",
+            "description": "When true, `attrsMap`/`attrs` keys are field UDNs instead of field names.",
+            "default": false
+          },
+          "attrs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionAttr"
+            },
+            "description": "Field values. Always returned; also accepted on input as an alternative to attrsMap."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Form record ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "objectId": {
+            "type": "integer",
+            "description": "ID of the owning specimen.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "formId": {
+            "type": "integer",
+            "description": "Custom form ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "formCaption": {
+            "type": "string",
+            "description": "Custom form caption.",
+            "readOnly": true
+          },
+          "dataEntryStatus": {
+            "type": "string",
+            "description": "Record status.",
+            "enum": [
+              "DRAFT",
+              "COMPLETE"
+            ],
+            "readOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/BaseEntity.java#DataEntryStatus (name(); COMPLETE when unset)"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java (getAttrsMap is @JsonIgnore)"
+        ]
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing, invalid or expired credentials. The body is the web server's error page, not JSON. Typical reason: \"You must supply valid credentials to access the OpenSpecimen REST API\". Re-authenticate with POST /sessions.",
+        "content": {
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/filter/AuthTokenFilter.java (HttpServletResponse.sendError)"
+        ]
+      },
+      "ServerError": {
+        "description": "Unexpected server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": [
+              {
+                "code": "internal_error",
+                "message": "Sorry, something went wrong. Please report this error to the system administrator. Error: 3f2b9c1e-0000-0000-0000-000000000000."
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

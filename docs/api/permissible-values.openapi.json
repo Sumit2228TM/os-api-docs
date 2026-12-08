@@ -1,0 +1,326 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Permissible Values module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Permissible Values",
+      "description": "Controlled vocabularies (dropdown values) such as specimen types and anatomic sites.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/permissible-values": {
+      "get": {
+        "tags": [
+          "Permissible Values"
+        ],
+        "operationId": "getPermissibleValues",
+        "summary": "List permissible values",
+        "description": "Returns permissible values, filtered by the query parameters. Typically used with `attribute` to get the values allowed for a field, for example `GET /permissible-values?attribute=specimen_type`. Values are sorted by their sort order, then by value; with `searchString` the values where the search text appears earliest come first. Only `Active` values are returned unless `activityStatus` says otherwise. Paging: `startAt` (default 0) and `maxResults` (default 1000).\n\nAny signed-in user can call it. A parameter of the wrong type (for example `startAt=abc`) is HTTP 400 with an ErrorResponse.",
+        "parameters": [
+          {
+            "name": "attribute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Attribute (vocabulary) name, e.g. `specimen_type`, `anatomic_site`, `laterality`.",
+            "example": "specimen_type",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues"
+          },
+          {
+            "name": "searchString",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive text contained in the value or the concept code. Ignored when `value` is given.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues"
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Exact values to return; repeat the parameter for several values. When given, `searchString` is ignored.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues (httpReq.getParameterValues(\"value\"))"
+          },
+          {
+            "name": "includeParentValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Include `parentId` and `parentValue` in each item.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues"
+          },
+          {
+            "name": "parentAttribute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return values whose parent belongs to this attribute. Used only when `attribute` is not given.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/PermissibleValueDaoImpl.java#getPvQuery"
+          },
+          {
+            "name": "parentValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return only children of the parent with this value (e.g. specimen types of class `Fluid`).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/PermissibleValueDaoImpl.java#getPvQuery"
+          },
+          {
+            "name": "includeOnlyLeafValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return only values that have no children.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues"
+          },
+          {
+            "name": "includeOnlyRootValue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return only values that have no parent.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues"
+          },
+          {
+            "name": "includeProps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Include `props` in each item.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues"
+          },
+          {
+            "name": "activityStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Status filter. Omitted: only `Active` values. `all` (any case): every value. Any other text: values with exactly that status.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/PermissibleValueDaoImpl.java#getPvQuery"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Index of the first value to return. Negative numbers are treated as 0.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues; WEB-INF/src/com/krishagni/catissueplus/core/common/events/AbstractListCriteria.java#startAt"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1000
+            },
+            "description": "Maximum number of values to return. 0 or a negative number means 100.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues; WEB-INF/src/com/krishagni/catissueplus/core/common/events/AbstractListCriteria.java#maxResults"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching values (HTTP 200); an empty array when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PvDetail"
+                  }
+                },
+                "examples": {
+                  "specimenTypes": {
+                    "summary": "GET /permissible-values?attribute=specimen_type",
+                    "value": [
+                      {
+                        "id": 101,
+                        "value": "Whole Blood",
+                        "attribute": "specimen_type",
+                        "activityStatus": "Active"
+                      },
+                      {
+                        "id": 102,
+                        "value": "Plasma",
+                        "attribute": "specimen_type",
+                        "activityStatus": "Active"
+                      }
+                    ]
+                  },
+                  "withParent": {
+                    "summary": "GET /permissible-values?attribute=specimen_type&parentValue=Fluid&includeParentValue=true",
+                    "value": [
+                      {
+                        "id": 101,
+                        "value": "Whole Blood",
+                        "parentId": 100,
+                        "parentValue": "Fluid",
+                        "attribute": "specimen_type",
+                        "activityStatus": "Active"
+                      }
+                    ]
+                  },
+                  "none": {
+                    "summary": "Nothing matches",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter has the wrong type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "startAtNotInteger": {
+                    "summary": "startAt=abc",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"startAt\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "includeProps=maybe",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeProps\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            },
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch"
+            ]
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValues",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#getPermissibleValues (no access check)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/PermissibleValueDaoImpl.java#getPvs,getPvQuery"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PvDetail": {
+        "type": "object",
+        "description": "One permissible value. Null properties are omitted.",
+        "required": [
+          "id",
+          "value",
+          "attribute"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Permissible value ID.",
+            "example": 101
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to send in other API calls (e.g. specimen `type`).",
+            "example": "Whole Blood"
+          },
+          "attribute": {
+            "type": "string",
+            "description": "Attribute (vocabulary) the value belongs to.",
+            "example": "specimen_type"
+          },
+          "conceptCode": {
+            "type": "string",
+            "description": "Concept code, if any."
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Parent value ID. Only with `includeParentValue=true` and when the value has a parent.",
+            "example": 100
+          },
+          "parentValue": {
+            "type": "string",
+            "description": "Parent value (for `specimen_type`, the specimen class). Only with `includeParentValue=true` and when the value has a parent.",
+            "example": "Fluid"
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra properties of the value (name to value). Only with `includeProps=true`."
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Status of the value, e.g. `Active`.",
+            "example": "Active"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PvDetail.java (@JsonInclude NON_NULL; from(pv, includeParent, includeProps))"
+        ]
+      }
+    }
+  }
+}

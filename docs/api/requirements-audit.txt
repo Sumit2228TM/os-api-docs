@@ -1,0 +1,4 @@
+# Optional extras for docs/api/audit_openapi.py.
+# The auditor runs with the Python standard library alone; when this package is
+# installed it also performs full OpenAPI 3.0.3 schema validation.
+openapi-spec-validator>=0.7

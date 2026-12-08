@@ -1,0 +1,1116 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Specimens module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Specimens",
+      "description": "Create, read and update specimens.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimensController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/specimens": {
+      "post": {
+        "tags": [
+          "Specimens"
+        ],
+        "operationId": "createSpecimen",
+        "summary": "Create a specimen (primary, derivative or aliquot)",
+        "description": "Creates one specimen (primary, derivative or aliquot) and returns it. Children in the request are ignored; create each child with its own call. Do not send `id` on create (if sent, the server applies it to the new specimen).\n\n**Required fields by case**\n\n* **Primary specimen** (`lineage` omitted or `New`): visit (`visitId` or `visitName`; for a specimen-centric CP, `cpId` or `cpShortTitle`) and `type`. Alternatively give a specimen requirement instead of `type`: `reqId`, or `reqCode` together with `cpId`/`cpShortTitle` (a `reqCode` is looked up in the visit's event, so the visit is still needed). Type, class, lineage and other defaults then come from the requirement. The requirement must belong to the visit's event (`SPECIMEN_INVALID_VISIT`); an unknown requirement fails with `SR_NOT_FOUND`.\n* **Derivative** (`lineage` = `Derived`): `parentId` or `parentLabel` (a label is looked up within `cpShortTitle` when given), and `type`. Send `closeParent: true` to close the parent after this specimen is created (applies to derivatives and aliquots; `opComments` is recorded as the reason).\n* **Aliquot** (`lineage` = `Aliquot`): `parentId` or `parentLabel`, and `initialQty` (unless setting `biospecimen.mandatory_aliquot_qty` is false). Type, class, anatomic site, laterality, pathology, biohazards and (if not given) concentration are copied from the parent.\n* **Pooled specimen**: a new specimen with `specimensPool` listing the source specimens (each by `id`, or `label`/`barcode` with `cpShortTitle`). The new specimen and every pool item must be Collected and belong to the same CP (`SPECIMEN_POOL_SAME_CP_REQ`); closed pool items are rejected. Each pool item is closed after pooling unless it carries `closeAfterPooledCreation: false`.\n* `label`: needed only when the CP has no specimen label format (or manual label entry is enabled). When the CP auto-generates labels and manual entry is off, do **not** send a label (`SPECIMEN_MANUAL_LABEL_NOT_ALLOWED`).\n* `barcode`: when the CP auto-generates barcodes, do **not** send one unless the specimen requirement is for a pre-barcoded tube (`SPECIMEN_MANUAL_BARCODE_NOT_ALLOWED`).\n\nThe parent's visit is used for derivatives and aliquots; if a visit is also given it must equal the parent's visit (`SPECIMEN_INVALID_VISIT`). Specimen-type, anatomic-site, laterality, pathology, collection procedure/container, receive quality and biohazard values must be existing permissible values.\n\n**Access:** the caller needs create/update specimen rights on the CP and site (`RBAC_ACCESS_DENIED`, HTTP 400) and store rights on the target container when `storageLocation` is given.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecimenDetail"
+              },
+              "examples": {
+                "primaryMinimal": {
+                  "summary": "Primary specimen, CP auto-generates labels (required fields only)",
+                  "value": {
+                    "visitId": 1001,
+                    "type": "Whole Blood"
+                  }
+                },
+                "primaryWithLabel": {
+                  "summary": "Primary specimen, CP without label format (label required)",
+                  "value": {
+                    "visitId": 1001,
+                    "type": "Whole Blood",
+                    "label": "DEMO-0001-WB"
+                  }
+                },
+                "derivativeMinimal": {
+                  "summary": "Derivative (required fields only)",
+                  "value": {
+                    "lineage": "Derived",
+                    "parentId": 5001,
+                    "type": "Plasma"
+                  }
+                },
+                "aliquotMinimal": {
+                  "summary": "Aliquot (required fields only, default settings)",
+                  "value": {
+                    "lineage": "Aliquot",
+                    "parentId": 5002,
+                    "initialQty": 0.5
+                  }
+                },
+                "primaryStoredWithCustomFields": {
+                  "summary": "Primary specimen with quantity, storage and custom fields",
+                  "value": {
+                    "visitId": 1001,
+                    "type": "Whole Blood",
+                    "label": "DEMO-0001-WB",
+                    "initialQty": 5,
+                    "storageLocation": {
+                      "name": "Freezer-A_Rack-1_Box-01",
+                      "positionX": "1",
+                      "positionY": "1"
+                    },
+                    "collectionEvent": {
+                      "procedure": "Venipuncture",
+                      "container": "EDTA Vacutainer",
+                      "time": 1733650200000,
+                      "user": {
+                        "emailAddress": "jane.doe@example.org"
+                      }
+                    },
+                    "receivedEvent": {
+                      "receivedQuality": "Acceptable",
+                      "time": 1733653800000
+                    },
+                    "extensionDetail": {
+                      "attrsMap": {
+                        "collectionSiteRoom": "OR-3"
+                      }
+                    }
+                  }
+                },
+                "requirementMinimal": {
+                  "summary": "Primary specimen from a specimen requirement (by reqId)",
+                  "description": "Type, class, lineage, quantity and other defaults come from the requirement, which must belong to the visit's event.",
+                  "value": {
+                    "visitId": 1001,
+                    "reqId": 2001
+                  }
+                },
+                "requirementByCode": {
+                  "summary": "Primary specimen from a specimen requirement (by reqCode)",
+                  "description": "A `reqCode` is resolved within the CP (`cpShortTitle` or `cpId`) and the visit's event, so the visit is also required.",
+                  "value": {
+                    "visitId": 1001,
+                    "cpShortTitle": "DEMO-CP",
+                    "reqCode": "WB-01"
+                  }
+                },
+                "aliquotByParentLabel": {
+                  "summary": "Aliquot of a parent identified by label",
+                  "description": "The parent label is looked up within `cpShortTitle`.",
+                  "value": {
+                    "lineage": "Aliquot",
+                    "parentLabel": "DEMO-0001-WB",
+                    "cpShortTitle": "DEMO-CP",
+                    "initialQty": 0.5
+                  }
+                },
+                "pooledMinimal": {
+                  "summary": "Pooled specimen from two Collected specimens of the same CP",
+                  "description": "The first pool item is closed after pooling (default); the second stays open.",
+                  "value": {
+                    "visitId": 1001,
+                    "type": "Whole Blood",
+                    "specimensPool": [
+                      {
+                        "label": "DEMO-0002-WB",
+                        "cpShortTitle": "DEMO-CP"
+                      },
+                      {
+                        "id": 5004,
+                        "closeAfterPooledCreation": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Specimen created (HTTP 200, not 201). Returns the full specimen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenDetail"
+                },
+                "examples": {
+                  "primary": {
+                    "summary": "Response to primaryWithLabel (virtual, no requirement, non-admin caller)",
+                    "value": {
+                      "id": 5001,
+                      "eventId": 21,
+                      "eventCode": "V1",
+                      "eventLabel": "Baseline",
+                      "label": "DEMO-0001-WB",
+                      "type": "Whole Blood",
+                      "specimenClass": "Fluid",
+                      "lineage": "New",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "status": "Collected",
+                      "pathology": "Not Specified",
+                      "initialQty": 5,
+                      "availableQty": 5,
+                      "storageLocation": {
+                        "id": -1
+                      },
+                      "activityStatus": "Active",
+                      "availabilityStatus": "Available",
+                      "createdOn": 1733650200000,
+                      "visitId": 1001,
+                      "visitName": "VIS-0001",
+                      "visitStatus": "Complete",
+                      "visitDate": 1733650200000,
+                      "cprId": 801,
+                      "ppid": "DEMO-0001",
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "externalIds": [],
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionContainer": "Not Specified",
+                      "collectionDate": 1733650200000,
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "preBarcodedTube": false,
+                      "collectionEvent": {
+                        "id": null,
+                        "time": 1733650200000,
+                        "user": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "comments": null,
+                        "specimenLabel": null,
+                        "specimenId": null,
+                        "reason": null,
+                        "opComments": null,
+                        "procedure": "Not Specified",
+                        "container": "Not Specified"
+                      },
+                      "receivedEvent": {
+                        "id": null,
+                        "time": 1733650200000,
+                        "user": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "comments": null,
+                        "specimenLabel": null,
+                        "specimenId": null,
+                        "reason": null,
+                        "opComments": null,
+                        "receivedQuality": "Acceptable",
+                        "newLabel": null
+                      },
+                      "children": [],
+                      "biohazards": [],
+                      "reserved": false,
+                      "checkedOut": false,
+                      "update": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist (e.g. VISIT_NOT_FOUND, SPECIMEN_NOT_FOUND, CP_NOT_FOUND), or insufficient rights (RBAC_ACCESS_DENIED). Missing objects and access denial are never sent as 404 or 403: they are 400 with an ErrorResponse; clients must branch on `code`, not on HTTP status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "typeMissing": {
+                    "summary": "Primary specimen without type",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_SPECIMEN_TYPE_REQUIRED",
+                        "message": "Specimen type is required."
+                      }
+                    ]
+                  },
+                  "visitMissing": {
+                    "summary": "No visit, parent or specimen-centric CP",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_VISIT_REQUIRED",
+                        "message": "Visit details is required."
+                      }
+                    ]
+                  },
+                  "labelMissing": {
+                    "summary": "CP has no label format and label not sent",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LABEL_REQUIRED",
+                        "message": "Specimen label is required."
+                      }
+                    ]
+                  },
+                  "duplicateLabel": {
+                    "summary": "Label already used in the CP",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_DUP_LABEL_IN_CP",
+                        "message": "Specimen with label DEMO-0001-WB already exists in collection protocol DEMO-CP."
+                      }
+                    ]
+                  },
+                  "aliquotQty": {
+                    "summary": "Aliquot without initialQty",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_ALIQUOT_QTY_REQ",
+                        "message": "Aliquot quantity is required."
+                      }
+                    ]
+                  },
+                  "invalidType": {
+                    "summary": "Type is not a specimen_type PV",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Blood Sample is invalid."
+                      }
+                    ]
+                  },
+                  "visitNotFound": {
+                    "summary": "Unknown visitId",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999999 does not exist."
+                      }
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "No specimen create rights (returned as 400)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "wrongType": {
+                    "summary": "Wrong JSON type for a field",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The field \"initialQty\" must be a number. Line 1, column 45."
+                      }
+                    ]
+                  },
+                  "manualLabelNotAllowed": {
+                    "summary": "Label sent although the CP auto-generates labels",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_MANUAL_LABEL_NOT_ALLOWED",
+                        "message": "Manual input of specimen labels is not allowed, as they are auto-generated."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#ensureUniqueLabel",
+                      "WEB-INF/resources/errors/messages.properties (specimen_manual_label_not_allowed)"
+                    ]
+                  },
+                  "manualBarcodeNotAllowed": {
+                    "summary": "Barcode sent although the CP auto-generates barcodes",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_MANUAL_BARCODE_NOT_ALLOWED",
+                        "message": "Manual input of specimen barcodes is not allowed, as they are auto-generated."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#ensureUniqueBarcode",
+                      "WEB-INF/resources/errors/messages.properties (specimen_manual_barcode_not_allowed)"
+                    ]
+                  },
+                  "requirementNotInVisit": {
+                    "summary": "Requirement (or parent) does not belong to the visit",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_VISIT",
+                        "message": "Specimen requirement does not belong to visit."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#createSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_visit)"
+                    ]
+                  },
+                  "requirementNotFound": {
+                    "summary": "Unknown reqId / reqCode",
+                    "value": [
+                      {
+                        "code": "SR_NOT_FOUND",
+                        "message": "Specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#getSpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (sr_not_found)"
+                    ]
+                  },
+                  "poolDifferentCp": {
+                    "summary": "Pool item from another CP",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_POOL_SAME_CP_REQ",
+                        "message": "Specimens used in creating pooled specimen must be of the same CP. Pooled specimen CP: DEMO-CP. Pool item CP: OTHER-CP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#addPoolSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_pool_same_cp_req)"
+                    ]
+                  }
+                }
+              }
+            },
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/common/errors/ErrorType.java (USER_ERROR, UNAUTHORIZED, SYSTEM_ERROR, UNKNOWN_ERROR)",
+              "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java"
+            ]
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimensController.java#createSpecimen",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#createSpecimen,saveOrUpdate",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#createSpecimen",
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimensController.java (@RequestMapping(\"/specimens\"), method = POST: fixed path, so no 404/405)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#getSpecimenRequirement,isReqCodeSpecified,setParentSpecimen",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#ensureUniqueLabel,ensureUniqueBarcode,closeParent,saveOrUpdate (pooling)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#addPoolSpecimen"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CollectionEventDetail": {
+        "type": "object",
+        "description": "Collection event (primary specimens only; ignored for aliquots/derivatives). Defaults when omitted: procedure/container from the specimen requirement, else `Not Specified`; user = current user; time = current time if the CP workflow `defCollectionDate` is `current_date`, else the visit date (non specimen-centric CP), else current time. Properties without a value are returned as `null`, not omitted.",
+        "properties": {
+          "procedure": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `collection_procedure`. Validate via `GET /permissible-values?attribute=collection_procedure`.",
+            "example": "Venipuncture",
+            "nullable": true
+          },
+          "container": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `collection_container`. Validate via `GET /permissible-values?attribute=collection_container`.",
+            "example": "EDTA Vacutainer",
+            "nullable": true
+          },
+          "time": {
+            "type": "integer",
+            "description": "Event time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Event user. Input: looked up by `id`, else `emailAddress` (USER_NOT_FOUND). Output: null when no event is recorded.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#getCollectionTime,getCollectionUser,getReceivedQuality,getReceivedTime,getReceivedUser (null without collection/receive record)"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Event comments.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Event ID (aliquots/derivatives only).",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenId": {
+            "type": "integer",
+            "description": "Not populated by this endpoint.",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenLabel": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionEventDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenEventDetail.java (no @JsonInclude NON_NULL)"
+        ]
+      },
+      "ReceivedEventDetail": {
+        "type": "object",
+        "description": "Received event (primary specimens only; ignored for aliquots/derivatives). Defaults when omitted: receivedQuality = CP workflow `defReceiveQuality`, else `Acceptable`; user = requirement's receiver, else current user; time = visit date (non specimen-centric CP), else current time. When receivedQuality is `To be Received`, user/time are not set. Properties without a value are returned as `null`, not omitted.",
+        "properties": {
+          "receivedQuality": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `receive_quality`. Validate via `GET /permissible-values?attribute=receive_quality`.",
+            "example": "Acceptable",
+            "nullable": true
+          },
+          "newLabel": {
+            "type": "string",
+            "description": "Input: new label to assign on receipt (primary specimens). Output: always null.",
+            "nullable": true,
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java (input.getNewLabel())",
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ReceivedEventDetail.java#from (never set)"
+            ]
+          },
+          "time": {
+            "type": "integer",
+            "description": "Event time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Event user. Input: looked up by `id`, else `emailAddress` (USER_NOT_FOUND). Output: null when no event is recorded.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#getCollectionTime,getCollectionUser,getReceivedQuality,getReceivedTime,getReceivedUser (null without collection/receive record)"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Event comments.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Event ID (aliquots/derivatives only).",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenId": {
+            "type": "integer",
+            "description": "Not populated by this endpoint.",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenLabel": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ReceivedEventDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenEventDetail.java (no @JsonInclude NON_NULL)"
+        ]
+      },
+      "SpecimenInfo": {
+        "type": "object",
+        "description": "Specimen summary. Null properties are omitted in responses. `storageLocation`: where to store the specimen (omit for virtual). `createdBy`: read on input only for aliquots/derivatives (by `id` or `emailAddress`).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Specimen ID, assigned by the server. Do not send on create: a value sent is not ignored but applied to the new specimen.",
+            "format": "int64",
+            "example": 5001,
+            "readOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#createSpecimen (specimen.setId(detail.getId()) when no existing specimen)"
+          },
+          "visitId": {
+            "type": "integer",
+            "description": "Visit ID. Visit resolution order: visitId, visitName, parent's visit, then (specimen-centric CP only) cpId/cpShortTitle.",
+            "format": "int64",
+            "example": 1001
+          },
+          "visitName": {
+            "type": "string",
+            "description": "Visit name (alternative to visitId).",
+            "example": "VIS-0001"
+          },
+          "cpId": {
+            "type": "integer",
+            "description": "Collection protocol ID. Used to locate the visit of a specimen-centric CP, and with reqCode to find the requirement.",
+            "format": "int64",
+            "example": 10
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title. Same use as cpId; also scopes parentLabel lookups.",
+            "example": "DEMO-CP"
+          },
+          "reqId": {
+            "type": "integer",
+            "description": "Specimen requirement ID (planned specimen). Must belong to the visit's event (SPECIMEN_INVALID_VISIT). When given, type/class/lineage and other defaults come from the requirement.",
+            "format": "int64",
+            "example": 55
+          },
+          "reqCode": {
+            "type": "string",
+            "description": "Requirement code; used with cpId or cpShortTitle and the visit's event instead of reqId."
+          },
+          "label": {
+            "type": "string",
+            "description": "Specimen label. Required only when the CP has no specimen label format or manual labels are enabled (SPECIMEN_LABEL_REQUIRED, checked for Collected specimens). If the CP auto-generates labels and manual input is disabled, sending a label fails (SPECIMEN_MANUAL_LABEL_NOT_ALLOWED). Unique per CP or globally, per configuration.",
+            "example": "DEMO-0001-WB"
+          },
+          "additionalLabel": {
+            "type": "string",
+            "description": "Secondary label; must be unique (per CP or globally)."
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Barcode; must be unique. Rejected when the CP auto-generates barcodes, unless the tube is pre-barcoded (SPECIMEN_MANUAL_BARCODE_NOT_ALLOWED)."
+          },
+          "imageId": {
+            "type": "string",
+            "description": "Image identifier."
+          },
+          "lineage": {
+            "type": "string",
+            "description": "Lineage. Default: requirement's lineage, else `New`. `Aliquot` and `Derived` need a parent (parentId/parentLabel, or derived from the requirement).",
+            "enum": [
+              "New",
+              "Derived",
+              "Aliquot"
+            ],
+            "example": "New",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#NEW,DERIVED,ALIQUOT (validated: SPECIMEN_INVALID_LINEAGE)"
+          },
+          "type": {
+            "type": "string",
+            "description": "Specimen type. Permissible value (PV) of attribute `specimen_type`. Validate via `GET /permissible-values?attribute=specimen_type`. Leaf values only; the class is the parent PV. Required for New and Derived specimens unless reqId/reqCode is given (SPECIMEN_SPECIMEN_TYPE_REQUIRED). Ignored for aliquots (copied from parent).",
+            "example": "Whole Blood"
+          },
+          "specimenClass": {
+            "type": "string",
+            "description": "Specimen class. Permissible value (PV) of attribute `specimen_type`. Validate via `GET /permissible-values?attribute=specimen_type`. (root values). Optional: derived from `type`, or from the requirement. Ignored for aliquots.",
+            "example": "Fluid"
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "Parent specimen ID (Aliquot/Derived).",
+            "format": "int64"
+          },
+          "parentLabel": {
+            "type": "string",
+            "description": "Parent specimen label (alternative to parentId; scoped by cpShortTitle when given)."
+          },
+          "anatomicSite": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `anatomic_site`. Validate via `GET /permissible-values?attribute=anatomic_site`. Leaf values only. Default: requirement value, else `Not Specified`. Aliquots (and derivatives without a value) inherit from the parent.",
+            "example": "Not Specified"
+          },
+          "laterality": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `laterality`. Validate via `GET /permissible-values?attribute=laterality`. Default: requirement value, else `Not Specified`. Aliquots inherit from the parent.",
+            "example": "Not Specified"
+          },
+          "pathology": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `pathology_status`. Validate via `GET /permissible-values?attribute=pathology_status`. Default: requirement value, else `Not Specified`. Aliquots inherit from the parent.",
+            "example": "Not Specified"
+          },
+          "status": {
+            "type": "string",
+            "description": "Collection status. Default `Collected`. Storage location is ignored unless Collected.",
+            "enum": [
+              "Collected",
+              "Pending",
+              "Missed Collection",
+              "Not Collected"
+            ],
+            "example": "Collected",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#COLLECTED,PENDING,MISSED_COLLECTION,NOT_COLLECTED (validated: SPECIMEN_INVALID_COLL_STATUS)"
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Activity status. Default `Active`.",
+            "example": "Active"
+          },
+          "initialQty": {
+            "type": "number",
+            "description": "Initial quantity (>= 0). For aliquots it is required (SPECIMEN_ALIQUOT_QTY_REQ) unless the requirement supplies one or setting biospecimen.mandatory_aliquot_qty is false.",
+            "example": 5
+          },
+          "availableQty": {
+            "type": "number",
+            "description": "Available quantity (>= 0, <= initialQty). Default: initialQty.",
+            "example": 5
+          },
+          "concentration": {
+            "type": "number",
+            "description": "Concentration. Aliquots without a value inherit the parent's."
+          },
+          "freezeThawCycles": {
+            "type": "integer",
+            "description": "Freeze/thaw count (>= 0).",
+            "format": "int32"
+          },
+          "storageLocation": {
+            "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+          },
+          "createdOn": {
+            "type": "integer",
+            "description": "Creation time (Collected specimens only). Default: received-event time for primaries, else now. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "createdBy": {
+            "$ref": "openapi-core.json#/components/schemas/UserSummary"
+          },
+          "externalIds": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/NameValuePair"
+            },
+            "description": "External identifiers."
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Operation comments; also used as transfer comments when transferComments is blank.",
+            "writeOnly": true
+          },
+          "printLabel": {
+            "type": "boolean",
+            "description": "Queue a label print job for this specimen.",
+            "default": false,
+            "writeOnly": true
+          },
+          "eventId": {
+            "type": "integer",
+            "description": "CP event ID of the visit.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "eventCode": {
+            "type": "string",
+            "description": "CP event code.",
+            "readOnly": true
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "CP event label.",
+            "readOnly": true
+          },
+          "visitStatus": {
+            "type": "string",
+            "description": "Visit status.",
+            "readOnly": true
+          },
+          "visitDate": {
+            "type": "integer",
+            "description": "Visit date. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "sprNo": {
+            "type": "string",
+            "description": "Surgical pathology number of the visit.",
+            "readOnly": true
+          },
+          "cprId": {
+            "type": "integer",
+            "description": "Registration (CPR) ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "ppid": {
+            "type": "string",
+            "description": "Participant protocol ID.",
+            "readOnly": true
+          },
+          "reqLabel": {
+            "type": "string",
+            "description": "Requirement name.",
+            "readOnly": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Requirement sort order.",
+            "format": "int32",
+            "readOnly": true
+          },
+          "storageType": {
+            "type": "string",
+            "description": "Requirement storage type.",
+            "readOnly": true
+          },
+          "storageSite": {
+            "type": "string",
+            "description": "Site of the storage container.",
+            "readOnly": true
+          },
+          "availabilityStatus": {
+            "type": "string",
+            "description": "Derived from status: Available/Reserved when Collected, else the collection status; Disabled/Distributed/Disposed for those states.",
+            "readOnly": true
+          },
+          "labelAutoPrintMode": {
+            "type": "string",
+            "description": "Label auto-print mode in effect.",
+            "enum": [
+              "PRE_PRINT",
+              "ON_COLLECTION",
+              "ON_RECEIVE",
+              "NONE"
+            ],
+            "readOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#SpecimenLabelAutoPrintMode (name())"
+          },
+          "collector": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Collector (from the collection event). Output only: to set it, send `collectionEvent.user`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java#from (setCollector); not read on create"
+          },
+          "collectionContainer": {
+            "type": "string",
+            "description": "Collection container value.",
+            "readOnly": true
+          },
+          "collectionDate": {
+            "type": "integer",
+            "description": "Collection time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "receiver": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Receiver (from the received event). Output only: to set it, send `receivedEvent.user`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java#from (setReceiver); not read on create"
+          },
+          "preBarcodedTube": {
+            "type": "boolean",
+            "description": "Pre-barcoded tube (from requirement).",
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java"
+        ]
+      },
+      "SpecimenPoolItem": {
+        "type": "object",
+        "description": "A source specimen in `specimensPool`. Input: looked up by `id`, else `label` or `barcode` (scoped by `cpShortTitle`); it must be Collected, not closed, and in the same CP as the new specimen. In responses the items carry the full SpecimenInfo properties.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Specimen ID.",
+            "format": "int64",
+            "example": 5003
+          },
+          "label": {
+            "type": "string",
+            "description": "Specimen label."
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Specimen barcode."
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title scoping label/barcode lookups."
+          },
+          "closeAfterPooledCreation": {
+            "type": "boolean",
+            "description": "Close this source specimen after pooling. Omitted or `null` means `true`.",
+            "default": true,
+            "writeOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#saveOrUpdate (null -> true)"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java (specimensPool items; getCloseAfterPooledCreation is @JsonIgnore)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#addPoolSpecimen"
+        ]
+      },
+      "SpecimenDetail": {
+        "description": "Full specimen: all SpecimenInfo properties plus the ones below. Null properties are omitted in responses. Lists the properties that POST /specimens reads or returns; `readOnly` properties are ignored on input and `writeOnly` properties are never returned.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SpecimenInfo"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "collectionEvent": {
+                "$ref": "#/components/schemas/CollectionEventDetail"
+              },
+              "receivedEvent": {
+                "$ref": "#/components/schemas/ReceivedEventDetail"
+              },
+              "biohazards": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Permissible value (PV) of attribute `specimen_biohazard`. Validate via `GET /permissible-values?attribute=specimen_biohazard`. Aliquots copy the parent's.",
+                "example": []
+              },
+              "comments": {
+                "type": "string",
+                "description": "Free-text comments."
+              },
+              "extensionDetail": {
+                "$ref": "openapi-core.json#/components/schemas/ExtensionDetail"
+              },
+              "uid": {
+                "type": "string",
+                "description": "Client-side unique ID (echoed back)."
+              },
+              "parentUid": {
+                "type": "string",
+                "description": "Client-side unique ID of the parent (echoed back)."
+              },
+              "dpId": {
+                "type": "integer",
+                "description": "Distribution protocol ID; required when holdingLocation.name is given (DP_REQUIRED).",
+                "format": "int64",
+                "writeOnly": true,
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setHoldingLocation (read only; SpecimenDetail.from never sets dpId)"
+              },
+              "holdingLocation": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+                  }
+                ],
+                "writeOnly": true,
+                "description": "Distribution holding location; needs `dpId`. Used only when `holdingLocation.name` is given. Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getHoldingLocation (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setHoldingLocation"
+                ]
+              },
+              "containerLocation": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+                  }
+                ],
+                "writeOnly": true,
+                "description": "Auto-create the storage container: where to place the new container. Used only when the container in `storageLocation` is given by `name` or `barcode` (no `id`) and does not exist; that name/barcode is given to the new container. Required for auto-creation (SPECIMEN_PARENT_CONTAINER_REQ). Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getContainerLocation,getContainerTypeId,getContainerTypeName (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition,getPosition,createContainer"
+                ]
+              },
+              "containerTypeId": {
+                "type": "integer",
+                "format": "int64",
+                "writeOnly": true,
+                "description": "Auto-create the storage container: container type ID (rows/columns come from the type). `containerTypeId` or `containerTypeName` is required for auto-creation (SPECIMEN_CONTAINER_TYPE_REQ). Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getContainerLocation,getContainerTypeId,getContainerTypeName (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition,getPosition,createContainer"
+                ]
+              },
+              "containerTypeName": {
+                "type": "string",
+                "writeOnly": true,
+                "description": "Auto-create the storage container: container type name, alternative to `containerTypeId`. Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getContainerLocation,getContainerTypeId,getContainerTypeName (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition,getPosition,createContainer"
+                ]
+              },
+              "specimensPool": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SpecimenPoolItem"
+                },
+                "description": "Input: specimens to pool into this new specimen. Output: the pooled source specimens, each with the full SpecimenInfo properties."
+              },
+              "closeParent": {
+                "type": "boolean",
+                "description": "Close the parent specimen after creating this one.",
+                "default": false,
+                "writeOnly": true
+              },
+              "incrParentFreezeThaw": {
+                "type": "integer",
+                "description": "Increment the parent's freeze/thaw count by this amount.",
+                "format": "int32",
+                "writeOnly": true
+              },
+              "checkout": {
+                "type": "boolean",
+                "description": "Create checked-out: storageLocation is ignored.",
+                "writeOnly": true
+              },
+              "transferUser": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                  }
+                ],
+                "writeOnly": true,
+                "description": "User recorded on the storage transfer (looked up by `id`, else `emailAddress`). Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getTransferUser (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition"
+                ]
+              },
+              "transferTime": {
+                "type": "integer",
+                "description": "Time recorded on the storage transfer. Epoch milliseconds (UTC).",
+                "format": "int64",
+                "writeOnly": true,
+                "x-source": "java.util.Date (Jackson default: epoch ms)"
+              },
+              "transferComments": {
+                "type": "string",
+                "description": "Comments recorded on the storage transfer.",
+                "writeOnly": true
+              },
+              "children": {
+                "type": "array",
+                "readOnly": true,
+                "items": {
+                  "$ref": "#/components/schemas/SpecimenDetail"
+                },
+                "description": "Output only for this endpoint (input is ignored; create children with separate POST /specimens calls or POST /specimens/collect). For requirement-based specimens includes anticipated (not yet created) children."
+              },
+              "labelFmt": {
+                "type": "string",
+                "description": "Label format applicable to the specimen.",
+                "readOnly": true
+              },
+              "reserved": {
+                "type": "boolean",
+                "description": "Reserved for distribution.",
+                "readOnly": true
+              },
+              "checkedOut": {
+                "type": "boolean",
+                "description": "Currently checked out.",
+                "readOnly": true
+              },
+              "update": {
+                "type": "boolean",
+                "description": "Always `false` in this response.",
+                "readOnly": true,
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#isUpdate (primitive boolean, always serialised)"
+              }
+            }
+          }
+        ],
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java (extends SpecimenInfo)"
+        ]
+      }
+    }
+  }
+}

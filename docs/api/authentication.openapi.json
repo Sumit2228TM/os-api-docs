@@ -1,0 +1,431 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Authentication module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Sign in to get an API token, and sign out.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuthenticationController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/sessions": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "signIn",
+        "summary": "Sign in and get an API token",
+        "description": "Checks the credentials and returns the user with an API token. Send the token as the `X-OS-API-TOKEN` header on every later request; the token is also set as the `osAuthToken` cookie. No authentication is needed for this call, but a request that carries an invalid or expired token (header or cookie) is rejected with 401 before sign-in is attempted.\n\n**Checks, in order** (each failure is HTTP 400 with an ErrorResponse):\n1. The login name (within `domainName`, if given) must exist: `AUTH_INVALID_CREDENTIALS`.\n2. The user's domain must allow logins: `AUTH_DOMAIN_LOGIN_DISABLED`.\n3. When setting `auth.opsmn_domain_api_only` is on (default off), only API users of the local `openspecimen` domain can sign in: `AUTH_OS_DOMAIN_API_ONLY`.\n4. The caller's IP address must be allowed for the user: `AUTH_NA_IP_ADDRESS`.\n5. Non-administrators cannot sign in while the system is locked down: `AUTH_SYSTEM_LOCKDOWN`.\n6. The account must not be locked (`AUTH_USER_LOCKED`) or have an expired password (`AUTH_PASSWD_EXPIRED`); a disabled account fails with `AUTH_INVALID_CREDENTIALS`.\n7. The password must be correct: `AUTH_INVALID_CREDENTIALS`.\n\nAfter `auth.allowed_failed_logins` (default 5) consecutive failed sign-ins the account is locked. When `auth.max_login_sessions` is greater than 0, older sessions of the user beyond that limit are removed.\n\nA local user who must reset the password gets `{\"resetPasswordToken\": ...}` instead of a token.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDetail"
+              },
+              "examples": {
+                "localUser": {
+                  "summary": "Local API user",
+                  "value": {
+                    "loginName": "api.user",
+                    "password": "Example@123",
+                    "domainName": "openspecimen"
+                  }
+                },
+                "ldapUser": {
+                  "summary": "User of another authentication domain (e.g. LDAP)",
+                  "value": {
+                    "loginName": "jdoe",
+                    "password": "Example@123",
+                    "domainName": "example-ldap"
+                  }
+                },
+                "noDomain": {
+                  "summary": "Domain omitted (first user with this login name is used)",
+                  "value": {
+                    "loginName": "api.user",
+                    "password": "Example@123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in (HTTP 200). Normally a SessionDetail; a PasswordResetRequired object when the user must reset the password first.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "`osAuthToken=<token>; Path=<context path>; HttpOnly; SameSite=Strict` (plus `secure` over HTTPS).",
+                "schema": {
+                  "type": "string"
+                },
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/util/AuthUtil.java#setTokenCookie,setCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SessionDetail"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PasswordResetRequired"
+                    }
+                  ]
+                },
+                "examples": {
+                  "session": {
+                    "summary": "Signed in",
+                    "value": {
+                      "id": 12,
+                      "firstName": "Jane",
+                      "lastName": "Doe",
+                      "loginName": "api.user",
+                      "token": "MmY3YzlkMWUtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAw",
+                      "admin": false,
+                      "instituteAdmin": false
+                    }
+                  },
+                  "passwordResetRequired": {
+                    "summary": "Local user must reset the password first",
+                    "value": {
+                      "resetPasswordToken": "7d1e0c52-0000-0000-0000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sign-in refused, or malformed request body. When sign-in is refused the `osAuthToken` cookie is cleared.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears the `osAuthToken` cookie (`Max-Age=0`).",
+                "schema": {
+                  "type": "string"
+                },
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/util/AuthUtil.java#clearTokenCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "invalidCredentials": {
+                    "summary": "Unknown login name, wrong password or disabled account",
+                    "value": [
+                      {
+                        "code": "AUTH_INVALID_CREDENTIALS",
+                        "message": "Username or password or OTP is incorrect."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/OpenSpecimenAuthServiceImpl.java#authenticate",
+                      "WEB-INF/resources/errors/messages.properties (auth_invalid_credentials)"
+                    ]
+                  },
+                  "domainLoginDisabled": {
+                    "summary": "Domain does not allow logins",
+                    "value": [
+                      {
+                        "code": "AUTH_DOMAIN_LOGIN_DISABLED",
+                        "message": "Login using the authentication domain example-ldap is disabled."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/resources/errors/messages.properties (auth_domain_login_disabled)"
+                    ]
+                  },
+                  "apiUsersOnly": {
+                    "summary": "Non-API local user while auth.opsmn_domain_api_only is on",
+                    "value": [
+                      {
+                        "code": "AUTH_OS_DOMAIN_API_ONLY",
+                        "message": "Only API users are allowed to authenticate using the local 'openspecimen' domain."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#ensureUserCanUseApi",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/AuthUtil.java#isRestrictedOpenSpecimenDomainUser (auth.opsmn_domain_api_only, default false)",
+                      "WEB-INF/resources/errors/messages.properties (auth_os_domain_api_only)"
+                    ]
+                  },
+                  "ipNotAllowed": {
+                    "summary": "Caller IP address not allowed for the user",
+                    "value": [
+                      {
+                        "code": "AUTH_NA_IP_ADDRESS",
+                        "message": "API calls not allowed from the IP address 192.0.2.10."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/resources/errors/messages.properties (auth_na_ip_address)"
+                    ]
+                  },
+                  "systemLockdown": {
+                    "summary": "System locked down (non-admin user)",
+                    "value": [
+                      {
+                        "code": "AUTH_SYSTEM_LOCKDOWN",
+                        "message": "The system is locked down. Please contact the system administrator."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/resources/errors/messages.properties (auth_system_lockdown)"
+                    ]
+                  },
+                  "userLocked": {
+                    "summary": "Account locked",
+                    "value": [
+                      {
+                        "code": "AUTH_USER_LOCKED",
+                        "message": "User account (api.user) is locked. To get it unlocked, please contact system administrator."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/resources/errors/messages.properties (auth_user_locked)"
+                    ]
+                  },
+                  "passwordExpired": {
+                    "summary": "Password expired",
+                    "value": [
+                      {
+                        "code": "AUTH_PASSWD_EXPIRED",
+                        "message": "Your account password has expired. Please reset your password by clicking on Forgot Password link."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/resources/errors/messages.properties (auth_passwd_expired)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 27."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java",
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleHttpMessageNotReadable"
+                    ]
+                  }
+                }
+              }
+            },
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#authenticateUser",
+              "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#getHttpStatus (USER_ERROR -> 400)",
+              "WEB-INF/src/com/krishagni/catissueplus/core/auth/domain/AuthErrorCode.java (code = \"AUTH_\" + name)"
+            ]
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuthenticationController.java#authenticate",
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#authenticateUser",
+          "WEB-INF/applicationContext.xml (authTokenFilter excludeUrls: POST /sessions)",
+          "WEB-INF/src/com/krishagni/catissueplus/rest/filter/AuthTokenFilter.java#doFilter (invalid token -> 401 even for excluded URLs)"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "signOut",
+        "summary": "Sign out (invalidate the API token)",
+        "description": "Deletes the token sent in `X-OS-API-TOKEN` (or the `osAuthToken` cookie), records the logout time and clears the cookie. The token cannot be used afterwards. Call it with the token: with HTTP Basic credentials there is no token to remove and the call fails with HTTP 500.",
+        "security": [
+          {
+            "osApiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed out (HTTP 200).",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears the `osAuthToken` cookie (`Max-Age=0`).",
+                "schema": {
+                  "type": "string"
+                },
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/util/AuthUtil.java#clearTokenCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutResult"
+                },
+                "examples": {
+                  "signedOut": {
+                    "summary": "Token removed",
+                    "value": {
+                      "Status": "Success"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuthenticationController.java#delete",
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#removeToken (decodeToken outside try: null token -> exception -> 500)"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LoginDetail": {
+        "type": "object",
+        "description": "Sign-in credentials.",
+        "required": [
+          "loginName",
+          "password"
+        ],
+        "properties": {
+          "loginName": {
+            "type": "string",
+            "description": "Login name. An unknown login name fails with `AUTH_INVALID_CREDENTIALS`.",
+            "example": "api.user"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "description": "Password, checked by the user's authentication domain (local or LDAP).",
+            "example": "Example@123"
+          },
+          "domainName": {
+            "type": "string",
+            "description": "Authentication domain name. No default: when omitted, the user is looked up by login name in every domain and the first match is used, so send it when the same login name exists in more than one domain. Local OpenSpecimen accounts use `openspecimen`.",
+            "example": "openspecimen"
+          },
+          "doNotGenerateToken": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, the credentials are checked but no token is created; the response then has `\"token\": null`."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/events/LoginDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#authenticateUser,createToken",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#getUsers (no domain filter when domainName is blank)"
+        ]
+      },
+      "SessionDetail": {
+        "type": "object",
+        "description": "Signed-in user and API token. All keys are always present (a key with no value is `null`).",
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "loginName",
+          "token",
+          "admin",
+          "instituteAdmin"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "User ID.",
+            "example": 12
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Jane"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Doe"
+          },
+          "loginName": {
+            "type": "string",
+            "example": "api.user"
+          },
+          "token": {
+            "type": "string",
+            "nullable": true,
+            "description": "API token. Send it as the `X-OS-API-TOKEN` header on later requests (it is also set as the `osAuthToken` cookie). It expires after `auth.token_inactive_interval` minutes without use (default 60). `null` when `doNotGenerateToken` was true.",
+            "example": "MmY3YzlkMWUtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAw"
+          },
+          "admin": {
+            "type": "boolean",
+            "description": "User is a super administrator.",
+            "example": false
+          },
+          "instituteAdmin": {
+            "type": "boolean",
+            "description": "User is an institute administrator.",
+            "example": false
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuthenticationController.java#authenticate (HashMap built from User)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#authenticateUser,createToken (UUID, Base64-encoded)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/AuthConfig.java#getTokenInactiveIntervalInMinutes (auth.token_inactive_interval, default 60)"
+        ]
+      },
+      "PasswordResetRequired": {
+        "type": "object",
+        "description": "Returned instead of a session when a local (`openspecimen` domain) user must reset the password before first use. No token is issued.",
+        "required": [
+          "resetPasswordToken"
+        ],
+        "properties": {
+          "resetPasswordToken": {
+            "type": "string",
+            "description": "One-time token for POST /users/reset-password.",
+            "example": "7d1e0c52-0000-0000-0000-000000000000"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#authenticateUser (isOpenSpecimenUser && isForcePasswordReset)"
+        ]
+      },
+      "SignOutResult": {
+        "type": "object",
+        "required": [
+          "Status"
+        ],
+        "properties": {
+          "Status": {
+            "type": "string",
+            "description": "Always `Success` on HTTP 200 (note the capital S).",
+            "example": "Success"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuthenticationController.java#delete (Collections.singletonMap(\"Status\", status))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/auth/services/impl/UserAuthenticationServiceImpl.java#removeToken"
+        ]
+      }
+    }
+  }
+}
