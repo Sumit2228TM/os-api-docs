@@ -1,0 +1,1320 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Shipments module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Shipments",
+      "description": "Shipments of specimens or containers between sites, and shipment requests.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ShipmentController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/shipments": {
+      "post": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "createShipment",
+        "summary": "Create a shipment",
+        "description": "Creates a shipment and returns it (without its items). `status` may be `Pending` (default), `Requested` (requests only) or `Shipped` (not for requests), case-insensitive; a shipped shipment moves its items to the receiving site.\n\nInput rules (input errors are returned together): `name` (unique), `sendingSite` and `receivingSite` (site names) are required; `type` is `SPECIMEN` (default) or `CONTAINER`, case-sensitive. A specimen shipment needs `shipmentSpmns` (each `specimen` by `id`, else `cpShortTitle` with `label` or `barcode`) and a container shipment `shipmentContainers` (each `container` by `id`, else `name`), unless the shipment is being deleted. Users (requester, sender, receiver, `notifyUsers`) are found by `id`, else `emailAddress`, else `loginName` with `domain`; users to notify must belong to the receiving institute. Specimens must be available, not closed, stored at the sending site and not in another shipment. For a request (`request` `true`), `requester` defaults to the caller and `requestDate` to now; `requestStatus` must be a `shipment_request_status` PV. `shippedDate` defaults to now, and `receivedDate` and `receiver` (default: the caller) are read only when receiving. Emails go to the users to notify unless `sendMail` is `false`.\n\n**Access:** administrators; for a draft request, only its requester; otherwise users with shipping rights on the sending site (before receipt) or on the receiving site (once requested, shipped or received).\n\nChecks, in order: the input (factory errors, such as SHIPMENT_NAME_REQUIRED, SHIPMENT_INVALID_TYPE, SHIPMENT_SEND_SITE_REQUIRED, SHIPMENT_REC_SITE_REQUIRED, SITE_NOT_FOUND, SHIPMENT_INV_REQ_STATUS, USER_NOT_FOUND, ACTIVITY_STATUS_INVALID, SHIPMENT_NO_SPECIMENS_TO_SHIP, SHIPMENT_NO_CONTAINERS_TO_SHIP); the caller's rights (RBAC_ACCESS_DENIED); then together: the status (SHIPMENT_INVALID_STATUS, SHIPMENT_REQ_INV_CREATE_STATUS, SHIPMENT_NOT_SHIPPED_TO_RECV), the name (SHIPMENT_DUP_NAME), the items (SHIPMENT_CLOSED_SPECIMENS, SHIPMENT_UNAVAILABLE_SPECIMENS, SHIPMENT_SPMN_NOT_STORED_AT_SEND_SITE, SHIPMENT_SPECIMEN_ALREADY_SHIPPED) and the users to notify (SHIPMENT_NOTIFY_USER_NOT_BELONG_TO_INST).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentDetail"
+              },
+              "examples": {
+                "pending": {
+                  "summary": "Pending specimen shipment",
+                  "value": {
+                    "name": "DEMO-SHIP-1",
+                    "courierName": "Demo Courier",
+                    "trackingNumber": "TRK-0001",
+                    "sendingSite": "Demo Hospital Lab",
+                    "receivingSite": "Demo Biobank",
+                    "status": "Pending",
+                    "shipmentSpmns": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB-01"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "shipped": {
+                  "summary": "Ship now",
+                  "value": {
+                    "name": "DEMO-SHIP-2",
+                    "courierName": "Demo Courier",
+                    "trackingNumber": "TRK-0001",
+                    "sendingSite": "Demo Hospital Lab",
+                    "receivingSite": "Demo Biobank",
+                    "status": "Shipped",
+                    "shipmentSpmns": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB-01"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new shipment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 81,
+                      "request": false,
+                      "requester": null,
+                      "requestDate": null,
+                      "requesterComments": null,
+                      "name": "DEMO-SHIP-1",
+                      "type": "SPECIMEN",
+                      "courierName": "Demo Courier",
+                      "trackingNumber": "TRK-0001",
+                      "trackingUrl": null,
+                      "sendingSite": "Demo Hospital Lab",
+                      "receivingInstitute": "Demo University",
+                      "receivingSite": "Demo Biobank",
+                      "shippedDate": null,
+                      "sender": null,
+                      "senderComments": null,
+                      "receivedDate": null,
+                      "receiver": null,
+                      "receiverComments": null,
+                      "status": "Pending",
+                      "requestStatus": null,
+                      "activityStatus": "Active",
+                      "shipmentSpmns": [],
+                      "shipmentContainers": [],
+                      "notifyUsers": [],
+                      "specimensCount": null,
+                      "cart": null,
+                      "shipmentSpecimen": null,
+                      "shipmentContainer": null,
+                      "sendMail": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NAME_REQUIRED",
+                        "message": "Name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (shipment_name_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `type`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_INVALID_TYPE",
+                        "message": "Invalid shipment type BOX."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (shipment_invalid_type)"
+                    ]
+                  },
+                  "sendSiteRequired": {
+                    "summary": "`sendingSite` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_SEND_SITE_REQUIRED",
+                        "message": "Sending Site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setSendingSite",
+                      "WEB-INF/resources/errors/messages.properties (shipment_send_site_required)"
+                    ]
+                  },
+                  "recvSiteRequired": {
+                    "summary": "`receivingSite` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_REC_SITE_REQUIRED",
+                        "message": "Receiving Site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (shipment_rec_site_required)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site name",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setSendingSite,setReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "badReqStatus": {
+                    "summary": "`requestStatus` not a PV",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_INV_REQ_STATUS",
+                        "message": "Invalid shipment request status Waiting."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setRequestStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_inv_req_status)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown requester, sender, receiver or user to notify",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "noSpecimens": {
+                    "summary": "Specimen shipment without `shipmentSpmns`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NO_SPECIMENS_TO_SHIP",
+                        "message": "Shipment needs to contain at least one specimen to process."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setShipmentSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (shipment_no_specimens_to_ship)"
+                    ]
+                  },
+                  "noContainers": {
+                    "summary": "Container shipment without `shipmentContainers`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NO_CONTAINERS_TO_SHIP",
+                        "message": "Shipment needs to contain at least one container to process."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setShipmentContainers",
+                      "WEB-INF/resources/errors/messages.properties (shipment_no_containers_to_ship)"
+                    ]
+                  },
+                  "recvQualityRequired": {
+                    "summary": "Receiving without `receivedQuality` on an item",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_RECV_QUALITY_REQ",
+                        "message": "Shipment item received quality is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#getReceivedQuality",
+                      "WEB-INF/resources/errors/messages.properties (shipment_recv_quality_req)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_DUP_NAME",
+                        "message": "A shipment with same name DEMO-SHIP-1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (shipment_dup_name)"
+                    ]
+                  },
+                  "closedSpecimens": {
+                    "summary": "Closed specimens",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_CLOSED_SPECIMENS",
+                        "message": "Specimens DEMO-0001-WB-01 cannot be shipped since they are closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureSpecimensAreAvailable",
+                      "WEB-INF/resources/errors/messages.properties (shipment_closed_specimens)"
+                    ]
+                  },
+                  "unavailableSpecimens": {
+                    "summary": "Specimens not available",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_UNAVAILABLE_SPECIMENS",
+                        "message": "Specimens DEMO-0001-WB-01 cannot be shipped since they are unavailable."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureSpecimensAreAvailable",
+                      "WEB-INF/resources/errors/messages.properties (shipment_unavailable_specimens)"
+                    ]
+                  },
+                  "notAtSendingSite": {
+                    "summary": "Specimens not at the sending site",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_SPMN_NOT_STORED_AT_SEND_SITE",
+                        "message": "Cannot ship specimens DEMO-0001-WB-01 since they do not belong to site Demo Hospital Lab."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidSpecimenSendingSites",
+                      "WEB-INF/resources/errors/messages.properties (shipment_spmn_not_stored_at_send_site)"
+                    ]
+                  },
+                  "alreadyShipped": {
+                    "summary": "Specimens in another shipment",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_SPECIMEN_ALREADY_SHIPPED",
+                        "message": "Specimens DEMO-0001-WB-01 cannot be shipped again since they are already shipped."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureSpecimensAreNotShipped",
+                      "WEB-INF/resources/errors/messages.properties (shipment_specimen_already_shipped)"
+                    ]
+                  },
+                  "notifyUserOfOtherInstitute": {
+                    "summary": "User to notify not of the receiving institute",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NOTIFY_USER_NOT_BELONG_TO_INST",
+                        "message": "User John Roe does not belong to receiving institute Demo University."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidNotifyUsers",
+                      "WEB-INF/resources/errors/messages.properties (shipment_notify_user_not_belong_to_inst)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureShipmentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "invalidStatus": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_INVALID_STATUS",
+                        "message": "Shipment status is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidShipmentStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_invalid_status)"
+                    ]
+                  },
+                  "requestStatus": {
+                    "summary": "Request created as Shipped",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_REQ_INV_CREATE_STATUS",
+                        "message": "Invalid shipment request DEMO-REQ-1 create status Shipped. Shipment request can be created only in PENDING or REQUESTED state."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidShipmentStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_req_inv_create_status)"
+                    ]
+                  },
+                  "receivedAtCreate": {
+                    "summary": "Created as Received",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NOT_SHIPPED_TO_RECV",
+                        "message": "Shipment DEMO-SHIP-1 cannot be received before being shipped."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidShipmentStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_not_shipped_to_recv)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ShipmentController.java#createShipment",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#createShipment,ensureValidShipmentStatus,ensureUniqueConstraint,ensureValidItems,ensureValidNotifyUsers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#createShipment",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateShipmentRights,ensureShipmentRights",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Shipment.java#ship"
+        ]
+      }
+    },
+    "/shipments/{id}": {
+      "put": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "updateShipment",
+        "summary": "Update a shipment",
+        "description": "Replaces the shipment in the path (an `id` in the body is ignored) and returns it (without its items). `status` is required (case-insensitive) and moves the shipment along: a request from `Pending` to `Requested`; `Pending` (not a request) or `Requested` to `Shipped`, which moves the items to the receiving site; `Shipped` to `Received`, which needs `receivedQuality` (a PV) on each item and can give the specimens new storage locations. Sites can change only before shipping; items only while `Pending` or `Requested`. `activityStatus` `Disabled` deletes the shipment as DELETE does.\n\nInput rules (input errors are returned together): `name` (unique), `sendingSite` and `receivingSite` (site names) are required; `type` is `SPECIMEN` (default) or `CONTAINER`, case-sensitive. A specimen shipment needs `shipmentSpmns` (each `specimen` by `id`, else `cpShortTitle` with `label` or `barcode`) and a container shipment `shipmentContainers` (each `container` by `id`, else `name`), unless the shipment is being deleted. Users (requester, sender, receiver, `notifyUsers`) are found by `id`, else `emailAddress`, else `loginName` with `domain`; users to notify must belong to the receiving institute. Specimens must be available, not closed, stored at the sending site and not in another shipment. For a request (`request` `true`), `requester` defaults to the caller and `requestDate` to now; `requestStatus` must be a `shipment_request_status` PV. `shippedDate` defaults to now, and `receivedDate` and `receiver` (default: the caller) are read only when receiving. Emails go to the users to notify unless `sendMail` is `false`.\n\n**Access:** administrators; for a draft request, only its requester; otherwise users with shipping rights on the sending site (before receipt) or on the receiving site (once requested, shipped or received). Receiving a shipped shipment is allowed with rights on the receiving site.\n\nChecks, in order: the shipment exists (SHIPMENT_NOT_FOUND); the caller's rights on it (RBAC_ACCESS_DENIED); the input (as for create, plus SHIPMENT_STATUS_REQUIRED, SHIPMENT_INVALID_STATUS and SHIPMENT_RECV_QUALITY_REQ); the type is unchanged (SHIPMENT_CANNOT_CHG_TYPE); the caller's rights on the new values (RBAC_ACCESS_DENIED); then together the name, items and users to notify; the status change (SHIPMENT_STATUS_CHANGE_NOT_ALLOWED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Shipment ID.",
+            "example": 81,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ShipmentController.java#updateShipment (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentDetail"
+              },
+              "examples": {
+                "ship": {
+                  "summary": "Ship",
+                  "value": {
+                    "name": "DEMO-SHIP-1",
+                    "courierName": "Demo Courier",
+                    "trackingNumber": "TRK-0001",
+                    "sendingSite": "Demo Hospital Lab",
+                    "receivingSite": "Demo Biobank",
+                    "status": "Shipped",
+                    "shipmentSpmns": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB-01"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "receive": {
+                  "summary": "Receive",
+                  "value": {
+                    "name": "DEMO-SHIP-1",
+                    "courierName": "Demo Courier",
+                    "trackingNumber": "TRK-0001",
+                    "sendingSite": "Demo Hospital Lab",
+                    "receivingSite": "Demo Biobank",
+                    "status": "Received",
+                    "shipmentSpmns": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB-01"
+                        },
+                        "receivedQuality": "Acceptable"
+                      }
+                    ],
+                    "receivedDate": 1765361700000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated shipment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDetail"
+                },
+                "examples": {
+                  "shipped": {
+                    "summary": "Shipped",
+                    "value": {
+                      "id": 81,
+                      "request": false,
+                      "requester": null,
+                      "requestDate": null,
+                      "requesterComments": null,
+                      "name": "DEMO-SHIP-1",
+                      "type": "SPECIMEN",
+                      "courierName": "Demo Courier",
+                      "trackingNumber": "TRK-0001",
+                      "trackingUrl": null,
+                      "sendingSite": "Demo Hospital Lab",
+                      "receivingInstitute": "Demo University",
+                      "receivingSite": "Demo Biobank",
+                      "shippedDate": 1765275300000,
+                      "sender": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "senderComments": null,
+                      "receivedDate": null,
+                      "receiver": null,
+                      "receiverComments": null,
+                      "status": "Shipped",
+                      "requestStatus": null,
+                      "activityStatus": "Active",
+                      "shipmentSpmns": [],
+                      "shipmentContainers": [],
+                      "notifyUsers": [],
+                      "specimensCount": null,
+                      "cart": null,
+                      "shipmentSpecimen": null,
+                      "shipmentContainer": null,
+                      "sendMail": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NAME_REQUIRED",
+                        "message": "Name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (shipment_name_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `type`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_INVALID_TYPE",
+                        "message": "Invalid shipment type BOX."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (shipment_invalid_type)"
+                    ]
+                  },
+                  "sendSiteRequired": {
+                    "summary": "`sendingSite` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_SEND_SITE_REQUIRED",
+                        "message": "Sending Site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setSendingSite",
+                      "WEB-INF/resources/errors/messages.properties (shipment_send_site_required)"
+                    ]
+                  },
+                  "recvSiteRequired": {
+                    "summary": "`receivingSite` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_REC_SITE_REQUIRED",
+                        "message": "Receiving Site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (shipment_rec_site_required)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site name",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setSendingSite,setReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "badReqStatus": {
+                    "summary": "`requestStatus` not a PV",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_INV_REQ_STATUS",
+                        "message": "Invalid shipment request status Waiting."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setRequestStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_inv_req_status)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown requester, sender, receiver or user to notify",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "noSpecimens": {
+                    "summary": "Specimen shipment without `shipmentSpmns`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NO_SPECIMENS_TO_SHIP",
+                        "message": "Shipment needs to contain at least one specimen to process."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setShipmentSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (shipment_no_specimens_to_ship)"
+                    ]
+                  },
+                  "noContainers": {
+                    "summary": "Container shipment without `shipmentContainers`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NO_CONTAINERS_TO_SHIP",
+                        "message": "Shipment needs to contain at least one container to process."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setShipmentContainers",
+                      "WEB-INF/resources/errors/messages.properties (shipment_no_containers_to_ship)"
+                    ]
+                  },
+                  "recvQualityRequired": {
+                    "summary": "Receiving without `receivedQuality` on an item",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_RECV_QUALITY_REQ",
+                        "message": "Shipment item received quality is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#getReceivedQuality",
+                      "WEB-INF/resources/errors/messages.properties (shipment_recv_quality_req)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_DUP_NAME",
+                        "message": "A shipment with same name DEMO-SHIP-1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (shipment_dup_name)"
+                    ]
+                  },
+                  "closedSpecimens": {
+                    "summary": "Closed specimens",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_CLOSED_SPECIMENS",
+                        "message": "Specimens DEMO-0001-WB-01 cannot be shipped since they are closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureSpecimensAreAvailable",
+                      "WEB-INF/resources/errors/messages.properties (shipment_closed_specimens)"
+                    ]
+                  },
+                  "unavailableSpecimens": {
+                    "summary": "Specimens not available",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_UNAVAILABLE_SPECIMENS",
+                        "message": "Specimens DEMO-0001-WB-01 cannot be shipped since they are unavailable."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureSpecimensAreAvailable",
+                      "WEB-INF/resources/errors/messages.properties (shipment_unavailable_specimens)"
+                    ]
+                  },
+                  "notAtSendingSite": {
+                    "summary": "Specimens not at the sending site",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_SPMN_NOT_STORED_AT_SEND_SITE",
+                        "message": "Cannot ship specimens DEMO-0001-WB-01 since they do not belong to site Demo Hospital Lab."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidSpecimenSendingSites",
+                      "WEB-INF/resources/errors/messages.properties (shipment_spmn_not_stored_at_send_site)"
+                    ]
+                  },
+                  "alreadyShipped": {
+                    "summary": "Specimens in another shipment",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_SPECIMEN_ALREADY_SHIPPED",
+                        "message": "Specimens DEMO-0001-WB-01 cannot be shipped again since they are already shipped."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureSpecimensAreNotShipped",
+                      "WEB-INF/resources/errors/messages.properties (shipment_specimen_already_shipped)"
+                    ]
+                  },
+                  "notifyUserOfOtherInstitute": {
+                    "summary": "User to notify not of the receiving institute",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NOTIFY_USER_NOT_BELONG_TO_INST",
+                        "message": "User John Roe does not belong to receiving institute Demo University."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#ensureValidNotifyUsers",
+                      "WEB-INF/resources/errors/messages.properties (shipment_notify_user_not_belong_to_inst)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureShipmentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted shipment ID",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NOT_FOUND",
+                        "message": "Shipment specified in input does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#getShipment",
+                      "WEB-INF/resources/errors/messages.properties (shipment_not_found)"
+                    ]
+                  },
+                  "statusRequired": {
+                    "summary": "`status` missing",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_STATUS_REQUIRED",
+                        "message": "Status is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_status_required)"
+                    ]
+                  },
+                  "invalidStatus": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_INVALID_STATUS",
+                        "message": "Shipment status is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_invalid_status)"
+                    ]
+                  },
+                  "typeChanged": {
+                    "summary": "`type` changed",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_CANNOT_CHG_TYPE",
+                        "message": "Shipment type cannot be edited."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#updateShipment",
+                      "WEB-INF/resources/errors/messages.properties (shipment_cannot_chg_type)"
+                    ]
+                  },
+                  "badTransition": {
+                    "summary": "For example Received back to Pending",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_STATUS_CHANGE_NOT_ALLOWED",
+                        "message": "Shipment status change is not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Shipment.java#updateStatus",
+                      "WEB-INF/resources/errors/messages.properties (shipment_status_change_not_allowed)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ShipmentController.java#updateShipment",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#updateShipment,deleteShipment(shipment)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#createShipment,setStatus,getReceivedQuality",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Shipment.java#update,updateStatus,ship,receive",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateShipmentTransitionRights,ensureUpdateShipmentRights,ensureShipmentRights"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "deleteShipment",
+        "summary": "Delete a shipment",
+        "description": "Deletes the shipment and returns it: its status becomes `Disabled`, its name gets a `_<epoch milliseconds>` suffix, a shipped shipment's items move back to the sending site, and its cart is deleted. Deleted shipments read as not found.\n\n**Access (delete rights):** administrators; for a draft request, only its requester; otherwise users with shipping rights on the sending site (before receipt) or on the receiving site (once requested, shipped or received).\n\nChecks, in order: the shipment exists (SHIPMENT_NOT_FOUND); the caller's rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Shipment ID.",
+            "example": 81,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ShipmentController.java#deleteShipment (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted shipment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 81,
+                      "request": false,
+                      "requester": null,
+                      "requestDate": null,
+                      "requesterComments": null,
+                      "name": "DEMO-SHIP-1_1765275300000",
+                      "type": "SPECIMEN",
+                      "courierName": "Demo Courier",
+                      "trackingNumber": "TRK-0001",
+                      "trackingUrl": null,
+                      "sendingSite": "Demo Hospital Lab",
+                      "receivingInstitute": "Demo University",
+                      "receivingSite": "Demo Biobank",
+                      "shippedDate": null,
+                      "sender": null,
+                      "senderComments": null,
+                      "receivedDate": null,
+                      "receiver": null,
+                      "receiverComments": null,
+                      "status": "Pending",
+                      "requestStatus": null,
+                      "activityStatus": "Disabled",
+                      "shipmentSpmns": [],
+                      "shipmentContainers": [],
+                      "notifyUsers": [],
+                      "specimensCount": null,
+                      "cart": null,
+                      "shipmentSpecimen": null,
+                      "shipmentContainer": null,
+                      "sendMail": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted shipment ID",
+                    "value": [
+                      {
+                        "code": "SHIPMENT_NOT_FOUND",
+                        "message": "Shipment specified in input does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#getShipment",
+                      "WEB-INF/resources/errors/messages.properties (shipment_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureShipmentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ShipmentController.java#deleteShipment",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ShipmentServiceImpl.java#deleteShipment,deleteShipment(shipment),getShipment",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Shipment.java#delete",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteShipmentRights",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ShipmentDetail": {
+        "type": "object",
+        "description": "A shipment. All properties are present in responses; unset ones are `null`. Responses do not include the items: `shipmentSpmns` and `shipmentContainers` are empty.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Shipment ID. Ignored on input (the path ID is used).",
+            "example": 81
+          },
+          "request": {
+            "type": "boolean",
+            "default": false,
+            "description": "A shipment request. Cannot be changed."
+          },
+          "requester": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Requester, for requests; default the caller. Input: `id`, else `emailAddress`, else `loginName` with `domain`."
+          },
+          "requestDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Request time, for requests; default now. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "requesterComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Requester comments."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name; unique. Input: required.",
+            "example": "DEMO-SHIP-1"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SPECIMEN",
+              "CONTAINER"
+            ],
+            "default": "SPECIMEN",
+            "description": "What is shipped. Cannot be changed.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Shipment.java#Type"
+          },
+          "courierName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Courier."
+          },
+          "trackingNumber": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tracking number."
+          },
+          "trackingUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tracking URL."
+          },
+          "sendingSite": {
+            "type": "string",
+            "description": "Sending site name. Input: required."
+          },
+          "receivingInstitute": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Institute of the receiving site."
+          },
+          "receivingSite": {
+            "type": "string",
+            "description": "Receiving site name. Input: required."
+          },
+          "shippedDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ship time; default now when shipped. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "sender": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Sender; default the caller when shipped. Input: `id`, else `emailAddress`, else `loginName` with `domain`."
+          },
+          "senderComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sender comments."
+          },
+          "receivedDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Receipt time; default now when received. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "receiver": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Receiver; default the caller when received. Input: `id`, else `emailAddress`, else `loginName` with `domain`."
+          },
+          "receiverComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Receiver comments."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Pending",
+              "Requested",
+              "Shipped",
+              "Received"
+            ],
+            "description": "Shipment status; case-insensitive on input.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Shipment.java#Status"
+          },
+          "requestStatus": {
+            "type": "string",
+            "nullable": true,
+            "description": "Request status, for requests: a `shipment_request_status` PV."
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "`Disabled` means deleted."
+          },
+          "shipmentSpmns": {
+            "type": "array",
+            "description": "Specimens shipped (specimen shipments). Empty in responses.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "readOnly": true,
+                  "description": "Item ID."
+                },
+                "specimen": {
+                  "allOf": [
+                    {
+                      "$ref": "openapi-core.json#/components/schemas/SpecimenInfo"
+                    }
+                  ],
+                  "description": "The specimen. Input: `id`, else `cpShortTitle` with `label` or `barcode`; when receiving, also `storageLocation`, `availableQty`, `externalIds` and `printLabel`."
+                },
+                "receivedQuality": {
+                  "type": "string",
+                  "description": "Received quality PV; required when receiving."
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ShipmentSpecimenDetail.java"
+            }
+          },
+          "shipmentContainers": {
+            "type": "array",
+            "description": "Containers shipped (container shipments). Empty in responses.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "readOnly": true,
+                  "description": "Item ID."
+                },
+                "container": {
+                  "type": "object",
+                  "description": "The container. Input: `id`, else `name`; when receiving, also `storageLocation`.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "storageLocation": {
+                      "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+                    }
+                  },
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#getContainer"
+                },
+                "receivedQuality": {
+                  "type": "string",
+                  "description": "Received quality PV; required when receiving."
+                },
+                "specimensCount": {
+                  "type": "integer",
+                  "format": "int32",
+                  "readOnly": true,
+                  "description": "Specimens in the container."
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ShipmentContainerDetail.java"
+            }
+          },
+          "notifyUsers": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/UserSummary"
+            },
+            "description": "Users emailed about the shipment; they must belong to the receiving institute."
+          },
+          "specimensCount": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Not set by these operations.",
+            "format": "int32",
+            "readOnly": true
+          },
+          "cart": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/SpecimenListSummary"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Cart of the shipment's specimens."
+          },
+          "shipmentSpecimen": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "Used by bulk import only; always `null` in responses."
+          },
+          "shipmentContainer": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "Used by bulk import only; always `null` in responses."
+          },
+          "sendMail": {
+            "type": "boolean",
+            "default": true,
+            "description": "Email the users to notify."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ShipmentDetail.java (no @JsonInclude; request and sendMail are primitives)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ShipmentDetail.java#from",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ShipmentFactoryImpl.java#createShipment"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,295 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Audit module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Audit",
+      "description": "Change history (revisions) of records.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuditController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/audit/revisions": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "operationId": "getRevisions",
+        "summary": "List the revisions of one record",
+        "description": "Returns who changed a record, when, and from which IP address, newest first. One entry per saved revision; `records` is always `null` here.\n\n`objectName` names the kind of record: `collection_protocol`, `collection_protocol_registration`, `participant`, `visit`, `specimen`, `storage_container`, `site`, `distribution_protocol`, `distribution_order`, `shipment`, `specimen_kit`, `institute`, `user`, `container_type`, `specimen_list`, `specimen_request`, `formRecord`. Another name fails with AUDIT_ENTITY_NOT_FOUND.\n\n**Access:** the caller needs read rights on the record, checked as when reading it (RBAC_ACCESS_DENIED). That check also reports an unknown `objectId` with the object's own not-found error, for example SPECIMEN_NOT_FOUND. A record without revisions returns an empty array.",
+        "parameters": [
+          {
+            "name": "objectName",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "collection_protocol",
+                "collection_protocol_registration",
+                "participant",
+                "visit",
+                "specimen",
+                "storage_container",
+                "site",
+                "distribution_protocol",
+                "distribution_order",
+                "shipment",
+                "specimen_kit",
+                "institute",
+                "user",
+                "container_type",
+                "specimen_list",
+                "specimen_request",
+                "formRecord"
+              ]
+            },
+            "description": "Kind of record.",
+            "example": "specimen",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuditController.java#getRevisions (@RequestParam(\"objectName\"), required)"
+          },
+          {
+            "name": "objectId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Record ID.",
+            "example": 5001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuditController.java#getRevisions (@RequestParam(\"objectId\"), required)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revisions, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RevisionDetail"
+                  }
+                },
+                "examples": {
+                  "revisions": {
+                    "summary": "Two revisions",
+                    "value": [
+                      {
+                        "revisionId": 7001,
+                        "changedBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org",
+                          "instituteName": "Demo Institute"
+                        },
+                        "changedOn": 1733650200000,
+                        "ipAddress": "192.0.2.10",
+                        "records": null
+                      },
+                      {
+                        "revisionId": 6990,
+                        "changedBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org",
+                          "instituteName": "Demo Institute"
+                        },
+                        "changedOn": 1733600000000,
+                        "ipAddress": "192.0.2.10",
+                        "records": null
+                      }
+                    ]
+                  },
+                  "none": {
+                    "summary": "No revisions",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "unknownObject": {
+                    "summary": "objectName is not an audited object",
+                    "value": [
+                      {
+                        "code": "AUDIT_ENTITY_NOT_FOUND",
+                        "message": "Entity sample does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/audit/services/impl/AuditServiceImpl.java#ensureReadAccess",
+                      "WEB-INF/resources/errors/messages.properties (audit_entity_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "objectName=specimen and objectId unknown (each object reports its own not-found error)",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureSpecimenObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/audit/services/impl/AuditServiceImpl.java#ensureReadAccess (ObjectAccessor.ensureReadAllowed)",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "objectId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"objectId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "missingParam": {
+                    "summary": "objectId not sent",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "Required parameter 'objectId' is not present.",
+                      "instance": "/openspecimen/rest/ng/audit/revisions"
+                    },
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleExceptionInternal (MissingServletRequestParameterException is not mapped to ErrorResponse; Spring default ProblemDetail body)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/AuditController.java#getRevisions",
+          "WEB-INF/src/com/krishagni/catissueplus/core/audit/services/impl/AuditServiceImpl.java#getEntityRevisions,ensureReadAccess",
+          "WEB-INF/src/com/krishagni/catissueplus/core/audit/repository/impl/AuditDaoImpl.java#getRevisions(auditTable, objectId) (order by revtstmp desc)",
+          "WEB-INF/applicationContext.xml (objectAccessorFactory accessors)"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RevisionDetail": {
+        "type": "object",
+        "description": "One revision of a record. Null properties are returned as `null`.",
+        "properties": {
+          "revisionId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Revision ID.",
+            "example": 7001
+          },
+          "changedBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User who saved the revision."
+          },
+          "changedOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the revision was saved. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "ipAddress": {
+            "type": "string",
+            "nullable": true,
+            "description": "IP address the change came from."
+          },
+          "records": {
+            "type": "array",
+            "nullable": true,
+            "description": "Always `null` for GET /audit/revisions.",
+            "items": {
+              "type": "object",
+              "description": "Changed entity of the revision.",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Entry ID."
+                },
+                "type": {
+                  "type": "integer",
+                  "description": "Change type."
+                },
+                "entityName": {
+                  "type": "string",
+                  "description": "Entity name."
+                },
+                "entityId": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Entity ID."
+                },
+                "modifiedProps": {
+                  "type": "string",
+                  "description": "Changed properties."
+                }
+              }
+            }
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/audit/events/RevisionDetail.java (no @JsonInclude)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/audit/repository/impl/AuditDaoImpl.java#getRevisionInfo"
+        ]
+      }
+    }
+  }
+}

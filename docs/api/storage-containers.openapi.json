@@ -1,0 +1,3721 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Storage Containers module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Storage Containers",
+      "description": "Storage containers (freezers, racks, boxes and the like), their positions and position reservations.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/storage-containers": {
+      "get": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "listStorageContainers",
+        "summary": "List storage containers",
+        "description": "Returns active containers the caller can read, by ID; under `parentContainerId`, by row then column. Filters combine with AND. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: container read rights (RBAC_ACCESS_DENIED); `usageMode` and `status` values (COMMON_INVALID_INPUT).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Container IDs; with IDs the page size is their number.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainers (@RequestParam id)"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text the name or display name contains.",
+            "example": "Rack",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addNameRestriction"
+          },
+          {
+            "name": "naam",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Exact names.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addNameRestriction"
+          },
+          {
+            "name": "barcode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Exact barcodes.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addNameRestriction"
+          },
+          {
+            "name": "site",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Site name.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addSiteRestriction"
+          },
+          {
+            "name": "canHold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container type name: only untyped containers or those whose type can hold it.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addCanHoldRestriction"
+          },
+          {
+            "name": "onlyFreeContainers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only containers with free space (or unknown free space).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addFreeContainersRestriction"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first container.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#getStorageContainers"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#getStorageContainers"
+          },
+          {
+            "name": "parentContainerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Only children of this container.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addParentRestriction"
+          },
+          {
+            "name": "includeChildren",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Nest all descendants in `childContainers`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerSummary.java#from"
+          },
+          {
+            "name": "topLevelContainers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only containers without a parent.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addParentRestriction"
+          },
+          {
+            "name": "specimenClass",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only containers whose effective restriction includes this class, or `specimenType`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addSpecimenRestriction"
+          },
+          {
+            "name": "specimenType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only containers whose effective restriction includes this type, or `specimenClass`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addSpecimenRestriction"
+          },
+          {
+            "name": "cpId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Protocol IDs: only containers without a protocol restriction or allowing one of them. Also narrows the access check to them.",
+            "style": "form",
+            "explode": true,
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addCpRestriction",
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#addContainerListCriteria"
+            ]
+          },
+          {
+            "name": "cpShortTitle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Protocol short titles; used when `cpId` is not sent.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainers (read from the raw query map)"
+          },
+          {
+            "name": "dpShortTitle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Distribution protocol short titles: only containers without a restriction or allowing one of them.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addDpRestriction"
+          },
+          {
+            "name": "storeSpecimensEnabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only containers that do (true) or do not (false) store specimens.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addStoreSpecimenRestriction"
+          },
+          {
+            "name": "usageMode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "STORAGE",
+                "DISTRIBUTION"
+              ]
+            },
+            "description": "Usage mode.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/StorageContainerListCriteria.java#usageMode"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "AVAILABLE",
+                  "CHECKED_OUT",
+                  "ARCHIVED"
+                ]
+              }
+            },
+            "description": "Statuses to include; default AVAILABLE.",
+            "style": "form",
+            "explode": true,
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/StorageContainerListCriteria.java#statuses",
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#addStatuses"
+            ]
+          },
+          {
+            "name": "hierarchical",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return containers that have a matching container in their hierarchy instead of the matches.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#getStorageContainers (ListQueryBuilder.query)"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "With `topLevelContainers=true`, set `storedSpecimens`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#setStoredSpecimensCount"
+          },
+          {
+            "name": "orderByStarred",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Put containers the caller starred first, with `starred` true.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getStorageContainers"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Containers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorageContainerSummary"
+                  }
+                },
+                "examples": {
+                  "containers": {
+                    "summary": "One rack",
+                    "value": [
+                      {
+                        "id": 402,
+                        "name": "Demo Rack 1",
+                        "typeId": 5,
+                        "typeName": "Demo Rack",
+                        "usedFor": "STORAGE",
+                        "activityStatus": "Active",
+                        "siteName": "Demo Biobank",
+                        "storageLocation": {
+                          "id": 401,
+                          "name": "Demo Freezer 1",
+                          "mode": "TWO_D",
+                          "siteId": 3,
+                          "siteName": "Demo Biobank",
+                          "positionX": "1",
+                          "positionY": "2",
+                          "position": 4
+                        },
+                        "createdBy": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "noOfColumns": 3,
+                        "noOfRows": 3,
+                        "positionLabelingMode": "TWO_D",
+                        "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                        "columnLabelingScheme": "Numbers",
+                        "rowLabelingScheme": "Alphabets Upper Case",
+                        "freePositions": 9,
+                        "storeSpecimensEnabled": false,
+                        "automated": false,
+                        "allowedCollectionProtocols": [],
+                        "calcAllowedCollectionProtocols": [],
+                        "allowedSpecimenClasses": [],
+                        "calcAllowedSpecimenClasses": [],
+                        "allowedSpecimenTypes": [],
+                        "calcAllowedSpecimenTypes": []
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#addContainerListCriteria",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badUsage": {
+                    "summary": "Unknown `usageMode`",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid usageMode. Allowed values: [STORAGE, DISTRIBUTION]"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/StorageContainerListCriteria.java#usageMode",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid status. Allowed values: [AVAILABLE, CHECKED_OUT, ARCHIVED]"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/StorageContainerListCriteria.java#statuses",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "freeNotBoolean": {
+                    "summary": "onlyFreeContainers is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"onlyFreeContainers\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getStorageContainers,addContainerListCriteria,setStoredSpecimensCount",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#getStorageContainers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/StorageContainerListCriteria.java#usageMode,statuses"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "createStorageContainer",
+        "summary": "Create a storage container",
+        "description": "Creates a container. Unsent dimensions, labelling, assignment, temperature and specimen storage come from the type. Without `name` the type's name format generates one. A child container takes a free position in the parent. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: the type (CONTAINER_TYPE_NOT_FOUND); attributes (STORAGE_CONTAINER_* codes, SITE_NOT_FOUND, USER_NOT_FOUND, ACTIVITY_STATUS_INVALID, SPECIMEN_INVALID_SPECIMEN_CLASS, SPECIMEN_INVALID_SPECIMEN_TYPE, COMMON_INVALID_INPUT); rights (RBAC_ACCESS_DENIED); unique name and barcode (STORAGE_CONTAINER_DUP_NAME, STORAGE_CONTAINER_DUP_BARCODE); the parent's restrictions (STORAGE_CONTAINER_CANNOT_HOLD_CONTAINER). Also the parent is not archived (STORAGE_CONTAINER_PARENT_ARCHIVED) and the name format gives a name (STORAGE_CONTAINER_INCORRECT_NAME_FMT).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageContainerDetail"
+              },
+              "examples": {
+                "rack": {
+                  "summary": "Rack in a freezer",
+                  "value": {
+                    "name": "Demo Rack 1",
+                    "typeName": "Demo Rack",
+                    "siteName": "Demo Biobank",
+                    "storageLocation": {
+                      "name": "Demo Freezer 1",
+                      "positionX": "1",
+                      "positionY": "2"
+                    },
+                    "noOfRows": 3,
+                    "noOfColumns": 3,
+                    "rowLabelingScheme": "Alphabets Upper Case",
+                    "allowedSpecimenClasses": [
+                      "Fluid"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created container.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageContainerDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 402,
+                      "name": "Demo Rack 1",
+                      "typeId": 5,
+                      "typeName": "Demo Rack",
+                      "usedFor": "STORAGE",
+                      "activityStatus": "Active",
+                      "siteName": "Demo Biobank",
+                      "storageLocation": {
+                        "id": 401,
+                        "name": "Demo Freezer 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "1",
+                        "positionY": "2",
+                        "position": 4
+                      },
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "noOfColumns": 3,
+                      "noOfRows": 3,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "freePositions": 9,
+                      "storeSpecimensEnabled": false,
+                      "automated": false,
+                      "allowedCollectionProtocols": [],
+                      "calcAllowedCollectionProtocols": [],
+                      "allowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "calcAllowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "allowedSpecimenTypes": [],
+                      "calcAllowedSpecimenTypes": [],
+                      "temperature": -80.0,
+                      "cellDisplayProp": "SPECIMEN_LABEL",
+                      "allowedDistributionProtocols": [],
+                      "calcAllowedDistributionProtocols": [],
+                      "occupiedPositions": [],
+                      "printLabels": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "typeNotFound": {
+                    "summary": "Unknown `typeName`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type Demo Box does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#getType",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "No `name` and the type has no name format",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NAME_REQUIRED",
+                        "message": "Storage container name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_name_required)"
+                    ]
+                  },
+                  "badUsage": {
+                    "summary": "`usedFor` not a mode",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INV_USAGE_MODE",
+                        "message": "Invalid container usage mode ARCHIVE. Valid values are STORAGE and DISTRIBUTION."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setUsageMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_inv_usage_mode)"
+                    ]
+                  },
+                  "badDimension": {
+                    "summary": "Only one dimension, or one 0 or less",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DIMENSION_CAPACITY",
+                        "message": "Storage container capacity specification is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dimension_capacity)"
+                    ]
+                  },
+                  "tooBig": {
+                    "summary": "Rows x columns over the configured limit",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_EXCEED_CAPACITY_LMT",
+                        "message": "Container Demo Rack 1 capacity 400 exceeds the allowed limit of 225."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#ensureWithinCapacityLimits",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_exceed_capacity_lmt)"
+                    ]
+                  },
+                  "badCapacity": {
+                    "summary": "`capacity` 0 or less",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CAPACITY",
+                        "message": "Invalid container capacity 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setApproxCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_capacity)"
+                    ]
+                  },
+                  "badLabelMode": {
+                    "summary": "Unknown `positionLabelingMode`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_LABELING_MODE",
+                        "message": "Invalid position labeling mode GRID. Valid values are LINEAR and TWO_D."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPositionLabelingMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_labeling_mode)"
+                    ]
+                  },
+                  "badAssignment": {
+                    "summary": "Unknown `positionAssignment`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_ASSIGNMENT",
+                        "message": "Invalid position assignment RANDOM. Valid values are HZ_TOP_DOWN_LEFT_RIGHT, HZ_TOP_DOWN_RIGHT_LEFT, HZ_BOTTOM_UP_LEFT_RIGHT, HZ_BOTTOM_UP_RIGHT_LEFT, VT_TOP_DOWN_LEFT_RIGHT, VT_TOP_DOWN_RIGHT_LEFT, VT_BOTTOM_UP_LEFT_RIGHT, VT_BOTTOM_UP_RIGHT_LEFT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPositionAssignment",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_assignment)"
+                    ]
+                  },
+                  "badScheme": {
+                    "summary": "Unknown labelling scheme",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DIMENSION_LABELING_SCHEME",
+                        "message": "Storage container labeling scheme is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setColumnLabelingScheme,setRowLabelingScheme",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dimension_labeling_scheme)"
+                    ]
+                  },
+                  "siteOrParent": {
+                    "summary": "Neither `siteName` nor a parent",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_REQUIRED_SITE_OR_PARENT_CONT",
+                        "message": "Site or parent container detail is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSiteAndParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_required_site_or_parent_cont)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `siteName`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteMismatch": {
+                    "summary": "Parent is at another site",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_SITE_AND_PARENT_CONT",
+                        "message": "Site and parent container details are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSiteAndParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_site_and_parent_cont)"
+                    ]
+                  },
+                  "parentNotFound": {
+                    "summary": "Unknown parent",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_PARENT_CONT_NOT_FOUND",
+                        "message": "Parent container Demo Freezer 9 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_parent_cont_not_found)"
+                    ]
+                  },
+                  "usageDiffer": {
+                    "summary": "Parent has another usage mode",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_USAGE_DIFFER",
+                        "message": "Parent container usage mode DISTRIBUTION differs from that of child container STORAGE."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_usage_differ)"
+                    ]
+                  },
+                  "noSpace": {
+                    "summary": "Position taken or parent full",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NO_FREE_SPACE",
+                        "message": "Container Demo Freezer 1 has no space, position already occupied or invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPosition",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_no_free_space)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown `createdBy` or `transferredBy`",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCreatedBy,setTransferDetails",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "notDimensionless": {
+                    "summary": "Automated container with dimensions",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_AUTOMATED_NOT_DIMENSIONLESS",
+                        "message": "Automated container Demo Rack 1 must be dimensionless."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAutomated",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_automated_not_dimensionless)"
+                    ]
+                  },
+                  "badClass": {
+                    "summary": "Unknown `allowedSpecimenClasses`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_CLASS",
+                        "message": "Specimen class Gas is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedSpecimenClasses",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_specimen_class)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `allowedSpecimenTypes`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Plasma Cells is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedSpecimenTypes",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_specimen_type)"
+                    ]
+                  },
+                  "badCps": {
+                    "summary": "`allowedCollectionProtocols` not at the site",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CPS",
+                        "message": "One or more collection protocols do not belong to container site."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedCps",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_cps)"
+                    ]
+                  },
+                  "badDps": {
+                    "summary": "Unknown `allowedDistributionProtocols`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DPS",
+                        "message": "One or more distribution protocols either do not exist or not accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedDps",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dps)"
+                    ]
+                  },
+                  "badDisplay": {
+                    "summary": "Unknown `cellDisplayProp`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CELL_DISP_PROP",
+                        "message": "Invalid container occupant display property: SPECIMEN_TYPE."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCellDisplayProp",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_cell_disp_prop)"
+                    ]
+                  },
+                  "badInput": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid status: OUT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "parentArchived": {
+                    "summary": "Parent is archived",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_PARENT_ARCHIVED",
+                        "message": "Parent container Demo Freezer 1 is archived."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#createStorageContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_parent_archived)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DUP_NAME",
+                        "message": "Storage container with same name Demo Rack 1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dup_name)"
+                    ]
+                  },
+                  "dupBarcode": {
+                    "summary": "Barcode in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DUP_BARCODE",
+                        "message": "Storage container with same barcode already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dup_barcode)"
+                    ]
+                  },
+                  "cannotHold": {
+                    "summary": "Parent restrictions do not allow the container",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_CANNOT_HOLD_CONTAINER",
+                        "message": "Container Demo Freezer 1 can not hold Demo Rack 1 due to restrictions."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#validateRestrictions",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_cannot_hold_container)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "badNameFmt": {
+                    "summary": "Type name format gave no name",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INCORRECT_NAME_FMT",
+                        "message": "Container name format %DEMO% appears to be incorrect for type Demo Rack."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#generateName",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_incorrect_name_fmt)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#createStorageContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#createStorageContainer,ensureUniqueConstraints",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#createStorageContainer"
+        ]
+      }
+    },
+    "/storage-containers/byname": {
+      "get": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "getStorageContainerByName",
+        "summary": "Get a storage container by name or barcode",
+        "description": "Finds an active container by `name`, else by `barcode`. With `errorIfNotFound=false` an unknown container gives HTTP 200 with an empty body. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: `name` or `barcode` (STORAGE_CONTAINER_ID_NAME_OR_BARCODE_REQ); the container exists (STORAGE_CONTAINER_NOT_FOUND); read rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container name.",
+            "example": "Demo Rack 1",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainer (@RequestParam name)"
+          },
+          {
+            "name": "barcode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Barcode; tried when no container has the name.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "For a top-level container, set `specimensByType`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getStorageContainer"
+          },
+          {
+            "name": "errorIfNotFound",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Fail when not found; otherwise return an empty body.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The container; empty body when not found and `errorIfNotFound=false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageContainerDetail"
+                },
+                "examples": {
+                  "container": {
+                    "summary": "Container",
+                    "value": {
+                      "id": 402,
+                      "name": "Demo Rack 1",
+                      "typeId": 5,
+                      "typeName": "Demo Rack",
+                      "usedFor": "STORAGE",
+                      "activityStatus": "Active",
+                      "siteName": "Demo Biobank",
+                      "storageLocation": {
+                        "id": 401,
+                        "name": "Demo Freezer 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "1",
+                        "positionY": "2",
+                        "position": 4
+                      },
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "noOfColumns": 3,
+                      "noOfRows": 3,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "freePositions": 9,
+                      "storeSpecimensEnabled": false,
+                      "automated": false,
+                      "allowedCollectionProtocols": [],
+                      "calcAllowedCollectionProtocols": [],
+                      "allowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "calcAllowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "allowedSpecimenTypes": [],
+                      "calcAllowedSpecimenTypes": [],
+                      "temperature": -80.0,
+                      "cellDisplayProp": "SPECIMEN_LABEL",
+                      "allowedDistributionProtocols": [],
+                      "calcAllowedDistributionProtocols": [],
+                      "occupiedPositions": [],
+                      "printLabels": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "keyRequired": {
+                    "summary": "Neither `name` nor `barcode`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_ID_NAME_OR_BARCODE_REQ",
+                        "message": "Storage container ID, name, or barcode is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_id_name_or_barcode_req)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown name",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NOT_FOUND",
+                        "message": "Storage Container Demo Rack 9 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "statsNotBoolean": {
+                    "summary": "includeStats is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeStats\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getStorageContainer,getContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#getByName,getByBarcode"
+        ]
+      }
+    },
+    "/storage-containers/{id}": {
+      "get": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "getStorageContainerById",
+        "summary": "Get a storage container",
+        "description": "Returns the container. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: the container exists (STORAGE_CONTAINER_NOT_FOUND); read rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container ID.",
+            "example": 402,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainer (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "For a top-level container, set `specimensByType`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getStorageContainer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The container.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageContainerDetail"
+                },
+                "examples": {
+                  "container": {
+                    "summary": "Container",
+                    "value": {
+                      "id": 402,
+                      "name": "Demo Rack 1",
+                      "typeId": 5,
+                      "typeName": "Demo Rack",
+                      "usedFor": "STORAGE",
+                      "activityStatus": "Active",
+                      "siteName": "Demo Biobank",
+                      "storageLocation": {
+                        "id": 401,
+                        "name": "Demo Freezer 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "1",
+                        "positionY": "2",
+                        "position": 4
+                      },
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "noOfColumns": 3,
+                      "noOfRows": 3,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "freePositions": 9,
+                      "storeSpecimensEnabled": false,
+                      "automated": false,
+                      "allowedCollectionProtocols": [],
+                      "calcAllowedCollectionProtocols": [],
+                      "allowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "calcAllowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "allowedSpecimenTypes": [],
+                      "calcAllowedSpecimenTypes": [],
+                      "temperature": -80.0,
+                      "cellDisplayProp": "SPECIMEN_LABEL",
+                      "allowedDistributionProtocols": [],
+                      "calcAllowedDistributionProtocols": [],
+                      "occupiedPositions": [],
+                      "printLabels": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown container ID",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NOT_FOUND",
+                        "message": "Storage Container 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getStorageContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getStorageContainer"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "updateStorageContainer",
+        "summary": "Update a storage container",
+        "description": "Replaces the container's attributes from the body: anything not sent takes its default or the type's value. Usage mode and creator do not change. Setting `activityStatus` to Closed archives the container, to Disabled deletes it. With `createIfAbsent` true an unknown ID creates a container instead. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: the container exists (STORAGE_CONTAINER_NOT_FOUND); the type (CONTAINER_TYPE_NOT_FOUND); attributes (STORAGE_CONTAINER_* codes, SITE_NOT_FOUND, USER_NOT_FOUND, ACTIVITY_STATUS_INVALID, SPECIMEN_INVALID_SPECIMEN_CLASS, SPECIMEN_INVALID_SPECIMEN_TYPE, COMMON_INVALID_INPUT); rights (RBAC_ACCESS_DENIED); unique name and barcode (STORAGE_CONTAINER_DUP_NAME, STORAGE_CONTAINER_DUP_BARCODE); the parent's restrictions (STORAGE_CONTAINER_CANNOT_HOLD_CONTAINER). Also dimension changes (STORAGE_CONTAINER_DL_TO_REG_NA, STORAGE_CONTAINER_CANNOT_SHRINK_CONTAINER) and, when deleting, no specimens (STORAGE_CONTAINER_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container ID.",
+            "example": 402,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#updateStorageContainer (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageContainerDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Rename",
+                  "value": {
+                    "name": "Demo Rack 1A",
+                    "typeName": "Demo Rack",
+                    "siteName": "Demo Biobank",
+                    "storageLocation": {
+                      "name": "Demo Freezer 1",
+                      "positionX": "1",
+                      "positionY": "2"
+                    },
+                    "noOfRows": 3,
+                    "noOfColumns": 3,
+                    "rowLabelingScheme": "Alphabets Upper Case",
+                    "allowedSpecimenClasses": [
+                      "Fluid"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated container.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageContainerDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 402,
+                      "name": "Demo Rack 1A",
+                      "typeId": 5,
+                      "typeName": "Demo Rack",
+                      "usedFor": "STORAGE",
+                      "activityStatus": "Active",
+                      "siteName": "Demo Biobank",
+                      "storageLocation": {
+                        "id": 401,
+                        "name": "Demo Freezer 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "1",
+                        "positionY": "2",
+                        "position": 4
+                      },
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "noOfColumns": 3,
+                      "noOfRows": 3,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "freePositions": 9,
+                      "storeSpecimensEnabled": false,
+                      "automated": false,
+                      "allowedCollectionProtocols": [],
+                      "calcAllowedCollectionProtocols": [],
+                      "allowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "calcAllowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "allowedSpecimenTypes": [],
+                      "calcAllowedSpecimenTypes": [],
+                      "temperature": -80.0,
+                      "cellDisplayProp": "SPECIMEN_LABEL",
+                      "allowedDistributionProtocols": [],
+                      "calcAllowedDistributionProtocols": [],
+                      "occupiedPositions": [],
+                      "printLabels": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "typeNotFound": {
+                    "summary": "Unknown `typeName`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type Demo Box does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#getType",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "No `name` and the type has no name format",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NAME_REQUIRED",
+                        "message": "Storage container name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_name_required)"
+                    ]
+                  },
+                  "badUsage": {
+                    "summary": "`usedFor` not a mode",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INV_USAGE_MODE",
+                        "message": "Invalid container usage mode ARCHIVE. Valid values are STORAGE and DISTRIBUTION."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setUsageMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_inv_usage_mode)"
+                    ]
+                  },
+                  "badDimension": {
+                    "summary": "Only one dimension, or one 0 or less",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DIMENSION_CAPACITY",
+                        "message": "Storage container capacity specification is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dimension_capacity)"
+                    ]
+                  },
+                  "tooBig": {
+                    "summary": "Rows x columns over the configured limit",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_EXCEED_CAPACITY_LMT",
+                        "message": "Container Demo Rack 1 capacity 400 exceeds the allowed limit of 225."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#ensureWithinCapacityLimits",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_exceed_capacity_lmt)"
+                    ]
+                  },
+                  "badCapacity": {
+                    "summary": "`capacity` 0 or less",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CAPACITY",
+                        "message": "Invalid container capacity 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setApproxCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_capacity)"
+                    ]
+                  },
+                  "badLabelMode": {
+                    "summary": "Unknown `positionLabelingMode`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_LABELING_MODE",
+                        "message": "Invalid position labeling mode GRID. Valid values are LINEAR and TWO_D."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPositionLabelingMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_labeling_mode)"
+                    ]
+                  },
+                  "badAssignment": {
+                    "summary": "Unknown `positionAssignment`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_ASSIGNMENT",
+                        "message": "Invalid position assignment RANDOM. Valid values are HZ_TOP_DOWN_LEFT_RIGHT, HZ_TOP_DOWN_RIGHT_LEFT, HZ_BOTTOM_UP_LEFT_RIGHT, HZ_BOTTOM_UP_RIGHT_LEFT, VT_TOP_DOWN_LEFT_RIGHT, VT_TOP_DOWN_RIGHT_LEFT, VT_BOTTOM_UP_LEFT_RIGHT, VT_BOTTOM_UP_RIGHT_LEFT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPositionAssignment",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_assignment)"
+                    ]
+                  },
+                  "badScheme": {
+                    "summary": "Unknown labelling scheme",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DIMENSION_LABELING_SCHEME",
+                        "message": "Storage container labeling scheme is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setColumnLabelingScheme,setRowLabelingScheme",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dimension_labeling_scheme)"
+                    ]
+                  },
+                  "siteOrParent": {
+                    "summary": "Neither `siteName` nor a parent",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_REQUIRED_SITE_OR_PARENT_CONT",
+                        "message": "Site or parent container detail is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSiteAndParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_required_site_or_parent_cont)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `siteName`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteMismatch": {
+                    "summary": "Parent is at another site",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_SITE_AND_PARENT_CONT",
+                        "message": "Site and parent container details are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSiteAndParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_site_and_parent_cont)"
+                    ]
+                  },
+                  "parentNotFound": {
+                    "summary": "Unknown parent",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_PARENT_CONT_NOT_FOUND",
+                        "message": "Parent container Demo Freezer 9 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_parent_cont_not_found)"
+                    ]
+                  },
+                  "usageDiffer": {
+                    "summary": "Parent has another usage mode",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_USAGE_DIFFER",
+                        "message": "Parent container usage mode DISTRIBUTION differs from that of child container STORAGE."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_usage_differ)"
+                    ]
+                  },
+                  "noSpace": {
+                    "summary": "Position taken or parent full",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NO_FREE_SPACE",
+                        "message": "Container Demo Freezer 1 has no space, position already occupied or invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPosition",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_no_free_space)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown `createdBy` or `transferredBy`",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCreatedBy,setTransferDetails",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "notDimensionless": {
+                    "summary": "Automated container with dimensions",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_AUTOMATED_NOT_DIMENSIONLESS",
+                        "message": "Automated container Demo Rack 1 must be dimensionless."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAutomated",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_automated_not_dimensionless)"
+                    ]
+                  },
+                  "badClass": {
+                    "summary": "Unknown `allowedSpecimenClasses`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_CLASS",
+                        "message": "Specimen class Gas is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedSpecimenClasses",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_specimen_class)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `allowedSpecimenTypes`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Plasma Cells is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedSpecimenTypes",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_specimen_type)"
+                    ]
+                  },
+                  "badCps": {
+                    "summary": "`allowedCollectionProtocols` not at the site",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CPS",
+                        "message": "One or more collection protocols do not belong to container site."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedCps",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_cps)"
+                    ]
+                  },
+                  "badDps": {
+                    "summary": "Unknown `allowedDistributionProtocols`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DPS",
+                        "message": "One or more distribution protocols either do not exist or not accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedDps",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dps)"
+                    ]
+                  },
+                  "badDisplay": {
+                    "summary": "Unknown `cellDisplayProp`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CELL_DISP_PROP",
+                        "message": "Invalid container occupant display property: SPECIMEN_TYPE."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCellDisplayProp",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_cell_disp_prop)"
+                    ]
+                  },
+                  "badInput": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid status: OUT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "parentArchived": {
+                    "summary": "Parent is archived",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_PARENT_ARCHIVED",
+                        "message": "Parent container Demo Freezer 1 is archived."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#createStorageContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_parent_archived)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DUP_NAME",
+                        "message": "Storage container with same name Demo Rack 1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dup_name)"
+                    ]
+                  },
+                  "dupBarcode": {
+                    "summary": "Barcode in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DUP_BARCODE",
+                        "message": "Storage container with same barcode already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dup_barcode)"
+                    ]
+                  },
+                  "cannotHold": {
+                    "summary": "Parent restrictions do not allow the container",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_CANNOT_HOLD_CONTAINER",
+                        "message": "Container Demo Freezer 1 can not hold Demo Rack 1 due to restrictions."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#validateRestrictions",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_cannot_hold_container)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown container ID",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NOT_FOUND",
+                        "message": "Storage Container 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_not_found)"
+                    ]
+                  },
+                  "dimChange": {
+                    "summary": "Dimensionless container given dimensions",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DL_TO_REG_NA",
+                        "message": "Converting dimensionless container to regular container is not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#updateCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dl_to_reg_na)"
+                    ]
+                  },
+                  "shrink": {
+                    "summary": "Fewer rows or columns than in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_CANNOT_SHRINK_CONTAINER",
+                        "message": "Storage container capacity can not be reduced."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#updateCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_cannot_shrink_container)"
+                    ]
+                  },
+                  "hasSpecimens": {
+                    "summary": "Set to Disabled while holding specimens",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the container Demo Rack 1."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_ref_entity_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#updateStorageContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#updateStorageContainer0",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#createStorageContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#update"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "patchStorageContainer",
+        "summary": "Patch a storage container",
+        "description": "Changes only the attributes present in the body; the others keep their values. Otherwise as the PUT operation. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: the container exists (STORAGE_CONTAINER_NOT_FOUND); the type (CONTAINER_TYPE_NOT_FOUND); attributes (STORAGE_CONTAINER_* codes, SITE_NOT_FOUND, USER_NOT_FOUND, ACTIVITY_STATUS_INVALID, SPECIMEN_INVALID_SPECIMEN_CLASS, SPECIMEN_INVALID_SPECIMEN_TYPE, COMMON_INVALID_INPUT); rights (RBAC_ACCESS_DENIED); unique name and barcode (STORAGE_CONTAINER_DUP_NAME, STORAGE_CONTAINER_DUP_BARCODE); the parent's restrictions (STORAGE_CONTAINER_CANNOT_HOLD_CONTAINER).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container ID.",
+            "example": 402,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#patchStorageContainer (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageContainerDetail"
+              },
+              "examples": {
+                "comments": {
+                  "summary": "Change comments",
+                  "value": {
+                    "comments": "Moved to room 2"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated container.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageContainerDetail"
+                },
+                "examples": {
+                  "patched": {
+                    "summary": "Patched",
+                    "value": {
+                      "id": 402,
+                      "name": "Demo Rack 1",
+                      "typeId": 5,
+                      "typeName": "Demo Rack",
+                      "usedFor": "STORAGE",
+                      "activityStatus": "Active",
+                      "siteName": "Demo Biobank",
+                      "storageLocation": {
+                        "id": 401,
+                        "name": "Demo Freezer 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "1",
+                        "positionY": "2",
+                        "position": 4
+                      },
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "noOfColumns": 3,
+                      "noOfRows": 3,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "freePositions": 9,
+                      "storeSpecimensEnabled": false,
+                      "automated": false,
+                      "allowedCollectionProtocols": [],
+                      "calcAllowedCollectionProtocols": [],
+                      "allowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "calcAllowedSpecimenClasses": [
+                        "Fluid"
+                      ],
+                      "allowedSpecimenTypes": [],
+                      "calcAllowedSpecimenTypes": [],
+                      "temperature": -80.0,
+                      "cellDisplayProp": "SPECIMEN_LABEL",
+                      "allowedDistributionProtocols": [],
+                      "calcAllowedDistributionProtocols": [],
+                      "occupiedPositions": [],
+                      "printLabels": false,
+                      "comments": "Moved to room 2"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "typeNotFound": {
+                    "summary": "Unknown `typeName`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type Demo Box does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#getType",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "No `name` and the type has no name format",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NAME_REQUIRED",
+                        "message": "Storage container name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_name_required)"
+                    ]
+                  },
+                  "badUsage": {
+                    "summary": "`usedFor` not a mode",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INV_USAGE_MODE",
+                        "message": "Invalid container usage mode ARCHIVE. Valid values are STORAGE and DISTRIBUTION."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setUsageMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_inv_usage_mode)"
+                    ]
+                  },
+                  "badDimension": {
+                    "summary": "Only one dimension, or one 0 or less",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DIMENSION_CAPACITY",
+                        "message": "Storage container capacity specification is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dimension_capacity)"
+                    ]
+                  },
+                  "tooBig": {
+                    "summary": "Rows x columns over the configured limit",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_EXCEED_CAPACITY_LMT",
+                        "message": "Container Demo Rack 1 capacity 400 exceeds the allowed limit of 225."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#ensureWithinCapacityLimits",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_exceed_capacity_lmt)"
+                    ]
+                  },
+                  "badCapacity": {
+                    "summary": "`capacity` 0 or less",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CAPACITY",
+                        "message": "Invalid container capacity 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setApproxCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_capacity)"
+                    ]
+                  },
+                  "badLabelMode": {
+                    "summary": "Unknown `positionLabelingMode`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_LABELING_MODE",
+                        "message": "Invalid position labeling mode GRID. Valid values are LINEAR and TWO_D."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPositionLabelingMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_labeling_mode)"
+                    ]
+                  },
+                  "badAssignment": {
+                    "summary": "Unknown `positionAssignment`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_ASSIGNMENT",
+                        "message": "Invalid position assignment RANDOM. Valid values are HZ_TOP_DOWN_LEFT_RIGHT, HZ_TOP_DOWN_RIGHT_LEFT, HZ_BOTTOM_UP_LEFT_RIGHT, HZ_BOTTOM_UP_RIGHT_LEFT, VT_TOP_DOWN_LEFT_RIGHT, VT_TOP_DOWN_RIGHT_LEFT, VT_BOTTOM_UP_LEFT_RIGHT, VT_BOTTOM_UP_RIGHT_LEFT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPositionAssignment",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_assignment)"
+                    ]
+                  },
+                  "badScheme": {
+                    "summary": "Unknown labelling scheme",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DIMENSION_LABELING_SCHEME",
+                        "message": "Storage container labeling scheme is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setColumnLabelingScheme,setRowLabelingScheme",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dimension_labeling_scheme)"
+                    ]
+                  },
+                  "siteOrParent": {
+                    "summary": "Neither `siteName` nor a parent",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_REQUIRED_SITE_OR_PARENT_CONT",
+                        "message": "Site or parent container detail is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSiteAndParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_required_site_or_parent_cont)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `siteName`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteMismatch": {
+                    "summary": "Parent is at another site",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_SITE_AND_PARENT_CONT",
+                        "message": "Site and parent container details are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setSiteAndParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_site_and_parent_cont)"
+                    ]
+                  },
+                  "parentNotFound": {
+                    "summary": "Unknown parent",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_PARENT_CONT_NOT_FOUND",
+                        "message": "Parent container Demo Freezer 9 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_parent_cont_not_found)"
+                    ]
+                  },
+                  "usageDiffer": {
+                    "summary": "Parent has another usage mode",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_USAGE_DIFFER",
+                        "message": "Parent container usage mode DISTRIBUTION differs from that of child container STORAGE."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setParentContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_usage_differ)"
+                    ]
+                  },
+                  "noSpace": {
+                    "summary": "Position taken or parent full",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NO_FREE_SPACE",
+                        "message": "Container Demo Freezer 1 has no space, position already occupied or invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setPosition",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_no_free_space)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown `createdBy` or `transferredBy`",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCreatedBy,setTransferDetails",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "notDimensionless": {
+                    "summary": "Automated container with dimensions",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_AUTOMATED_NOT_DIMENSIONLESS",
+                        "message": "Automated container Demo Rack 1 must be dimensionless."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAutomated",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_automated_not_dimensionless)"
+                    ]
+                  },
+                  "badClass": {
+                    "summary": "Unknown `allowedSpecimenClasses`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_CLASS",
+                        "message": "Specimen class Gas is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedSpecimenClasses",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_specimen_class)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `allowedSpecimenTypes`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Plasma Cells is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedSpecimenTypes",
+                      "WEB-INF/resources/errors/messages.properties (specimen_invalid_specimen_type)"
+                    ]
+                  },
+                  "badCps": {
+                    "summary": "`allowedCollectionProtocols` not at the site",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CPS",
+                        "message": "One or more collection protocols do not belong to container site."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedCps",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_cps)"
+                    ]
+                  },
+                  "badDps": {
+                    "summary": "Unknown `allowedDistributionProtocols`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_DPS",
+                        "message": "One or more distribution protocols either do not exist or not accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setAllowedDps",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_dps)"
+                    ]
+                  },
+                  "badDisplay": {
+                    "summary": "Unknown `cellDisplayProp`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_CELL_DISP_PROP",
+                        "message": "Invalid container occupant display property: SPECIMEN_TYPE."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setCellDisplayProp",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_cell_disp_prop)"
+                    ]
+                  },
+                  "badInput": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid status: OUT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "parentArchived": {
+                    "summary": "Parent is archived",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_PARENT_ARCHIVED",
+                        "message": "Parent container Demo Freezer 1 is archived."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#createStorageContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_parent_archived)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DUP_NAME",
+                        "message": "Storage container with same name Demo Rack 1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dup_name)"
+                    ]
+                  },
+                  "dupBarcode": {
+                    "summary": "Barcode in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DUP_BARCODE",
+                        "message": "Storage container with same barcode already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dup_barcode)"
+                    ]
+                  },
+                  "cannotHold": {
+                    "summary": "Parent restrictions do not allow the container",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_CANNOT_HOLD_CONTAINER",
+                        "message": "Container Demo Freezer 1 can not hold Demo Rack 1 due to restrictions."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#validateRestrictions",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_cannot_hold_container)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown container ID",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NOT_FOUND",
+                        "message": "Storage Container 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_not_found)"
+                    ]
+                  },
+                  "dimChange": {
+                    "summary": "Dimensionless container given dimensions",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_DL_TO_REG_NA",
+                        "message": "Converting dimensionless container to regular container is not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#updateCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_dl_to_reg_na)"
+                    ]
+                  },
+                  "shrink": {
+                    "summary": "Fewer rows or columns than in use",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_CANNOT_SHRINK_CONTAINER",
+                        "message": "Storage container capacity can not be reduced."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#updateCapacity",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_cannot_shrink_container)"
+                    ]
+                  },
+                  "hasSpecimens": {
+                    "summary": "Set to Disabled while holding specimens",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the container Demo Rack 1."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_ref_entity_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#patchStorageContainer",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#updateStorageContainer0",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#createStorageContainer (existing != null: isAttrModified)"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "deleteStorageContainer",
+        "summary": "Delete a storage container",
+        "description": "Deletes the container and all containers below it: they are disabled, leave their positions, and their names and barcodes get the suffix `_<epoch ms>`. Without `forceDelete` the hierarchy must hold no specimens; with it, stored specimens are moved out (become virtual). Returns the number of containers given (always 1 here) and of specimens moved out. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: the container exists (STORAGE_CONTAINER_NOT_FOUND); delete rights on the top-most container given (RBAC_ACCESS_DENIED); no specimens unless forced (STORAGE_CONTAINER_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container ID.",
+            "example": 402,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#deleteStorageContainer (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "forceDelete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Move stored specimens out instead of refusing.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#deleteContainerHierarchy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "storage_container",
+                    "specimen"
+                  ],
+                  "properties": {
+                    "storage_container": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "Containers given: 1."
+                    },
+                    "specimen": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "Specimens moved out."
+                    }
+                  },
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#deleteStorageContainers"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "storage_container": 1,
+                      "specimen": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown container ID",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NOT_FOUND",
+                        "message": "Storage Container [999999] does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getAccessibleAncestors",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasSpecimens": {
+                    "summary": "Holds specimens",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the container Demo Rack 1."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#raiseErrorIfNotEmpty",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_ref_entity_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#deleteStorageContainer,deleteStorageContainers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#deleteStorageContainers,getAccessibleAncestors,deleteContainerHierarchy,vacateSpecimens",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#deleteWithoutCheck"
+        ]
+      }
+    },
+    "/storage-containers/{id}/occupied-positions": {
+      "get": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "listContainerOccupiedPositions",
+        "summary": "List occupied positions",
+        "description": "Returns the container's occupied, blocked and checked-out positions, by row then column. Admins have all rights; other users need the storage container right for the operation at the container's site, for a protocol the container allows (or any protocol when it allows all).\n\nChecks: the container exists (STORAGE_CONTAINER_NOT_FOUND); not archived (STORAGE_CONTAINER_ARCHIVED); read rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container ID.",
+            "example": 402,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getContainerOccupiedPositions (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Positions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorageContainerPositionDetail"
+                  }
+                },
+                "examples": {
+                  "positions": {
+                    "summary": "One specimen",
+                    "value": [
+                      {
+                        "id": 9001,
+                        "mode": "TWO_D",
+                        "posOne": "1",
+                        "posTwo": "A",
+                        "posOneOrdinal": 1,
+                        "posTwoOrdinal": 1,
+                        "position": 1,
+                        "containerId": 403,
+                        "containerName": "Demo Box 1",
+                        "occuypingEntity": "specimen",
+                        "occupyingEntityId": 5001,
+                        "occupyingEntityName": "DEMO-0001-WB",
+                        "occupantProps": {
+                          "specimenClass": "Fluid",
+                          "type": "Whole Blood"
+                        },
+                        "cpShortTitle": null,
+                        "blocked": false,
+                        "blockedEntityId": null,
+                        "blockedEntityName": null
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown container ID",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_NOT_FOUND",
+                        "message": "Storage Container 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_not_found)"
+                    ]
+                  },
+                  "archived": {
+                    "summary": "Container is archived",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_ARCHIVED",
+                        "message": "Container Demo Box 1 is archived."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getOccupiedPositions",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_archived)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadContainerRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#getContainerOccupiedPositions",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#getOccupiedPositions",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerPositionDetail.java#from"
+        ]
+      }
+    },
+    "/storage-containers/empty-places": {
+      "post": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "findContainerEmptyPlaces",
+        "summary": "Find free places for containers",
+        "description": "Finds active containers that hold containers (not specimens) and have free positions, under active top-level containers, most free positions first. Each result has `freezerId`, `freezerName`, `freezerDisplayName`, `id`, `name`, `displayName`, `barcode`, `typeId`, `typeName`, `noOfRows`, `noOfColumns`, `usedPositions` and `freePositions`. Results are limited to sites and protocols the caller can read containers for.\n\nChecks: container read rights (RBAC_ACCESS_DENIED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindPlacesCriteria"
+              },
+              "examples": {
+                "boxes": {
+                  "summary": "Room for 2 boxes",
+                  "value": {
+                    "typeId": 6,
+                    "requiredPlaces": 2,
+                    "allInOneContainer": true,
+                    "startAt": 0,
+                    "maxResults": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Containers with free places.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorageContainerSummary"
+                  }
+                },
+                "examples": {
+                  "places": {
+                    "summary": "One rack",
+                    "value": [
+                      {
+                        "id": 402,
+                        "name": "Demo Rack 1",
+                        "typeId": 5,
+                        "typeName": "Demo Rack",
+                        "noOfColumns": 3,
+                        "noOfRows": 3,
+                        "usedPositions": 1,
+                        "freePositions": 8,
+                        "storeSpecimensEnabled": false,
+                        "freezerId": 401,
+                        "freezerName": "Demo Freezer 1",
+                        "allowedCollectionProtocols": [],
+                        "calcAllowedCollectionProtocols": [],
+                        "allowedSpecimenClasses": [],
+                        "calcAllowedSpecimenClasses": [],
+                        "allowedSpecimenTypes": [],
+                        "calcAllowedSpecimenTypes": []
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#findEmptyPlaces",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#findEmptyPlaces",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#findEmptyPlaces",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#findEmptyPlaces"
+        ]
+      }
+    },
+    "/storage-containers/reserve-positions": {
+      "post": {
+        "tags": [
+          "Storage Containers"
+        ],
+        "operationId": "reserveContainerPositions",
+        "summary": "Reserve storage positions",
+        "description": "Reserves positions using each protocol's container selection strategy and returns one entry per position asked for, all with the same `reservationId`. An entry is null when no container was found, the protocol has no strategy, or the caller cannot read its containers; when all are null the list is empty. Use the `reservationId` in a specimen's storage location to take the position. Reservations older than 5 minutes are removed by a periodic clean-up.\n\nChecks: each protocol exists (CP_NOT_FOUND); its strategy is known (STORAGE_CONTAINER_INV_CONT_SEL_STRATEGY); `ruleName` is known (STORAGE_CONTAINER_INV_CONT_SEL_RULE).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservePositionsOp"
+              },
+              "examples": {
+                "two": {
+                  "summary": "Two positions for protocol 10",
+                  "value": {
+                    "cpId": 10,
+                    "criteria": [
+                      {
+                        "specimen": {
+                          "specimenClass": "Fluid",
+                          "type": "Whole Blood"
+                        },
+                        "minFreePositions": 2
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reserved positions; null items where nothing was reserved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+                      }
+                    ],
+                    "nullable": true
+                  }
+                },
+                "examples": {
+                  "reserved": {
+                    "summary": "Reserved",
+                    "value": [
+                      {
+                        "id": 403,
+                        "name": "Demo Box 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "1",
+                        "positionY": "A",
+                        "position": 1,
+                        "reservationId": "3f2b9c1e-0000-0000-0000-000000000000"
+                      },
+                      {
+                        "id": 403,
+                        "name": "Demo Box 1",
+                        "mode": "TWO_D",
+                        "siteId": 3,
+                        "siteName": "Demo Biobank",
+                        "positionX": "2",
+                        "positionY": "A",
+                        "position": 2,
+                        "reservationId": "3f2b9c1e-0000-0000-0000-000000000000"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpNotFound": {
+                    "summary": "Unknown protocol",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#reservePositions",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "badStrategy": {
+                    "summary": "Protocol strategy not registered",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INV_CONT_SEL_STRATEGY",
+                        "message": "Invalid container auto selection strategy demo-strategy."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#reservePositions",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_inv_cont_sel_strategy)"
+                    ]
+                  },
+                  "badRule": {
+                    "summary": "Unknown `ruleName`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INV_CONT_SEL_RULE",
+                        "message": "Invalid container auto allocation rule demo-rule."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#reservePositions",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_inv_cont_sel_rule)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/StorageContainersController.java#reservePositions",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#reservePositions,nullPositions,afterPropertiesSet",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageLocationSummary.java#from"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StorageContainerSummary": {
+        "type": "object",
+        "description": "Storage container summary. Null properties are omitted, but `storeSpecimensEnabled` and the six allowed/calc sets are always present (sets may be empty).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Container ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Unique name among active containers."
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Unique barcode."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Container type ID."
+          },
+          "typeName": {
+            "type": "string",
+            "description": "Container type name."
+          },
+          "usedFor": {
+            "type": "string",
+            "enum": [
+              "STORAGE",
+              "DISTRIBUTION"
+            ],
+            "description": "Usage mode; blank means STORAGE. Fixed after creation."
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "description": "Activity status; omitted means Active. Closed archives the container, Disabled deletes it."
+          },
+          "siteName": {
+            "type": "string",
+            "description": "Site name. Input: required unless `storageLocation` names a parent container."
+          },
+          "storageLocation": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+              }
+            ],
+            "description": "Parent container and position. Input: parent by `id`, else `name`; `positionX`/`positionY` (or `position` for a linear parent); omitted position means the next free one."
+          },
+          "createdBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Creator. Input: `id`; omitted means the caller. Set only on create."
+          },
+          "noOfColumns": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Columns; above 0. Omitted means the type's. Omit both dimensions for a dimensionless container."
+          },
+          "noOfRows": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Rows; above 0. Omitted means the type's."
+          },
+          "positionLabelingMode": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "LINEAR",
+              "TWO_D"
+            ],
+            "description": "How positions are labelled (case-insensitive on input; NONE is refused for a container with dimensions). Omitted means the type's."
+          },
+          "positionAssignment": {
+            "type": "string",
+            "enum": [
+              "HZ_TOP_DOWN_LEFT_RIGHT",
+              "HZ_TOP_DOWN_RIGHT_LEFT",
+              "HZ_BOTTOM_UP_LEFT_RIGHT",
+              "HZ_BOTTOM_UP_RIGHT_LEFT",
+              "VT_TOP_DOWN_LEFT_RIGHT",
+              "VT_TOP_DOWN_RIGHT_LEFT",
+              "VT_BOTTOM_UP_LEFT_RIGHT",
+              "VT_BOTTOM_UP_RIGHT_LEFT"
+            ],
+            "description": "Order in which positions are filled (case-insensitive on input). Omitted means the type's."
+          },
+          "columnLabelingScheme": {
+            "type": "string",
+            "enum": [
+              "Numbers",
+              "Alphabets Upper Case",
+              "Alphabets Lower Case",
+              "Roman Upper Case",
+              "Roman Lower Case"
+            ],
+            "description": "Column labels; used with two-dimensional labelling, otherwise Numbers."
+          },
+          "rowLabelingScheme": {
+            "type": "string",
+            "enum": [
+              "Numbers",
+              "Alphabets Upper Case",
+              "Alphabets Lower Case",
+              "Roman Upper Case",
+              "Roman Lower Case"
+            ],
+            "description": "Row labels; used with two-dimensional labelling, otherwise Numbers."
+          },
+          "freePositions": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Free positions."
+          },
+          "usedPositions": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Used positions; set only by the empty-places search."
+          },
+          "totalPositions": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Not set by these operations."
+          },
+          "storeSpecimensEnabled": {
+            "type": "boolean",
+            "description": "Container stores specimens. Omitted means the type's setting. Always present."
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Approximate capacity; above 0."
+          },
+          "storedSpecimens": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Specimens stored in the hierarchy; see `includeStats`."
+          },
+          "automated": {
+            "type": "boolean",
+            "description": "Automated freezer; must then be dimensionless."
+          },
+          "autoFreezerProvider": {
+            "type": "string",
+            "description": "Automated freezer provider name; read only when `automated`."
+          },
+          "allowedCollectionProtocols": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Short titles of protocols the container is restricted to; they must be protocols of the container's site."
+          },
+          "calcAllowedCollectionProtocols": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Effective protocol restriction, including inherited ones. Read only."
+          },
+          "allowedSpecimenClasses": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Specimen classes the container is restricted to (top-level specimen_type PVs)."
+          },
+          "calcAllowedSpecimenClasses": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Effective class restriction. Read only."
+          },
+          "allowedSpecimenTypes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Specimen types the container is restricted to (child specimen_type PVs)."
+          },
+          "calcAllowedSpecimenTypes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Effective type restriction. Read only."
+          },
+          "childContainers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageContainerSummary"
+            },
+            "readOnly": true,
+            "description": "Child containers; see `includeChildren`."
+          },
+          "starred": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Starred by the caller; see `orderByStarred`."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CHECKED_OUT"
+            ],
+            "description": "Status; omitted when not checked out."
+          },
+          "blockedLocation": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+              }
+            ],
+            "description": "Position blocked for this container.",
+            "readOnly": true
+          },
+          "freezerId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Top-level container ID; empty-places search only."
+          },
+          "freezerName": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Top-level container name; empty-places search only."
+          },
+          "freezerBarcode": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Not set by these operations."
+          },
+          "freezerDisplayName": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Top-level container display name; empty-places search only."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerSummary.java#transform (@JsonInclude(NON_NULL); @ListenAttributeChanges; isStoreSpecimensEnabled is @JsonProperty, getStoreSpecimensEnabled @JsonIgnore)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#createStorageContainer"
+        ]
+      },
+      "StorageContainerDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StorageContainerSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "temperature": {
+                "type": "number",
+                "format": "double",
+                "description": "Temperature; omitted means the type's."
+              },
+              "cellDisplayProp": {
+                "type": "string",
+                "enum": [
+                  "SPECIMEN_PPID",
+                  "SPECIMEN_LABEL",
+                  "SPECIMEN_BARCODE"
+                ],
+                "description": "What position cells show; a child container takes its parent's. Default SPECIMEN_LABEL."
+              },
+              "comments": {
+                "type": "string",
+                "description": "Comments."
+              },
+              "extensionDetail": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/ExtensionDetail"
+                  }
+                ],
+                "description": "Custom fields."
+              },
+              "allowedDistributionProtocols": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Short titles of distribution protocols a distribution container is restricted to."
+              },
+              "calcAllowedDistributionProtocols": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Effective distribution protocol restriction. Read only."
+              },
+              "occupiedPositions": {
+                "type": "array",
+                "uniqueItems": true,
+                "readOnly": true,
+                "items": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "description": "Ordinals of occupied positions."
+              },
+              "specimensByType": {
+                "type": "object",
+                "readOnly": true,
+                "additionalProperties": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "description": "Specimen count by type; top-level containers with `includeStats=true` only."
+              },
+              "rootContainerId": {
+                "type": "integer",
+                "format": "int64",
+                "readOnly": true,
+                "description": "Not set by these operations."
+              },
+              "printLabels": {
+                "type": "boolean",
+                "default": false,
+                "description": "Create only: print the container label. Always present (false) in responses."
+              },
+              "transferredBy": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                  }
+                ],
+                "description": "Who moved the container (`id`, else `emailAddress`). Input only.",
+                "writeOnly": true
+              },
+              "transferDate": {
+                "type": "integer",
+                "format": "int64",
+                "writeOnly": true,
+                "description": "When it was moved. Epoch milliseconds (UTC). Input only."
+              },
+              "transferComments": {
+                "type": "string",
+                "writeOnly": true,
+                "description": "Transfer comments. Input only."
+              },
+              "checkOut": {
+                "type": "boolean",
+                "writeOnly": true,
+                "description": "Move is a check-out. Input only."
+              },
+              "createIfAbsent": {
+                "type": "boolean",
+                "writeOnly": true,
+                "description": "Update only: create the container when the ID is not found. Input only."
+              }
+            }
+          }
+        ],
+        "description": "Storage container with its restrictions. Null properties are omitted.",
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerDetail.java#from (inherits @JsonInclude(NON_NULL); transfer fields WRITE_ONLY)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/StorageContainerFactoryImpl.java#setTransferDetails,setCellDisplayProp"
+        ]
+      },
+      "StorageContainerPositionDetail": {
+        "type": "object",
+        "description": "An occupied, blocked or checked-out position. All properties are present; unset ones are null.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Position ID."
+          },
+          "mode": {
+            "type": "string",
+            "description": "Position labelling mode of the container."
+          },
+          "posOne": {
+            "type": "string",
+            "description": "Column label."
+          },
+          "posTwo": {
+            "type": "string",
+            "description": "Row label."
+          },
+          "posOneOrdinal": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Column number."
+          },
+          "posTwoOrdinal": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Row number."
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Linear position."
+          },
+          "containerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Container ID."
+          },
+          "containerName": {
+            "type": "string",
+            "description": "Container name."
+          },
+          "occuypingEntity": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "specimen",
+              "container",
+              null
+            ],
+            "description": "What is in the position (the property name is spelled this way)."
+          },
+          "occupyingEntityId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Specimen or container ID."
+          },
+          "occupyingEntityName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Specimen label or container name."
+          },
+          "occupantProps": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "Specimens: `specimenClass`, `type`, and `barcode`, `ppid` (when cells show PPIDs) and `reserved` where they apply. Containers: `displayName` when set."
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "Not set here."
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "Position is blocked."
+          },
+          "blockedEntityId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Container the position is blocked for, or the checked-out specimen."
+          },
+          "blockedEntityName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its name or label."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/StorageContainerPositionDetail.java#from,props (no @JsonInclude)"
+        ]
+      },
+      "FindPlacesCriteria": {
+        "type": "object",
+        "description": "Search for containers with free positions for child containers.",
+        "properties": {
+          "freezerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Only under this top-level container."
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Only containers allowing this protocol (or, unless `strictMatch`, unrestricted ones at its sites)."
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Container type to place: only containers whose type can hold it (or, unless `strictMatch`, untyped ones)."
+          },
+          "requiredPlaces": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Places needed; 0 or less means 1."
+          },
+          "allInOneContainer": {
+            "type": "boolean",
+            "description": "Each container must have `requiredPlaces` free positions; otherwise one is enough."
+          },
+          "strictMatch": {
+            "type": "boolean",
+            "description": "Match `cpId` and `typeId` exactly."
+          },
+          "startAt": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0,
+            "description": "Offset of the first result."
+          },
+          "maxResults": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Maximum results; passed to the query as given, so send a value."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/FindPlacesCriteria.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/StorageContainerDaoImpl.java#findEmptyPlaces"
+        ]
+      },
+      "ReservePositionsOp": {
+        "type": "object",
+        "description": "Positions to reserve, using the protocols' container selection strategies.",
+        "properties": {
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Protocol ID applied to every criterion when above 0."
+          },
+          "reservationToCancel": {
+            "type": "string",
+            "description": "Reservation ID to cancel first."
+          },
+          "criteria": {
+            "type": "array",
+            "description": "One entry per group of positions.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cpId": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "Protocol ID; its container selection strategy is used."
+                },
+                "specimen": {
+                  "allOf": [
+                    {
+                      "$ref": "openapi-core.json#/components/schemas/SpecimenDetail"
+                    }
+                  ],
+                  "description": "Specimen to be stored, used by the strategy and rules."
+                },
+                "minFreePositions": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Positions to reserve; 0 or less means 1."
+                },
+                "ruleName": {
+                  "type": "string",
+                  "description": "Container selection rule name."
+                },
+                "ruleParams": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Rule parameters."
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ContainerCriteria.java"
+            }
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ReservePositionsOp.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/StorageContainerServiceImpl.java#reservePositions"
+        ]
+      }
+    }
+  }
+}

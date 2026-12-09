@@ -1,0 +1,215 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Collection Protocol Groups module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Collection Protocol Groups",
+      "description": "Groups of collection protocols that share settings.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolGroupsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/collection-protocol-groups/{id}": {
+      "put": {
+        "tags": [
+          "Collection Protocol Groups"
+        ],
+        "operationId": "updateCpGroup",
+        "summary": "Rename a CP group or change its request manager group",
+        "description": "Updates the group's `name` and, when the body has the `requestManagerGroup` key, its request manager group. `name` is required; `cps` and `cpsCount` are ignored (add or remove CPs with the group's CP operations). The ID comes from the path.\n\n`requestManagerGroup` is looked up by `id`, else `name`. When the key is present the new group (or none, for `null`) is also applied to every CP of the group; when the key is absent the request manager group is unchanged.\n\nChecks, in order:\n\n1. The group exists (CP_GROUP_NOT_FOUND).\n2. Rights (RBAC_ACCESS_DENIED): administrators can update any group; other users need update rights on every CP of the group, and a group without CPs can be updated only by administrators.\n3. `name` is required (CP_GROUP_NAME_REQ) and the request manager group must exist (RMG_NOT_FOUND); both errors are reported together.\n4. No other group has the new name (CP_GROUP_DUP_NAME).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP group ID.",
+            "example": 5,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolGroupsController.java#updateGroup (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/CollectionProtocolGroupSummary"
+              },
+              "examples": {
+                "rename": {
+                  "summary": "Rename only (request manager group unchanged)",
+                  "value": {
+                    "name": "Demo CP Group 2025"
+                  }
+                },
+                "setRmg": {
+                  "summary": "Set the request manager group",
+                  "value": {
+                    "name": "Demo CP Group",
+                    "requestManagerGroup": {
+                      "name": "Biobank Managers"
+                    }
+                  }
+                },
+                "clearRmg": {
+                  "summary": "Remove the request manager group",
+                  "value": {
+                    "name": "Demo CP Group",
+                    "requestManagerGroup": null
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The group after the update (`cpsCount` is not included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/CollectionProtocolGroupSummary"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 5,
+                      "name": "Demo CP Group",
+                      "requestManagerGroup": {
+                        "id": 3,
+                        "name": "Biobank Managers",
+                        "userGroupId": 8,
+                        "userGroupName": "Biobank Managers"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown group ID",
+                    "value": [
+                      {
+                        "code": "CP_GROUP_NOT_FOUND",
+                        "message": "CP group 999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolGroupServiceImpl.java#getGroup",
+                      "WEB-INF/resources/errors/messages.properties (cp_group_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolGroupServiceImpl.java#ensureUpdateAccess",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing or blank",
+                    "value": [
+                      {
+                        "code": "CP_GROUP_NAME_REQ",
+                        "message": "CP group name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolGroupServiceImpl.java#createGroup",
+                      "WEB-INF/resources/errors/messages.properties (cp_group_name_req)"
+                    ]
+                  },
+                  "rmgNotFound": {
+                    "summary": "Unknown request manager group",
+                    "value": [
+                      {
+                        "code": "RMG_NOT_FOUND",
+                        "message": "Request manager group Biobank Managers does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolGroupServiceImpl.java#getRequestManagerGroup",
+                      "WEB-INF/resources/errors/messages.properties (rmg_not_found)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Another group has the name",
+                    "value": [
+                      {
+                        "code": "CP_GROUP_DUP_NAME",
+                        "message": "CP group with the name Demo CP Group already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolGroupServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (cp_group_dup_name)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolGroupsController.java#updateGroup",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolGroupServiceImpl.java#updateGroup,getGroup,ensureUpdateAccess,createGroup,ensureUniqueName",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/ListenAttributeChangesInterceptor.java (isAttrModified(\"requestManagerGroup\"))"
+        ]
+      }
+    }
+  }
+}

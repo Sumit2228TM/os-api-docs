@@ -1,0 +1,166 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - External App Messages module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "External App Messages",
+      "description": "Send messages from an external application (for example HL7) to the handler registered for it.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExtAppMessagesController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/external-app-messages": {
+      "post": {
+        "tags": [
+          "External App Messages"
+        ],
+        "operationId": "processMessages",
+        "summary": "Send messages from an external application",
+        "description": "Passes each non-blank message to the handler registered for `protocol`, logging it first, and returns a new transaction ID. Handlers are registered by plugins; the core registers none, so without such a plugin every call fails with COMMON_INVALID_INPUT. Any signed-in user can call this; what a handler does with a message, and the rights it checks, depend on the plugin.\n\nChecks: a handler is registered for `protocol` (COMMON_INVALID_INPUT).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtAppMessagesList"
+              },
+              "examples": {
+                "hl7": {
+                  "summary": "One HL7 message",
+                  "value": {
+                    "protocol": "hl7",
+                    "messages": [
+                      {
+                        "message": "MSH|^~\\&|DEMO-APP|DEMO-FAC|OS|OS|20261209101500||ADT^A04|MSG00001|P|2.5"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transaction ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "transactionId"
+                  ],
+                  "properties": {
+                    "transactionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Random ID of this call."
+                    }
+                  },
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExtAppMessagesController.java#processMessages (singletonMap(\"transactionId\", ...))"
+                },
+                "examples": {
+                  "accepted": {
+                    "summary": "Accepted",
+                    "value": {
+                      "transactionId": "3f2b9c1e-0000-0000-0000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: no handler for the protocol, or malformed JSON. Branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "noHandler": {
+                    "summary": "No handler registered for the protocol",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Unrecognised external app: hl7"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/MessageLogServiceImpl.java#processMessages",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExtAppMessagesController.java#processMessages",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/MessageLogServiceImpl.java#processMessages,registerHandler",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/ExtAppMessage.java#toMessageLog"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ExtAppMessagesList": {
+        "type": "object",
+        "required": [
+          "protocol",
+          "messages"
+        ],
+        "description": "Messages from an external application.",
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "description": "Name under which the handler is registered, such as the protocol or application name.",
+            "example": "hl7"
+          },
+          "messages": {
+            "type": "array",
+            "description": "Messages; blank ones are skipped.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "description": "Message text."
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/ExtAppMessage.java"
+            }
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/ExtAppMessagesList.java"
+        ]
+      }
+    }
+  }
+}

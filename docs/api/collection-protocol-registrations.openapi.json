@@ -1,0 +1,2000 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Collection Protocol Registrations module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Collection Protocol Registrations",
+      "description": "Register participants to collection protocols, and read and update registrations.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/collection-protocol-registrations/": {
+      "post": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "createRegistration",
+        "summary": "Register a participant to a collection protocol",
+        "description": "Registers a participant to a collection protocol (CP) and returns the registration, including PHI.\n\n**Required:** the CP (`cpId`, `cpTitle` or `cpShortTitle`) and `registrationDate`. `ppid` is required when the CP has no PPID format or allows manual PPIDs; when the CP generates PPIDs and manual entry is off, do not send one (CPR_MANUAL_PPID_NOT_ALLOWED). A PPID must match the CP format (CPR_INVALID_PPID) and be unique in the CP (CPR_DUP_PPID).\n\n**Participant:** without `participant.id` (or with -1) a new participant is created from `participant`; with an existing ID that participant is registered (PARTICIPANT_NOT_FOUND if unknown). A participant can be registered to a CP only once (CPR_DUP_REGISTRATION). Participant permissible values (gender, race, ethnicity, vital status) must exist.\n\nThe CP must exist and be active (CP_NOT_FOUND), must not be closed (CPR_CP_CLOSED) and must not be specimen-centric (CP_OP_NOT_ALLOWED_SC). `site`, when given, must exist (SITE_NOT_FOUND). `dataEntryStatus` defaults to `COMPLETE`.\n\nThe path ends with `/`: `POST /collection-protocol-registrations` without it is answered with 405.\n\n**Access:** create rights on registrations of the CP (RBAC_ACCESS_DENIED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+              },
+              "examples": {
+                "newParticipant": {
+                  "summary": "New participant, CP without PPID format",
+                  "value": {
+                    "cpShortTitle": "DEMO-CP",
+                    "ppid": "DEMO-0001",
+                    "registrationDate": 1733650200000,
+                    "participant": {
+                      "firstName": "Alex",
+                      "lastName": "Sample",
+                      "birthDate": 315532800000,
+                      "gender": "Unspecified",
+                      "pmis": [
+                        {
+                          "siteName": "Demo Hospital",
+                          "mrn": "MRN-000123"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "existingParticipant": {
+                  "summary": "Register an existing participant to another CP (PPID generated)",
+                  "value": {
+                    "cpId": 11,
+                    "registrationDate": 1735000000000,
+                    "site": "Demo Hospital",
+                    "participant": {
+                      "id": 701
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Registration created (HTTP 200, not 201).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Registered DEMO-0001",
+                    "value": {
+                      "id": 801,
+                      "participant": {
+                        "id": 701,
+                        "source": "OpenSpecimen",
+                        "firstName": "Alex",
+                        "lastName": "Sample",
+                        "emailOptIn": false,
+                        "textOptIn": false,
+                        "activityStatus": "Active",
+                        "birthDate": 315532800000,
+                        "birthDateStr": "1980-01-01",
+                        "ethnicities": [
+                          "Unknown"
+                        ],
+                        "gender": "Unspecified",
+                        "pmis": [
+                          {
+                            "siteName": "Demo Hospital",
+                            "mrn": "MRN-000123"
+                          }
+                        ],
+                        "races": [
+                          "Unknown"
+                        ],
+                        "vitalStatus": "Unknown",
+                        "phiAccess": true,
+                        "registeredCps": [],
+                        "cpId": -1,
+                        "reqRegInfo": false,
+                        "forceDelete": false
+                      },
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "ppid": "DEMO-0001",
+                      "activityStatus": "Active",
+                      "dataEntryStatus": "COMPLETE",
+                      "registrationDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "forceDelete": false,
+                      "hasPhi": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "regDate": {
+                    "summary": "registrationDate missing",
+                    "value": [
+                      {
+                        "code": "CPR_REG_DATE_REQUIRED",
+                        "message": "Registration date is required to register participant."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setRegDate",
+                      "WEB-INF/resources/errors/messages.properties (cpr_reg_date_required)"
+                    ]
+                  },
+                  "cpMissing": {
+                    "summary": "No cpId, cpTitle or cpShortTitle",
+                    "value": [
+                      {
+                        "code": "CPR_CP_REQUIRED",
+                        "message": "Collection protocol is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cpr_cp_required)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown or inactive CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "cpClosed": {
+                    "summary": "CP is closed",
+                    "value": [
+                      {
+                        "code": "CPR_CP_CLOSED",
+                        "message": "Cannot register new participants since the collection protocol is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cpr_cp_closed)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "Specimen-centric CP",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "ppidMissing": {
+                    "summary": "CP needs a manual PPID",
+                    "value": [
+                      {
+                        "code": "CPR_PPID_REQUIRED",
+                        "message": "PPID is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureValidAndUniquePpid",
+                      "WEB-INF/resources/errors/messages.properties (cpr_ppid_required)"
+                    ]
+                  },
+                  "manualPpid": {
+                    "summary": "PPID sent to a CP that generates PPIDs",
+                    "value": [
+                      {
+                        "code": "CPR_MANUAL_PPID_NOT_ALLOWED",
+                        "message": "Since PPID is auto generated, manual input is not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureValidAndUniquePpid",
+                      "WEB-INF/resources/errors/messages.properties (cpr_manual_ppid_not_allowed)"
+                    ]
+                  },
+                  "invalidPpid": {
+                    "summary": "PPID does not match the CP format",
+                    "value": [
+                      {
+                        "code": "CPR_INVALID_PPID",
+                        "message": "PPID DEMO-X1 format is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureValidAndUniquePpid",
+                      "WEB-INF/resources/errors/messages.properties (cpr_invalid_ppid)"
+                    ]
+                  },
+                  "dupPpid": {
+                    "summary": "PPID already used in the CP",
+                    "value": [
+                      {
+                        "code": "CPR_DUP_PPID",
+                        "message": "A participant with same PPID DEMO-0001 already exists in this protocol."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureValidAndUniquePpid",
+                      "WEB-INF/resources/errors/messages.properties (cpr_dup_ppid)"
+                    ]
+                  },
+                  "dupRegistration": {
+                    "summary": "Participant already registered to the CP",
+                    "value": [
+                      {
+                        "code": "CPR_DUP_REGISTRATION",
+                        "message": "Participant is already registered to collection protocol."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureUniqueParticipantReg",
+                      "WEB-INF/resources/errors/messages.properties (cpr_dup_registration)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "participantNotFound": {
+                    "summary": "Unknown participant.id",
+                    "value": [
+                      {
+                        "code": "PARTICIPANT_NOT_FOUND",
+                        "message": "Participant specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setParticipant",
+                      "WEB-INF/resources/errors/messages.properties (participant_not_found)"
+                    ]
+                  },
+                  "participantMissing": {
+                    "summary": "No participant data for a new participant",
+                    "value": [
+                      {
+                        "code": "CPR_PARTICIPANT_DETAIL_REQUIRED",
+                        "message": "Participant detail is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setParticipant",
+                      "WEB-INF/resources/errors/messages.properties (cpr_participant_detail_required)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#saveOrUpdateRegistration",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#register (@RequestMapping(method = POST, value = \"/\") under class mapping /collection-protocol-registrations)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#createRegistration,saveOrUpdateRegistration",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#createCpr,setCollectionProtocol,setRegDate,setSite,setParticipant",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureValidAndUniquePpid,ensureUniqueParticipantReg,raiseErrorIfSpecimenCentric",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/ParticipantFactoryImpl.java#createParticipant",
+          "org.springframework.web.util.pattern.PathPattern (Spring 7.0.9: no optional trailing-slash match)"
+        ]
+      }
+    },
+    "/collection-protocol-registrations/{id}": {
+      "get": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "getRegistration",
+        "summary": "Get a registration by ID",
+        "description": "Returns the registration with its participant. `participant.registeredCps` lists the participant's other registrations. Without PHI access the participant's PHI properties are masked (see ParticipantDetail).\n\nAn unknown ID fails with CPR_M_NOT_FOUND.\n\n**Access:** read rights on registrations of the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID. A non-numeric value is reported for the parameter name `cprId`.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#getRegistration (@PathVariable(\"cprId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The registration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+                },
+                "examples": {
+                  "registration": {
+                    "summary": "Participant also registered to DEMO-CP2",
+                    "value": {
+                      "id": 801,
+                      "participant": {
+                        "id": 701,
+                        "source": "OpenSpecimen",
+                        "firstName": "Alex",
+                        "lastName": "Sample",
+                        "emailOptIn": false,
+                        "textOptIn": false,
+                        "activityStatus": "Active",
+                        "birthDate": 315532800000,
+                        "birthDateStr": "1980-01-01",
+                        "ethnicities": [
+                          "Unknown"
+                        ],
+                        "gender": "Unspecified",
+                        "pmis": [
+                          {
+                            "siteName": "Demo Hospital",
+                            "mrn": "MRN-000123"
+                          }
+                        ],
+                        "races": [
+                          "Unknown"
+                        ],
+                        "vitalStatus": "Unknown",
+                        "phiAccess": true,
+                        "registeredCps": [
+                          {
+                            "id": 802,
+                            "cprId": 802,
+                            "ppid": "DEMO2-0007",
+                            "registrationDate": 1735000000000,
+                            "cpId": 11,
+                            "cpShortTitle": "DEMO-CP2"
+                          }
+                        ],
+                        "cpId": -1,
+                        "reqRegInfo": false,
+                        "forceDelete": false
+                      },
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "ppid": "DEMO-0001",
+                      "activityStatus": "Active",
+                      "dataEntryStatus": "COMPLETE",
+                      "registrationDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "forceDelete": false,
+                      "hasPhi": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "cprId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"cprId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getRegistration",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#getRegistration",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getRegistration,getCpr,getOtherCprs"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "updateRegistration",
+        "summary": "Update a registration (partial)",
+        "description": "Changes only the properties present in the body; the ID comes from the path. The CP of a registration cannot be changed. `participant` properties update the participant the same way. Values are validated as on create (PPID format and uniqueness, site, permissible values).\n\nSetting `activityStatus` to `Disabled` deletes the registration (with `forceDelete: true`, without checking for dependent visits and specimens).\n\nAn unknown ID fails with CPR_M_NOT_FOUND.\n\n**Access:** update rights on registrations of the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#updateRegistration (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+              },
+              "examples": {
+                "site": {
+                  "summary": "Change the registration site",
+                  "value": {
+                    "site": "Demo Clinic"
+                  }
+                },
+                "participant": {
+                  "summary": "Update the vital status",
+                  "value": {
+                    "participant": {
+                      "vitalStatus": "Alive"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated registration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Site changed",
+                    "value": {
+                      "id": 801,
+                      "participant": {
+                        "id": 701,
+                        "source": "OpenSpecimen",
+                        "firstName": "Alex",
+                        "lastName": "Sample",
+                        "emailOptIn": false,
+                        "textOptIn": false,
+                        "activityStatus": "Active",
+                        "birthDate": 315532800000,
+                        "birthDateStr": "1980-01-01",
+                        "ethnicities": [
+                          "Unknown"
+                        ],
+                        "gender": "Unspecified",
+                        "pmis": [
+                          {
+                            "siteName": "Demo Hospital",
+                            "mrn": "MRN-000123"
+                          }
+                        ],
+                        "races": [
+                          "Unknown"
+                        ],
+                        "vitalStatus": "Unknown",
+                        "phiAccess": true,
+                        "registeredCps": [],
+                        "cpId": -1,
+                        "reqRegInfo": false,
+                        "forceDelete": false
+                      },
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "ppid": "DEMO-0001",
+                      "activityStatus": "Active",
+                      "dataEntryStatus": "COMPLETE",
+                      "registrationDate": 1733650200000,
+                      "site": "Demo Clinic",
+                      "forceDelete": false,
+                      "hasPhi": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#updateRegistration",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "dupPpid": {
+                    "summary": "New PPID already used",
+                    "value": [
+                      {
+                        "code": "CPR_DUP_PPID",
+                        "message": "A participant with same PPID DEMO-0002 already exists in this protocol."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#ensureValidAndUniquePpid",
+                      "WEB-INF/resources/errors/messages.properties (cpr_dup_ppid)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#saveOrUpdateRegistration",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#updateRegistration",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#updateRegistration,saveOrUpdateRegistration",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#createCpr(existing, detail): isAttrModified",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolRegistration.java#update,updateActivityStatus"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "deleteRegistration",
+        "summary": "Delete a registration",
+        "description": "Deletes a participant's registration to a CP and returns it as deleted (with PHI): `activityStatus` is `Disabled` and `ppid`, `barcode` and `externalSubjectId` get the suffix `_` plus the deletion time in epoch milliseconds. The registration's custom-field records are deleted. When the participant has no other registration the participant is deleted too and included in the response; otherwise `participant` is left out. `reason` is recorded in the delete log.\n\nWithout `forceDelete` the registration must have no completed, active visit (PARTICIPANT_REF_ENTITY_FOUND). With `forceDelete=true` its visits and their specimens are deleted as well; this needs delete rights on visits and specimens (RBAC_ACCESS_DENIED) and fails for specimens that cannot be deleted (for example reserved ones, SPECIMEN_RESV_EDIT_NOT_ALLOWED).\n\nChecks, in order: the registration exists (CPR_M_NOT_FOUND); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); delete rights on the registration (RBAC_ACCESS_DENIED); then the dependency rule above.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#deleteRegistration (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "forceDelete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also delete the registration's visits and specimens.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#deleteRegistration"
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Reason recorded in the delete log.",
+            "example": "Withdrew from study",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#deleteRegistration"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted registration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted; the participant has other registrations",
+                    "value": {
+                      "id": 801,
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "ppid": "DEMO-0001_1736000000000",
+                      "activityStatus": "Disabled",
+                      "dataEntryStatus": "COMPLETE",
+                      "registrationDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "forceDelete": false,
+                      "hasPhi": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric (no registrations)",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteCprRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasVisits": {
+                    "summary": "Completed visits exist and forceDelete=false",
+                    "value": [
+                      {
+                        "code": "PARTICIPANT_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to participant."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolRegistration.java#ensureNoActiveChildObjects",
+                      "WEB-INF/resources/errors/messages.properties (participant_ref_entity_found)"
+                    ]
+                  },
+                  "reserved": {
+                    "summary": "forceDelete=true and a specimen is reserved",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_RESV_EDIT_NOT_ALLOWED",
+                        "message": "Editing or processing of the reserved specimen DEMO-0001-WB is not permitted."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#disable",
+                      "WEB-INF/resources/errors/messages.properties (specimen_resv_edit_not_allowed)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "forceDelete is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"forceDelete\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#deleteRegistration",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#deleteRegistration,getCpr,raiseErrorIfSpecimenCentric,deleteCpr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolRegistration.java#delete(checkDependency, checkOnlyCollectedSpmns),ensureNoActiveChildObjects",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Visit.java#delete"
+        ]
+      }
+    },
+    "/collection-protocol-registrations": {
+      "get": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "listRegistrationsByIds",
+        "summary": "Get several registrations by ID",
+        "description": "Returns the registrations with the given IDs, in the order given, each as GET /collection-protocol-registrations/{id} returns it. The call fails as a whole on the first ID that is unknown (CPR_M_NOT_FOUND) or not readable (RBAC_ACCESS_DENIED). `id` is required: without it the response is an `application/problem+json` document.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Registration IDs. Repeat the parameter or separate IDs with commas.",
+            "example": [
+              801,
+              802
+            ],
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#getRegistrations (@RequestParam(value = \"id\") List<Long>)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registrations, in the order of `id`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionProtocolRegistrationDetail"
+                  }
+                },
+                "examples": {
+                  "two": {
+                    "summary": "id=801&id=802",
+                    "value": [
+                      {
+                        "id": 801,
+                        "participant": {
+                          "id": 701,
+                          "source": "OpenSpecimen",
+                          "firstName": "Alex",
+                          "lastName": "Sample",
+                          "emailOptIn": false,
+                          "textOptIn": false,
+                          "activityStatus": "Active",
+                          "birthDate": 315532800000,
+                          "birthDateStr": "1980-01-01",
+                          "ethnicities": [
+                            "Unknown"
+                          ],
+                          "gender": "Unspecified",
+                          "pmis": [
+                            {
+                              "siteName": "Demo Hospital",
+                              "mrn": "MRN-000123"
+                            }
+                          ],
+                          "races": [
+                            "Unknown"
+                          ],
+                          "vitalStatus": "Unknown",
+                          "phiAccess": true,
+                          "registeredCps": [],
+                          "cpId": -1,
+                          "reqRegInfo": false,
+                          "forceDelete": false
+                        },
+                        "cpId": 10,
+                        "cpTitle": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "ppid": "DEMO-0001",
+                        "activityStatus": "Active",
+                        "dataEntryStatus": "COMPLETE",
+                        "registrationDate": 1733650200000,
+                        "site": "Demo Hospital",
+                        "forceDelete": false,
+                        "hasPhi": true
+                      },
+                      {
+                        "id": 802,
+                        "participant": {
+                          "id": 702,
+                          "source": "OpenSpecimen",
+                          "firstName": "Sam",
+                          "lastName": "Sample",
+                          "emailOptIn": false,
+                          "textOptIn": false,
+                          "activityStatus": "Active",
+                          "birthDate": 315532800000,
+                          "birthDateStr": "1980-01-01",
+                          "ethnicities": [
+                            "Unknown"
+                          ],
+                          "gender": "Unspecified",
+                          "pmis": [
+                            {
+                              "siteName": "Demo Hospital",
+                              "mrn": "MRN-000123"
+                            }
+                          ],
+                          "races": [
+                            "Unknown"
+                          ],
+                          "vitalStatus": "Unknown",
+                          "phiAccess": true,
+                          "registeredCps": [],
+                          "cpId": -1,
+                          "reqRegInfo": false,
+                          "forceDelete": false
+                        },
+                        "cpId": 10,
+                        "cpTitle": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "ppid": "DEMO-0002",
+                        "activityStatus": "Active",
+                        "dataEntryStatus": "COMPLETE",
+                        "registrationDate": 1733650200000,
+                        "site": "Demo Hospital",
+                        "forceDelete": false,
+                        "hasPhi": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`. A missing `id` parameter is reported as an `application/problem+json` document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "One ID is unknown",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getRegistration,getCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getRegistration",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "missingParam": {
+                    "summary": "id not sent",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "Required parameter 'id' is not present.",
+                      "instance": "/openspecimen/rest/ng/collection-protocol-registrations"
+                    },
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleExceptionInternal (MissingServletRequestParameterException is not mapped to ErrorResponse; Spring default ProblemDetail body)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#getRegistrations",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getRegistrations,getRegistration"
+        ]
+      }
+    },
+    "/collection-protocol-registrations/{id}/consent-form": {
+      "get": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "downloadConsentForm",
+        "summary": "Download the signed consent form",
+        "description": "Downloads the signed consent document uploaded for the registration, as an attachment named as uploaded. The content type is derived from the file name. When the CP takes its consents from another CP, the form of the participant's registration in that CP is used.\n\nChecks, in order: the registration exists (CPR_M_NOT_FOUND; the ID is shown with digit grouping); read rights on consents (RBAC_ACCESS_DENIED); a form was uploaded (CPR_CONSENT_FORM_NOT_FOUND, also when the participant is not registered in the CP that holds the consents).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#downloadConsentForm (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The consent document.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment;filename=\"<uploaded file name>\"`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getConsentForm",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadConsentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noForm": {
+                    "summary": "No consent form uploaded",
+                    "value": [
+                      {
+                        "code": "CPR_CONSENT_FORM_NOT_FOUND",
+                        "message": "Consent form not found."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getConsentForm",
+                      "WEB-INF/resources/errors/messages.properties (cpr_consent_form_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#downloadConsentForm",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getConsentForm",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#sendToClient,getContentType"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "deleteConsentForm",
+        "summary": "Delete the signed consent form",
+        "description": "Deletes the signed consent document of the registration. Returns `true` when the file was deleted and `false` when the file could not be removed (the link to it is then kept).\n\nChecks, in order: the registration exists (CPR_M_NOT_FOUND; the ID is shown with digit grouping); the CP does not take its consents from another CP (CP_CONSENTS_SOURCED); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); update rights on consents (RBAC_ACCESS_DENIED); a form was uploaded (CPR_CONSENT_FORM_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#deleteConsentForm (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the file was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#deleteConsentForm",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "sourced": {
+                    "summary": "Consents of this CP are kept in another CP",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_SOURCED",
+                        "message": "Consents and its responses are managed in the collection protocol DEMO-MAIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#deleteConsentForm",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_sourced)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric (no registrations)",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateConsentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noForm": {
+                    "summary": "No consent form uploaded",
+                    "value": [
+                      {
+                        "code": "CPR_CONSENT_FORM_NOT_FOUND",
+                        "message": "Consent form not found."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#deleteConsentForm",
+                      "WEB-INF/resources/errors/messages.properties (cpr_consent_form_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#deleteConsentForm",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#deleteConsentForm"
+        ]
+      }
+    },
+    "/collection-protocol-registrations/{id}/consents": {
+      "get": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "getRegistrationConsents",
+        "summary": "Get the consent responses of a registration",
+        "description": "Returns the consent signature date, witness, comments, the name of the uploaded consent document and one entry per consent statement of the CP with the participant's response (`null` when not answered). When the CP takes its consents from another CP, the responses of the participant's registration in that CP are returned (all fields empty when the participant is not registered there), with this registration's `cpShortTitle` and `ppid`.\n\nChecks, in order: the registration exists (CPR_M_NOT_FOUND); read rights on consents (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#getConsents (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The consents.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDetail"
+                },
+                "examples": {
+                  "consents": {
+                    "summary": "Consents",
+                    "value": {
+                      "cprId": null,
+                      "cpId": null,
+                      "cpShortTitle": "DEMO-CP",
+                      "ppid": "DEMO-0001",
+                      "empi": null,
+                      "consentSignatureDate": 1733650200000,
+                      "witness": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "comments": null,
+                      "responses": [
+                        {
+                          "code": "C1",
+                          "statement": "Use of specimens for future research",
+                          "response": "Yes"
+                        },
+                        {
+                          "code": "C2",
+                          "statement": "Contact for future studies",
+                          "response": null
+                        }
+                      ],
+                      "consentDocumentName": "consent-demo-0001.pdf",
+                      "statement": null,
+                      "code": null,
+                      "response": null,
+                      "documentFile": null,
+                      "opComments": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadConsentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#getConsents",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getConsents,getCpr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentDetail.java#fromCpr"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Collection Protocol Registrations"
+        ],
+        "operationId": "saveRegistrationConsents",
+        "summary": "Save consent responses of a registration",
+        "description": "Saves consent details and responses of the registration (ID from the path) and returns all consents as in GET. Only what the body contains changes: `consentSignatureDate`, `witness` and `comments` are updated when their keys are present (`null` clears them), and a `responses` entry changes the response of its statement only when it has the `response` key (`null` or empty clears the response). Each entry names its statement by `code`, else by `statement` text.\n\nChecks, in order:\n\n1. The registration exists (CPR_M_NOT_FOUND).\n2. The CP does not take its consents from another CP (CP_CONSENTS_SOURCED) and is not specimen-centric (CP_OP_NOT_ALLOWED_SC).\n3. Update rights on consents (RBAC_ACCESS_DENIED).\n4. Field errors, reported together: the witness (by `id`, `emailAddress`, or `loginName` with `domain`) exists (CPR_CONSENT_WITNESS_NOT_FOUND); each response names a statement (CONSENT_STATEMENT_CODE_REQUIRED) of the CP (CPR_INVALID_CONSENT_STATEMENT); each response is a `consent_response` permissible value (CPR_INVALID_CONSENT_RESPONSE).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#saveConsents (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDetail"
+              },
+              "examples": {
+                "answer": {
+                  "summary": "Answer one statement",
+                  "value": {
+                    "responses": [
+                      {
+                        "code": "C2",
+                        "response": "No"
+                      }
+                    ]
+                  }
+                },
+                "full": {
+                  "summary": "Signature date, witness and responses",
+                  "value": {
+                    "consentSignatureDate": 1733650200000,
+                    "witness": {
+                      "emailAddress": "jane.doe@example.org"
+                    },
+                    "comments": "Signed at baseline visit",
+                    "responses": [
+                      {
+                        "code": "C1",
+                        "response": "Yes"
+                      },
+                      {
+                        "statement": "Contact for future studies",
+                        "response": "No"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All consents after the save.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDetail"
+                },
+                "examples": {
+                  "saved": {
+                    "summary": "Saved",
+                    "value": {
+                      "cprId": null,
+                      "cpId": null,
+                      "cpShortTitle": "DEMO-CP",
+                      "ppid": "DEMO-0001",
+                      "empi": null,
+                      "consentSignatureDate": 1733650200000,
+                      "witness": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "comments": null,
+                      "responses": [
+                        {
+                          "code": "C1",
+                          "statement": "Use of specimens for future research",
+                          "response": "Yes"
+                        },
+                        {
+                          "code": "C2",
+                          "statement": "Contact for future studies",
+                          "response": "No"
+                        }
+                      ],
+                      "consentDocumentName": "consent-demo-0001.pdf",
+                      "statement": null,
+                      "code": null,
+                      "response": null,
+                      "documentFile": null,
+                      "opComments": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown registration ID",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "sourced": {
+                    "summary": "Consents of this CP are kept in another CP",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_SOURCED",
+                        "message": "Consents and its responses are managed in the collection protocol DEMO-MAIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#saveConsents",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_sourced)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric (no registrations)",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateConsentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "witnessNotFound": {
+                    "summary": "Unknown witness",
+                    "value": [
+                      {
+                        "code": "CPR_CONSENT_WITNESS_NOT_FOUND",
+                        "message": "Consent witness specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/ConsentResponsesFactoryImpl.java#setConsentWitness",
+                      "WEB-INF/resources/errors/messages.properties (cpr_consent_witness_not_found)"
+                    ]
+                  },
+                  "statementRequired": {
+                    "summary": "Response without code or statement",
+                    "value": [
+                      {
+                        "code": "CONSENT_STATEMENT_CODE_REQUIRED",
+                        "message": "Consent statement code is required to complete requested action."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/ConsentResponsesFactoryImpl.java#createResponse",
+                      "WEB-INF/resources/errors/messages.properties (consent_statement_code_required)"
+                    ]
+                  },
+                  "badStatement": {
+                    "summary": "Statement not in the CP",
+                    "value": [
+                      {
+                        "code": "CPR_INVALID_CONSENT_STATEMENT",
+                        "message": "Consent statement C9 specified in request is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/ConsentResponsesFactoryImpl.java#createResponse",
+                      "WEB-INF/resources/errors/messages.properties (cpr_invalid_consent_statement)"
+                    ]
+                  },
+                  "badResponse": {
+                    "summary": "Not a consent_response value",
+                    "value": [
+                      {
+                        "code": "CPR_INVALID_CONSENT_RESPONSE",
+                        "message": "Consent response Maybe specified in request is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/ConsentResponsesFactoryImpl.java#createResponse",
+                      "WEB-INF/resources/errors/messages.properties (cpr_invalid_consent_response)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolRegistrationsController.java#saveConsents",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#saveConsents,getCpr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/ConsentResponsesFactoryImpl.java#createConsentResponses,createResponse",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/ListenAttributeChangesInterceptor.java (isAttrModified)"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CollectionProtocolRegistrationDetail": {
+        "type": "object",
+        "description": "Registration of a participant to a collection protocol (CP). Null properties are omitted in responses.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Registration ID. On PUT it is taken from the path.",
+            "format": "int64",
+            "readOnly": true,
+            "example": 801
+          },
+          "cpId": {
+            "type": "integer",
+            "description": "CP ID. On create the CP is looked up by `cpId`, else `cpTitle`, else `cpShortTitle`; one is required. Ignored on update.",
+            "format": "int64",
+            "example": 10
+          },
+          "cpTitle": {
+            "type": "string",
+            "description": "CP title (alternative to `cpId`).",
+            "example": "Demo Collection Protocol"
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title (alternative to `cpId`).",
+            "example": "DEMO-CP"
+          },
+          "ppid": {
+            "type": "string",
+            "description": "Participant protocol ID, unique within the CP. Required when the CP has no PPID format or allows manual PPIDs; must not be sent when the CP generates PPIDs and manual entry is off.",
+            "example": "DEMO-0001"
+          },
+          "registrationDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Registration date. Required. Epoch milliseconds (UTC).",
+            "example": 1733650200000,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "site": {
+            "type": "string",
+            "description": "Registration site name; must be an existing site.",
+            "example": "Demo Hospital"
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Registration barcode."
+          },
+          "externalSubjectId": {
+            "type": "string",
+            "description": "Identifier of the participant in an external system."
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Activity status. On update, `Disabled` deletes the registration.",
+            "example": "Active"
+          },
+          "dataEntryStatus": {
+            "type": "string",
+            "description": "Data-entry status. Default `COMPLETE`.",
+            "enum": [
+              "DRAFT",
+              "COMPLETE"
+            ],
+            "example": "COMPLETE"
+          },
+          "participant": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/ParticipantDetail"
+              }
+            ],
+            "description": "Participant. Without `participant.id` (or with -1) a new participant is created from these properties; with an existing ID that participant is registered."
+          },
+          "specimenLabelFmt": {
+            "type": "string",
+            "description": "CP's primary specimen label format.",
+            "readOnly": true
+          },
+          "derivativeLabelFmt": {
+            "type": "string",
+            "description": "CP's derivative label format.",
+            "readOnly": true
+          },
+          "aliquotLabelFmt": {
+            "type": "string",
+            "description": "CP's aliquot label format in effect.",
+            "readOnly": true
+          },
+          "hasPhi": {
+            "type": "boolean",
+            "description": "Whether the registration holds PHI.",
+            "readOnly": true
+          },
+          "forceDelete": {
+            "type": "boolean",
+            "description": "PUT with `activityStatus: Disabled` only: delete without checking for dependent records. Always `false` in responses.",
+            "default": false
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Comments recorded in the audit trail.",
+            "writeOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolRegistrationDetail.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolRegistrationDetail.java (from(cpr, excludePhi, otherCprs))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolRegistrationFactoryImpl.java#createCpr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolRegistration.java#update,updateActivityStatus,delete"
+        ]
+      },
+      "ConsentDetail": {
+        "type": "object",
+        "description": "Consents of a registration. No null filtering: every property is returned, `null` when empty.",
+        "properties": {
+          "cprId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Not returned (`null`). On PUT the ID comes from the path."
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Always `null` in responses."
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "readOnly": true,
+            "description": "CP short title.",
+            "example": "DEMO-CP"
+          },
+          "ppid": {
+            "type": "string",
+            "readOnly": true,
+            "description": "PPID of the registration.",
+            "example": "DEMO-0001"
+          },
+          "empi": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Always `null` in responses."
+          },
+          "consentSignatureDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Date the consent was signed. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "witness": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Witness of the signature. Input: looked up by `id`, `emailAddress`, or `loginName` with `domain`.",
+            "nullable": true
+          },
+          "comments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Consent comments."
+          },
+          "responses": {
+            "type": "array",
+            "description": "One entry per consent statement of the CP.",
+            "items": {
+              "type": "object",
+              "description": "Response to one statement.",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "Statement code. Input: identifies the statement.",
+                  "example": "C1"
+                },
+                "statement": {
+                  "type": "string",
+                  "description": "Statement text. Input: identifies the statement when `code` is absent."
+                },
+                "response": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Response, a permissible value of attribute `consent_response` (e.g. `Yes`, `No`). `null`: not answered."
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentTierResponseDetail.java"
+            }
+          },
+          "consentDocumentName": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Name of the uploaded consent document."
+          },
+          "statement": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Not used by these operations (`null`)."
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Not used by these operations (`null`)."
+          },
+          "response": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Not used by these operations (`null`)."
+          },
+          "documentFile": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Not used by these operations (`null`)."
+          },
+          "opComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Not used by these operations."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentDetail.java (no @JsonInclude; @ListenAttributeChanges)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentDetail.java#fromCpr"
+        ]
+      }
+    }
+  }
+}

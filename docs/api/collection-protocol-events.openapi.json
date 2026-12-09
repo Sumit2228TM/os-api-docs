@@ -1,0 +1,1217 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Collection Protocol Events module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Collection Protocol Events",
+      "description": "Events (planned visits, e.g. \"Baseline\", \"Month 3\") of a collection protocol.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/collection-protocol-events": {
+      "get": {
+        "tags": [
+          "Collection Protocol Events"
+        ],
+        "operationId": "listCpEvents",
+        "summary": "List the events of a collection protocol",
+        "description": "Returns the events of a CP, ordered by event point (converted to days; events without a point last), then by `sortOrder`, then by ID. Deleted events are not listed. Identify the CP with `cpId` or `cpShortTitle`; with neither the call fails with CP_SHORT_TITLE_REQUIRED, and an unknown CP with CP_NOT_FOUND.\n\n**Access:** read rights on the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "cpId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#getEvents"
+          },
+          {
+            "name": "cpShortTitle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CP short title; used when `cpId` is absent.",
+            "example": "DEMO-CP",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#getEvents"
+          },
+          {
+            "name": "includeClosedEvents",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Include events whose status is `Closed`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#getEvents"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpEventDetail"
+                  }
+                },
+                "examples": {
+                  "events": {
+                    "summary": "Two events",
+                    "value": [
+                      {
+                        "id": 21,
+                        "code": "V1",
+                        "eventLabel": "Baseline",
+                        "eventPoint": 0,
+                        "eventPointUnit": "DAYS",
+                        "sortOrder": 1,
+                        "cpId": 10,
+                        "collectionProtocol": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "defaultSite": "Demo Hospital",
+                        "clinicalDiagnosis": "Not Specified",
+                        "clinicalStatus": "Not Specified",
+                        "visitNamePrintMode": "NONE",
+                        "visitNamePrintCopies": 1,
+                        "activityStatus": "Active",
+                        "offset": 0
+                      },
+                      {
+                        "id": 22,
+                        "code": "V2",
+                        "eventLabel": "Month 3",
+                        "eventPoint": 3,
+                        "eventPointUnit": "MONTHS",
+                        "sortOrder": 2,
+                        "cpId": 10,
+                        "collectionProtocol": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "defaultSite": "Demo Hospital",
+                        "clinicalDiagnosis": "Not Specified",
+                        "clinicalStatus": "Not Specified",
+                        "visitNamePrintMode": "NONE",
+                        "visitNamePrintCopies": 1,
+                        "activityStatus": "Active",
+                        "offset": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpRequired": {
+                    "summary": "Neither cpId nor cpShortTitle",
+                    "value": [
+                      {
+                        "code": "CP_SHORT_TITLE_REQUIRED",
+                        "message": "Collection protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_short_title_required)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocolEvents (ensureReadCpRights)",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "cpId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"cpId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#getEvents",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocolEvents,getCollectionProtocol(id, title, shortTitle)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#compareTo",
+          "WEB-INF/resources/com/krishagni/catissueplus/core/repository/hbm/CollectionProtocol.hbm.xml (collectionProtocolEvents: filter activeEntity)"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Collection Protocol Events"
+        ],
+        "operationId": "createCpEvent",
+        "summary": "Add an event to a collection protocol",
+        "description": "Adds an event to the CP named in the body and returns it. `id` in the body is ignored.\n\n**Fields:** `eventLabel` is required (CPE_LABEL_REQUIRED). The CP is given by `collectionProtocol` (title) or `cpShortTitle` (CPE_CP_REQUIRED, CP_NOT_FOUND). `eventPointUnit` is required when `eventPoint` is given (CPE_POINT_UNIT_REQUIRED, CPE_INVALID_POINT_UNIT). `defaultSite` must be a site name (SITE_NOT_FOUND); `clinicalDiagnosis` and `clinicalStatus` must be permissible values (CPE_INVALID_CLINICAL_DIAGNOSIS, CPE_INVALID_CLINICAL_STATUS); `visitNamePrintMode` must be valid (CP_INVALID_VISIT_NAME_PRINT_MODE) and `activityStatus` Active, Closed or Disabled (ACTIVITY_STATUS_INVALID; default Active). These field errors are collected and returned together. The label and the code must be unique in the CP (CPE_DUP_LABEL, CPE_DUP_CODE).\n\n**Access:** update rights on the CP (RBAC_ACCESS_DENIED), checked after the fields.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpEventDetail"
+              },
+              "examples": {
+                "minimal": {
+                  "summary": "Required fields only",
+                  "value": {
+                    "cpShortTitle": "DEMO-CP",
+                    "eventLabel": "Month 6"
+                  }
+                },
+                "full": {
+                  "summary": "With event point and defaults",
+                  "value": {
+                    "cpShortTitle": "DEMO-CP",
+                    "eventLabel": "Month 6",
+                    "code": "V3",
+                    "eventPoint": 6,
+                    "eventPointUnit": "MONTHS",
+                    "defaultSite": "Demo Hospital",
+                    "clinicalDiagnosis": "Not Specified",
+                    "clinicalStatus": "Not Specified"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpEventDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 23,
+                      "code": "V3",
+                      "eventLabel": "Month 6",
+                      "eventPoint": 6,
+                      "eventPointUnit": "MONTHS",
+                      "sortOrder": null,
+                      "cpId": 10,
+                      "collectionProtocol": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "defaultSite": "Demo Hospital",
+                      "clinicalDiagnosis": "Not Specified",
+                      "clinicalStatus": "Not Specified",
+                      "visitNamePrintMode": "NONE",
+                      "visitNamePrintCopies": 1,
+                      "activityStatus": "Active",
+                      "offset": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "labelRequired": {
+                    "summary": "`eventLabel` missing",
+                    "value": [
+                      {
+                        "code": "CPE_LABEL_REQUIRED",
+                        "message": "Event label is mandatory."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setEventLabel",
+                      "WEB-INF/resources/errors/messages.properties (cpe_label_required)"
+                    ]
+                  },
+                  "cpRequired": {
+                    "summary": "Neither `collectionProtocol` nor `cpShortTitle` given (no message text is defined, so the key is returned)",
+                    "value": [
+                      {
+                        "code": "CPE_CP_REQUIRED",
+                        "message": "cpe_cp_required"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setCp",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/MessageUtil.java#getMessage (default message = key)",
+                      "WEB-INF/resources/errors/messages.properties (no cpe_cp_required key)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setCp",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "pointUnitRequired": {
+                    "summary": "`eventPoint` given without `eventPointUnit`",
+                    "value": [
+                      {
+                        "code": "CPE_POINT_UNIT_REQUIRED",
+                        "message": "Event point unit is mandatory."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setEventPointUnit",
+                      "WEB-INF/resources/errors/messages.properties (cpe_point_unit_required)"
+                    ]
+                  },
+                  "badPointUnit": {
+                    "summary": "`eventPointUnit` not DAYS, WEEKS, MONTHS or YEARS",
+                    "value": [
+                      {
+                        "code": "CPE_INVALID_POINT_UNIT",
+                        "message": "Invalid event point unit: FORTNIGHTS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setEventPointUnit",
+                      "WEB-INF/resources/errors/messages.properties (cpe_invalid_point_unit)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "`defaultSite` is not a site name",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setDefaultSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "badDiagnosis": {
+                    "summary": "Not a clinical_diagnosis value",
+                    "value": [
+                      {
+                        "code": "CPE_INVALID_CLINICAL_DIAGNOSIS",
+                        "message": "Invalid clinical diagnosis: Flu-like."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setClinicalDiagnosis",
+                      "WEB-INF/resources/errors/messages.properties (cpe_invalid_clinical_diagnosis)"
+                    ]
+                  },
+                  "badClinicalStatus": {
+                    "summary": "Not a clinical_status value",
+                    "value": [
+                      {
+                        "code": "CPE_INVALID_CLINICAL_STATUS",
+                        "message": "Invalid clinical status: Unknown status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setClinicalStatus",
+                      "WEB-INF/resources/errors/messages.properties (cpe_invalid_clinical_status)"
+                    ]
+                  },
+                  "badPrintMode": {
+                    "summary": "Unknown visitNamePrintMode",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_VISIT_NAME_PRINT_MODE",
+                        "message": "Invalid visit print mode: ALWAYS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setVisitNamePrintMode",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_visit_name_print_mode)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "severalErrors": {
+                    "summary": "Several field errors are reported together",
+                    "value": [
+                      {
+                        "code": "CPE_LABEL_REQUIRED",
+                        "message": "Event label is mandatory."
+                      },
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#createCpe (errors collected, then checkAndThrow)"
+                    ]
+                  },
+                  "dupLabel": {
+                    "summary": "Label already used in the CP",
+                    "value": [
+                      {
+                        "code": "CPE_DUP_LABEL",
+                        "message": "Event with same label Baseline already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#addCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_dup_label)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "Code already used in the CP",
+                    "value": [
+                      {
+                        "code": "CPE_DUP_CODE",
+                        "message": "Event with same code V1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#addCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_dup_code)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#addEvent",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#createEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#addEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#createCpe",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#addCpe"
+        ]
+      }
+    },
+    "/collection-protocol-events/{id}": {
+      "get": {
+        "tags": [
+          "Collection Protocol Events"
+        ],
+        "operationId": "getCpEvent",
+        "summary": "Get an event",
+        "description": "Returns one event. `offset` and `offsetUnit` give the event point of the CP's first event when both events have one (so the UI can show points relative to it); otherwise `offset` is 0.\n\nAn unknown ID fails with CPE_NOT_FOUND.\n\n**Access:** read rights on the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Event ID.",
+            "example": 21,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#getEvent (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpEventDetail"
+                },
+                "examples": {
+                  "event": {
+                    "summary": "Event",
+                    "value": {
+                      "id": 22,
+                      "code": "V2",
+                      "eventLabel": "Month 3",
+                      "eventPoint": 3,
+                      "eventPointUnit": "MONTHS",
+                      "sortOrder": 2,
+                      "cpId": 10,
+                      "collectionProtocol": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "defaultSite": "Demo Hospital",
+                      "clinicalDiagnosis": "Not Specified",
+                      "clinicalStatus": "Not Specified",
+                      "visitNamePrintMode": "NONE",
+                      "visitNamePrintCopies": 1,
+                      "activityStatus": "Active",
+                      "offset": 0,
+                      "offsetUnit": "DAYS"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown event ID (the message spacing is as sent)",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocolEvent",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocolEvent (ensureReadCpRights)",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#getEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocolEvent"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Collection Protocol Events"
+        ],
+        "operationId": "updateCpEvent",
+        "summary": "Update an event",
+        "description": "Replaces the event's fields with the body; the ID comes from the path. This is not a partial update: send every field to keep (an omitted `code`, `defaultSite` or `eventPoint` is cleared, an omitted `activityStatus` sets Active). The body must name the event's own CP; the event is looked up in that CP (CPE_NOT_FOUND). Setting `activityStatus` to `Closed` also closes the event's top-level planned specimens; a closed event cannot be saved as closed again (CPE_CLOSED).\n\n**Fields:** `eventLabel` is required (CPE_LABEL_REQUIRED). The CP is given by `collectionProtocol` (title) or `cpShortTitle` (CPE_CP_REQUIRED, CP_NOT_FOUND). `eventPointUnit` is required when `eventPoint` is given (CPE_POINT_UNIT_REQUIRED, CPE_INVALID_POINT_UNIT). `defaultSite` must be a site name (SITE_NOT_FOUND); `clinicalDiagnosis` and `clinicalStatus` must be permissible values (CPE_INVALID_CLINICAL_DIAGNOSIS, CPE_INVALID_CLINICAL_STATUS); `visitNamePrintMode` must be valid (CP_INVALID_VISIT_NAME_PRINT_MODE) and `activityStatus` Active, Closed or Disabled (ACTIVITY_STATUS_INVALID; default Active). These field errors are collected and returned together. The label and the code must be unique in the CP (CPE_DUP_LABEL, CPE_DUP_CODE).\n\n**Access:** update rights on the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Event ID.",
+            "example": 21,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#updateEvent (@PathVariable(\"eventId\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpEventDetail"
+              },
+              "examples": {
+                "rename": {
+                  "summary": "Rename and move the event point",
+                  "value": {
+                    "cpShortTitle": "DEMO-CP",
+                    "eventLabel": "Month 3 follow-up",
+                    "code": "V2",
+                    "eventPoint": 13,
+                    "eventPointUnit": "WEEKS",
+                    "sortOrder": 2,
+                    "defaultSite": "Demo Hospital"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The event after the update.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpEventDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 22,
+                      "code": "V2",
+                      "eventLabel": "Month 3 follow-up",
+                      "eventPoint": 13,
+                      "eventPointUnit": "WEEKS",
+                      "sortOrder": 2,
+                      "cpId": 10,
+                      "collectionProtocol": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "defaultSite": "Demo Hospital",
+                      "activityStatus": "Active",
+                      "offset": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "labelRequired": {
+                    "summary": "`eventLabel` missing",
+                    "value": [
+                      {
+                        "code": "CPE_LABEL_REQUIRED",
+                        "message": "Event label is mandatory."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setEventLabel",
+                      "WEB-INF/resources/errors/messages.properties (cpe_label_required)"
+                    ]
+                  },
+                  "cpRequired": {
+                    "summary": "Neither `collectionProtocol` nor `cpShortTitle` given (no message text is defined, so the key is returned)",
+                    "value": [
+                      {
+                        "code": "CPE_CP_REQUIRED",
+                        "message": "cpe_cp_required"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setCp",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/MessageUtil.java#getMessage (default message = key)",
+                      "WEB-INF/resources/errors/messages.properties (no cpe_cp_required key)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setCp",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "pointUnitRequired": {
+                    "summary": "`eventPoint` given without `eventPointUnit`",
+                    "value": [
+                      {
+                        "code": "CPE_POINT_UNIT_REQUIRED",
+                        "message": "Event point unit is mandatory."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setEventPointUnit",
+                      "WEB-INF/resources/errors/messages.properties (cpe_point_unit_required)"
+                    ]
+                  },
+                  "badPointUnit": {
+                    "summary": "`eventPointUnit` not DAYS, WEEKS, MONTHS or YEARS",
+                    "value": [
+                      {
+                        "code": "CPE_INVALID_POINT_UNIT",
+                        "message": "Invalid event point unit: FORTNIGHTS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setEventPointUnit",
+                      "WEB-INF/resources/errors/messages.properties (cpe_invalid_point_unit)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "`defaultSite` is not a site name",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setDefaultSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "badDiagnosis": {
+                    "summary": "Not a clinical_diagnosis value",
+                    "value": [
+                      {
+                        "code": "CPE_INVALID_CLINICAL_DIAGNOSIS",
+                        "message": "Invalid clinical diagnosis: Flu-like."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setClinicalDiagnosis",
+                      "WEB-INF/resources/errors/messages.properties (cpe_invalid_clinical_diagnosis)"
+                    ]
+                  },
+                  "badClinicalStatus": {
+                    "summary": "Not a clinical_status value",
+                    "value": [
+                      {
+                        "code": "CPE_INVALID_CLINICAL_STATUS",
+                        "message": "Invalid clinical status: Unknown status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setClinicalStatus",
+                      "WEB-INF/resources/errors/messages.properties (cpe_invalid_clinical_status)"
+                    ]
+                  },
+                  "badPrintMode": {
+                    "summary": "Unknown visitNamePrintMode",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_VISIT_NAME_PRINT_MODE",
+                        "message": "Invalid visit print mode: ALWAYS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setVisitNamePrintMode",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_visit_name_print_mode)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "severalErrors": {
+                    "summary": "Several field errors are reported together",
+                    "value": [
+                      {
+                        "code": "CPE_LABEL_REQUIRED",
+                        "message": "Event label is mandatory."
+                      },
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#createCpe (errors collected, then checkAndThrow)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown event ID (the message spacing is as sent)",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#updateCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "dupLabel": {
+                    "summary": "Another event of the CP has the label",
+                    "value": [
+                      {
+                        "code": "CPE_DUP_LABEL",
+                        "message": "Event with same label Baseline already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#updateCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_dup_label)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "Another event of the CP has the code",
+                    "value": [
+                      {
+                        "code": "CPE_DUP_CODE",
+                        "message": "Event with same code V1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#updateCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_dup_code)"
+                    ]
+                  },
+                  "closed": {
+                    "summary": "Event already closed",
+                    "value": [
+                      {
+                        "code": "CPE_CLOSED",
+                        "message": "Event Month 3 is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#update",
+                      "WEB-INF/resources/errors/messages.properties (cpe_closed)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateEvent",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "eventId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"eventId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#updateEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CpeFactoryImpl.java#createCpe",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#updateCpe",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#update"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Collection Protocol Events"
+        ],
+        "operationId": "deleteCpEvent",
+        "summary": "Delete an event",
+        "description": "Deletes an event that has no visits, together with its planned specimens, and returns it as deleted: `activityStatus` is `Disabled` and the label and code get the suffix `_` plus the deletion time in epoch milliseconds, so they can be reused.\n\nChecks, in order: the event exists (CPE_NOT_FOUND); update rights on the CP (RBAC_ACCESS_DENIED); the event has no visits (CPE_HAS_VISITS).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Event ID.",
+            "example": 21,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#deleteEvent (@PathVariable(\"eventId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpEventDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 22,
+                      "code": "V2_1736000000000",
+                      "eventLabel": "Month 3_1736000000000",
+                      "eventPoint": 3,
+                      "eventPointUnit": "MONTHS",
+                      "sortOrder": 2,
+                      "cpId": 10,
+                      "collectionProtocol": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "defaultSite": "Demo Hospital",
+                      "clinicalDiagnosis": "Not Specified",
+                      "clinicalStatus": "Not Specified",
+                      "visitNamePrintMode": "NONE",
+                      "visitNamePrintCopies": 1,
+                      "activityStatus": "Disabled",
+                      "offset": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown event ID (the message spacing is as sent)",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteEvent",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteEvent",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasVisits": {
+                    "summary": "Visits exist for the event",
+                    "value": [
+                      {
+                        "code": "CPE_HAS_VISITS",
+                        "message": "Event Month 3 has 4 visits."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteEvent",
+                      "WEB-INF/resources/errors/messages.properties (cpe_has_visits)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "eventId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"eventId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolEventsController.java#deleteEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteEvent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#delete",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CpEventDetail": {
+        "type": "object",
+        "description": "Collection protocol event. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Event ID.",
+            "example": 21
+          },
+          "code": {
+            "type": "string",
+            "description": "Event code, unique in the CP (trimmed).",
+            "example": "V1"
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "Event label, unique in the CP. Required.",
+            "example": "Baseline"
+          },
+          "eventPoint": {
+            "type": "integer",
+            "format": "int32",
+            "description": "When the event happens, in `eventPointUnit` after registration.",
+            "example": 0
+          },
+          "eventPointUnit": {
+            "type": "string",
+            "enum": [
+              "DAYS",
+              "WEEKS",
+              "MONTHS",
+              "YEARS"
+            ],
+            "description": "Unit of `eventPoint`; required with it."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Order among events with the same point."
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "CP ID. Not read on input: use `collectionProtocol` or `cpShortTitle`."
+          },
+          "collectionProtocol": {
+            "type": "string",
+            "description": "CP title. Input: identifies the CP (before `cpShortTitle`)."
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title. Input: identifies the CP.",
+            "example": "DEMO-CP"
+          },
+          "defaultSite": {
+            "type": "string",
+            "description": "Name of the default site of the event's visits."
+          },
+          "clinicalDiagnosis": {
+            "type": "string",
+            "description": "Default clinical diagnosis of the event's visits. Permissible value (PV) of attribute `clinical_diagnosis`. Validate via `GET /permissible-values?attribute=clinical_diagnosis`."
+          },
+          "clinicalStatus": {
+            "type": "string",
+            "description": "Default clinical status of the event's visits. Permissible value (PV) of attribute `clinical_status`. Validate via `GET /permissible-values?attribute=clinical_status`."
+          },
+          "visitNamePrintMode": {
+            "type": "string",
+            "enum": [
+              "PRE_PRINT",
+              "ON_COMPLETION",
+              "NONE"
+            ],
+            "description": "When to print visit names. Input also accepts the words with spaces, e.g. `On completion`."
+          },
+          "visitNamePrintCopies": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Copies to print."
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "Status."
+          },
+          "specimenRequirements": {
+            "type": "array",
+            "readOnly": true,
+            "description": "Not returned by these operations (used by CP export).",
+            "items": {
+              "type": "object",
+              "description": "Planned specimen.",
+              "additionalProperties": true
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "GET /collection-protocol-events/{id} only: event point of the CP's first event; otherwise 0. Always present."
+          },
+          "offsetUnit": {
+            "type": "string",
+            "readOnly": true,
+            "enum": [
+              "DAYS",
+              "WEEKS",
+              "MONTHS",
+              "YEARS"
+            ],
+            "description": "Unit of `offset`."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolEventDetail.java (@JsonInclude(NON_NULL); offset is a primitive int)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolEventDetail.java#from(event, fullObject)"
+        ]
+      }
+    }
+  }
+}

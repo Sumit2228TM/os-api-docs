@@ -1,0 +1,1138 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Roles (RBAC) module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Roles",
+      "description": "Roles (sets of permissions) and the roles assigned to users for sites and CPs.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/rbac/roles": {
+      "post": {
+        "tags": [
+          "Roles"
+        ],
+        "operationId": "createRole",
+        "summary": "Create a role",
+        "description": "Administrators only. Creates a role and returns it. `name` is required and unique. Each `acl` entry names a resource (such as `Specimen` or `CollectionProtocol`) and its operations (such as `Read`, `Create`, `Update`, `Delete`, `Export Import`). Errors are returned one at a time.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); `name` (RBAC_ROLE_NAME_REQUIRED); each resource and operation (RBAC_RESOURCE_NOT_FOUND, RBAC_OPERATION_NOT_FOUND); the name is unique (RBAC_DUP_ROLE_NAME).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "Technician role",
+                  "value": {
+                    "name": "Demo Technician",
+                    "description": "Reads and updates specimens",
+                    "acl": [
+                      {
+                        "resourceName": "Specimen",
+                        "operations": [
+                          {
+                            "operationName": "Read"
+                          },
+                          {
+                            "operationName": "Update"
+                          }
+                        ]
+                      },
+                      {
+                        "resourceName": "Visit",
+                        "operations": [
+                          {
+                            "operationName": "Read"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 21,
+                      "name": "Demo Technician",
+                      "description": "Reads and updates specimens",
+                      "acl": [
+                        {
+                          "id": 61,
+                          "resourceName": "Specimen",
+                          "operations": [
+                            {
+                              "operationName": "Read"
+                            },
+                            {
+                              "operationName": "Update"
+                            }
+                          ]
+                        },
+                        {
+                          "id": 62,
+                          "resourceName": "Visit",
+                          "operations": [
+                            {
+                              "operationName": "Read"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "RBAC_ROLE_NAME_REQUIRED",
+                        "message": "Role name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (rbac_role_name_required)"
+                    ]
+                  },
+                  "resourceNotFound": {
+                    "summary": "Unknown `resourceName`",
+                    "value": [
+                      {
+                        "code": "RBAC_RESOURCE_NOT_FOUND",
+                        "message": "Resource does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getAcl",
+                      "WEB-INF/resources/errors/messages.properties (rbac_resource_not_found)"
+                    ]
+                  },
+                  "operationNotFound": {
+                    "summary": "Unknown `operationName`",
+                    "value": [
+                      {
+                        "code": "RBAC_OPERATION_NOT_FOUND",
+                        "message": "Operation does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getAcl",
+                      "WEB-INF/resources/errors/messages.properties (rbac_operation_not_found)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "RBAC_DUP_ROLE_NAME",
+                        "message": "Role with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (rbac_dup_role_name)"
+                    ]
+                  },
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#createRole",
+          "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#saveRole,createRole,getAcl,ensureUniqueName"
+        ]
+      }
+    },
+    "/rbac/roles/{id}": {
+      "get": {
+        "tags": [
+          "Roles"
+        ],
+        "operationId": "getRole",
+        "summary": "Get a role",
+        "description": "Returns the role with its permissions. Any signed-in user can call this.\n\nChecks: the role exists (RBAC_ROLE_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Role ID.",
+            "example": 21,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#getRole (@PathVariable)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                },
+                "examples": {
+                  "found": {
+                    "summary": "Found",
+                    "value": {
+                      "id": 21,
+                      "name": "Demo Technician",
+                      "description": "Reads and updates specimens",
+                      "acl": [
+                        {
+                          "id": 61,
+                          "resourceName": "Specimen",
+                          "operations": [
+                            {
+                              "operationName": "Read"
+                            },
+                            {
+                              "operationName": "Update"
+                            }
+                          ]
+                        },
+                        {
+                          "id": 62,
+                          "resourceName": "Visit",
+                          "operations": [
+                            {
+                              "operationName": "Read"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown role",
+                    "value": [
+                      {
+                        "code": "RBAC_ROLE_NOT_FOUND",
+                        "message": "Role does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_role_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#getRole",
+          "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getRole",
+          "WEB-INF/src/com/krishagni/rbac/events/RoleDetail.java#from"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Roles"
+        ],
+        "operationId": "updateRole",
+        "summary": "Replace a role",
+        "description": "Administrators only. Replaces the name, description and permissions of the role in the path (an `id` in the body is ignored) and returns it. Resources left out of `acl` lose their permissions. `name` is required and unique. Each `acl` entry names a resource (such as `Specimen` or `CollectionProtocol`) and its operations (such as `Read`, `Create`, `Update`, `Delete`, `Export Import`). Errors are returned one at a time.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); the role exists (RBAC_ROLE_NOT_FOUND); `name` (RBAC_ROLE_NAME_REQUIRED); each resource and operation (RBAC_RESOURCE_NOT_FOUND, RBAC_OPERATION_NOT_FOUND); a new name is unique (RBAC_DUP_ROLE_NAME).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Role ID.",
+            "example": 21,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#updateRole (@PathVariable)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleDetail"
+              },
+              "examples": {
+                "readOnly": {
+                  "summary": "Read only",
+                  "value": {
+                    "name": "Demo Technician",
+                    "description": "Reads specimens",
+                    "acl": [
+                      {
+                        "resourceName": "Specimen",
+                        "operations": [
+                          {
+                            "operationName": "Read"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 21,
+                      "name": "Demo Technician",
+                      "description": "Reads specimens",
+                      "acl": [
+                        {
+                          "id": 61,
+                          "resourceName": "Specimen",
+                          "operations": [
+                            {
+                              "operationName": "Read"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "RBAC_ROLE_NAME_REQUIRED",
+                        "message": "Role name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (rbac_role_name_required)"
+                    ]
+                  },
+                  "resourceNotFound": {
+                    "summary": "Unknown `resourceName`",
+                    "value": [
+                      {
+                        "code": "RBAC_RESOURCE_NOT_FOUND",
+                        "message": "Resource does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getAcl",
+                      "WEB-INF/resources/errors/messages.properties (rbac_resource_not_found)"
+                    ]
+                  },
+                  "operationNotFound": {
+                    "summary": "Unknown `operationName`",
+                    "value": [
+                      {
+                        "code": "RBAC_OPERATION_NOT_FOUND",
+                        "message": "Operation does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getAcl",
+                      "WEB-INF/resources/errors/messages.properties (rbac_operation_not_found)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "RBAC_DUP_ROLE_NAME",
+                        "message": "Role with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (rbac_dup_role_name)"
+                    ]
+                  },
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown role",
+                    "value": [
+                      {
+                        "code": "RBAC_ROLE_NOT_FOUND",
+                        "message": "Role does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#updateRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_role_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#updateRole (path variable roleId)",
+          "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#updateRole,createRole,getAcl,ensureUniqueName",
+          "WEB-INF/src/com/krishagni/rbac/domain/Role.java#updateRole,updateAcl"
+        ]
+      }
+    },
+    "/rbac/subjects/{id}/roles": {
+      "get": {
+        "tags": [
+          "Roles"
+        ],
+        "operationId": "getSubjectRoles",
+        "summary": "List the roles of a user",
+        "description": "Returns the roles assigned to the user, each with its CP and site (`null` means all current and future CPs, or all sites of the user's institute).\n\nChecks, in order: the user exists (RBAC_SUBJECT_NOT_FOUND); the caller is an administrator, the user, or a user of the same institute who is an institute administrator or has update rights on users (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "User ID.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#getSubjectRoles (@PathVariable)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roles of the user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubjectRoleDetail"
+                  }
+                },
+                "examples": {
+                  "roles": {
+                    "summary": "A site role and an institute-wide role",
+                    "value": [
+                      {
+                        "id": 301,
+                        "role": {
+                          "id": 21,
+                          "name": "Demo Technician",
+                          "description": "Reads and updates specimens",
+                          "acl": [
+                            {
+                              "id": 61,
+                              "resourceName": "Specimen",
+                              "operations": [
+                                {
+                                  "operationName": "Read"
+                                },
+                                {
+                                  "operationName": "Update"
+                                }
+                              ]
+                            },
+                            {
+                              "id": 62,
+                              "resourceName": "Visit",
+                              "operations": [
+                                {
+                                  "operationName": "Read"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "collectionProtocol": {
+                          "id": 21,
+                          "shortTitle": "DEMO-CP",
+                          "title": "Demo collection protocol"
+                        },
+                        "site": {
+                          "id": 7,
+                          "name": "Demo Hospital Lab",
+                          "instituteName": "Demo University",
+                          "code": "DHL",
+                          "type": "Laboratory",
+                          "activityStatus": "Active",
+                          "cpCount": 0,
+                          "opComments": null,
+                          "coordinators": [],
+                          "address": null,
+                          "extensionDetail": null
+                        },
+                        "systemRole": false
+                      },
+                      {
+                        "id": 302,
+                        "role": {
+                          "id": 22,
+                          "name": "Demo Viewer",
+                          "description": null,
+                          "acl": []
+                        },
+                        "collectionProtocol": null,
+                        "site": null,
+                        "systemRole": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted user",
+                    "value": [
+                      {
+                        "code": "RBAC_SUBJECT_NOT_FOUND",
+                        "message": "Subject does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getSubjectRoles",
+                      "WEB-INF/resources/errors/messages.properties (rbac_subject_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadUserRolesRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#getSubjectRoles (path variable subjectId)",
+          "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getSubjectRoles",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadUserRolesRights",
+          "WEB-INF/src/com/krishagni/rbac/events/SubjectRoleDetail.java#from"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Roles"
+        ],
+        "operationId": "addSubjectRole",
+        "summary": "Assign a role to a user",
+        "description": "Assigns a role to the user for a CP and a site and returns the assignment. Leave out `collectionProtocol` for all current and future CPs, and `site` for all sites of the user's institute. The user, the site administrators and the caller are emailed.\n\nChecks, in order: the user exists (RBAC_SUBJECT_NOT_FOUND); `role.name` is given (RBAC_ROLE_NAME_REQUIRED) and names a role (RBAC_ROLE_NOT_FOUND); the CP (by `id`, else `title`, else `shortTitle`) exists (CP_NOT_FOUND); the site (by `id`, else `name`) exists (SITE_NOT_FOUND); without a site, the CP is affiliated to the user's institute (RBAC_INV_CP_USER); the site is affiliated to the user's institute (RBAC_INV_SITE_USER); the CP is active at the site (RBAC_INV_CP_SITE); the site belongs to the user's institute (SITE_INVALID_SITE_INSTITUTE); the CP is active at a site of the user's institute (CP_NOT_OF_INST); the caller is an administrator, an administrator of the user's institute, or has update rights on users of the user's institute that cover the site and CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "User ID.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#addSubjectRole (@PathVariable)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectRoleDetail"
+              },
+              "examples": {
+                "siteCp": {
+                  "summary": "Technician for one CP at one site",
+                  "value": {
+                    "role": {
+                      "name": "Demo Technician"
+                    },
+                    "collectionProtocol": {
+                      "shortTitle": "DEMO-CP"
+                    },
+                    "site": {
+                      "name": "Demo Hospital Lab"
+                    }
+                  }
+                },
+                "institute": {
+                  "summary": "Viewer for all CPs and sites of the institute",
+                  "value": {
+                    "role": {
+                      "name": "Demo Viewer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The assignment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectRoleDetail"
+                },
+                "examples": {
+                  "assigned": {
+                    "summary": "Assigned",
+                    "value": {
+                      "id": 301,
+                      "role": {
+                        "id": 21,
+                        "name": "Demo Technician",
+                        "description": "Reads and updates specimens",
+                        "acl": [
+                          {
+                            "id": 61,
+                            "resourceName": "Specimen",
+                            "operations": [
+                              {
+                                "operationName": "Read"
+                              },
+                              {
+                                "operationName": "Update"
+                              }
+                            ]
+                          },
+                          {
+                            "id": 62,
+                            "resourceName": "Visit",
+                            "operations": [
+                              {
+                                "operationName": "Read"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "collectionProtocol": {
+                        "id": 21,
+                        "shortTitle": "DEMO-CP",
+                        "title": "Demo collection protocol"
+                      },
+                      "site": {
+                        "id": 7,
+                        "name": "Demo Hospital Lab",
+                        "instituteName": "Demo University",
+                        "code": "DHL",
+                        "type": "Laboratory",
+                        "activityStatus": "Active",
+                        "cpCount": 0,
+                        "opComments": null,
+                        "coordinators": [],
+                        "address": null,
+                        "extensionDetail": null
+                      },
+                      "systemRole": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown user",
+                    "value": [
+                      {
+                        "code": "RBAC_SUBJECT_NOT_FOUND",
+                        "message": "Subject does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#updateSubjectRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_subject_not_found)"
+                    ]
+                  },
+                  "roleNameRequired": {
+                    "summary": "`role.name` missing",
+                    "value": [
+                      {
+                        "code": "RBAC_ROLE_NAME_REQUIRED",
+                        "message": "Role name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#createSubjectRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_role_name_required)"
+                    ]
+                  },
+                  "roleNotFound": {
+                    "summary": "Unknown role",
+                    "value": [
+                      {
+                        "code": "RBAC_ROLE_NOT_FOUND",
+                        "message": "Role does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#createSubjectRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_role_not_found)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#getSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "cpNotOfUser": {
+                    "summary": "CP not affiliated to the user's institute",
+                    "value": [
+                      {
+                        "code": "RBAC_INV_CP_USER",
+                        "message": "Collection protocol (DEMO-CP) is not affiliated to the user institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#createSubjectRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inv_cp_user)"
+                    ]
+                  },
+                  "siteNotOfUser": {
+                    "summary": "Site not affiliated to the user's institute",
+                    "value": [
+                      {
+                        "code": "RBAC_INV_SITE_USER",
+                        "message": "Site (Demo Hospital Lab) is not affiliated to the user institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#createSubjectRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inv_site_user)"
+                    ]
+                  },
+                  "cpNotAtSite": {
+                    "summary": "CP not active at the site",
+                    "value": [
+                      {
+                        "code": "RBAC_INV_CP_SITE",
+                        "message": "Collection protocol DEMO-CP is not active at site Demo Hospital Lab."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#createSubjectRole",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inv_cp_site)"
+                    ]
+                  },
+                  "siteOfOtherInstitute": {
+                    "summary": "Site of another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_SITE_INSTITUTE",
+                        "message": "Site Demo Hospital Lab does not belong to the institute Demo College."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateUserRolesRights",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_site_institute)"
+                    ]
+                  },
+                  "cpNotOfInstitute": {
+                    "summary": "CP not active at the user's institute",
+                    "value": [
+                      {
+                        "code": "CP_NOT_OF_INST",
+                        "message": "Collection protocol DEMO-CP is not active at the institute Demo College."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateUserRolesRights",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_of_inst)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateUserRolesRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/RbacController.java#addSubjectRole,performSubjectRoleOp",
+          "WEB-INF/src/com/krishagni/rbac/service/impl/RbacServiceImpl.java#updateSubjectRole (ADD),createSubjectRole(subject, srd),getCollectionProtocol,getSite,notifyUsers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateUserRolesRights",
+          "WEB-INF/src/com/krishagni/rbac/domain/Subject.java#addRole"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RoleDetail": {
+        "type": "object",
+        "description": "A role. All properties are present in responses.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Role ID.",
+            "example": 21
+          },
+          "name": {
+            "type": "string",
+            "description": "Name; unique. Input: required.",
+            "example": "Demo Technician"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Description."
+          },
+          "acl": {
+            "type": "array",
+            "description": "Permissions, one entry per resource. Input: default empty; `null` gives a 500 error.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64",
+                  "readOnly": true,
+                  "description": "Entry ID."
+                },
+                "resourceName": {
+                  "type": "string",
+                  "description": "Resource name.",
+                  "example": "Specimen",
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/events/Resource.java"
+                },
+                "operations": {
+                  "type": "array",
+                  "description": "Allowed operations.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "operationName": {
+                        "type": "string",
+                        "description": "Operation name.",
+                        "example": "Read",
+                        "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/events/Operation.java"
+                      }
+                    }
+                  }
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/rbac/events/RoleAccessControlDetails.java"
+            }
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/rbac/events/RoleDetail.java (no @JsonInclude; acl defaults to an empty list)",
+          "WEB-INF/src/com/krishagni/rbac/events/RoleDetail.java#from"
+        ]
+      },
+      "SubjectRoleDetail": {
+        "type": "object",
+        "description": "A role assigned to a user. All properties are present in responses.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Assignment ID.",
+            "example": 301
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoleDetail"
+              }
+            ],
+            "description": "The role. Input: only `name` is read."
+          },
+          "collectionProtocol": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/CollectionProtocolSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "The CP; `null` means all current and future CPs. Input: `id`, else `title`, else `shortTitle`."
+          },
+          "site": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+              }
+            ],
+            "nullable": true,
+            "description": "The site; `null` means all current and future sites of the user's institute. Input: `id`, else `name`."
+          },
+          "systemRole": {
+            "type": "boolean",
+            "default": false,
+            "description": "Assigned by the system."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/rbac/events/SubjectRoleDetail.java (no @JsonInclude; systemRole is a primitive)",
+          "WEB-INF/src/com/krishagni/rbac/events/SubjectRoleDetail.java#from"
+        ]
+      }
+    }
+  }
+}

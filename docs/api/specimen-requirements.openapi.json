@@ -1,0 +1,2909 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Specimen Requirements module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Specimen Requirements",
+      "description": "Specimen requirements: the specimens planned for each event of a collection protocol, with their aliquots and derivatives.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/specimen-requirements": {
+      "get": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "listSpecimenRequirements",
+        "summary": "List the requirements of events",
+        "description": "Returns the top-level requirements of one event (`eventId`, or `cpId` with `eventLabel`) or, with only `cpId`, of every event of the protocol in event order. With none of these the result is an empty list. The caller needs read rights on the protocol.\n\nChecks: `cpId` with `eventLabel` (CP_REQUIRED); the protocol exists (CP_NOT_FOUND); the event exists (CPE_NOT_FOUND); rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "cpId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Collection protocol ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#getRequirements (@RequestParam cpId)"
+          },
+          {
+            "name": "eventId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Event ID; takes precedence over the other parameters.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirments"
+          },
+          {
+            "name": "eventLabel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Event label; needs `cpId`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirments"
+          },
+          {
+            "name": "includeChildReqs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "Include aliquot and derived requirements in `children`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#getRequirements (@RequestParam includeChildReqs)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top-level requirements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                  }
+                },
+                "examples": {
+                  "requirements": {
+                    "summary": "One requirement with an aliquot",
+                    "value": [
+                      {
+                        "cpId": 10,
+                        "cpShortTitle": "DEMO-CP",
+                        "eventId": 21,
+                        "services": [],
+                        "activityStatus": "Active",
+                        "preBarcodedTube": false,
+                        "id": 301,
+                        "name": "Whole blood",
+                        "code": "WB",
+                        "lineage": "New",
+                        "specimenClass": "Fluid",
+                        "type": "Whole Blood",
+                        "anatomicSite": "Not Specified",
+                        "laterality": "Not Specified",
+                        "pathology": "Not Specified",
+                        "storageType": "Manual",
+                        "initialQty": 5,
+                        "collector": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "collectionProcedure": "Not Specified",
+                        "collectionContainer": "Not Specified",
+                        "receiver": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "sortOrder": 1,
+                        "uid": "sr_301",
+                        "children": [
+                          {
+                            "cpId": 10,
+                            "cpShortTitle": "DEMO-CP",
+                            "eventId": 21,
+                            "services": [],
+                            "activityStatus": "Active",
+                            "preBarcodedTube": false,
+                            "id": 302,
+                            "name": "Whole blood",
+                            "code": "WBA1",
+                            "lineage": "Aliquot",
+                            "specimenClass": "Fluid",
+                            "type": "Whole Blood",
+                            "anatomicSite": "Not Specified",
+                            "laterality": "Not Specified",
+                            "pathology": "Not Specified",
+                            "storageType": "Manual",
+                            "initialQty": 1,
+                            "collector": {
+                              "id": 12,
+                              "type": "NONE",
+                              "firstName": "Jane",
+                              "lastName": "Doe",
+                              "loginName": "jdoe",
+                              "domain": "openspecimen",
+                              "emailAddress": "jane.doe@example.org"
+                            },
+                            "collectionProcedure": "Not Specified",
+                            "collectionContainer": "Not Specified",
+                            "receiver": {
+                              "id": 12,
+                              "type": "NONE",
+                              "firstName": "Jane",
+                              "lastName": "Doe",
+                              "loginName": "jdoe",
+                              "domain": "openspecimen",
+                              "emailAddress": "jane.doe@example.org"
+                            },
+                            "sortOrder": 1,
+                            "uid": "sr_302",
+                            "parentUid": "sr_301",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpRequired": {
+                    "summary": "`eventLabel` without `cpId`",
+                    "value": [
+                      {
+                        "code": "CP_REQUIRED",
+                        "message": "Collection protocol ID or short title required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirments",
+                      "WEB-INF/resources/errors/messages.properties (cp_required)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown `cpId`",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirments",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "eventNotFound": {
+                    "summary": "Unknown event",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  999,999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirments",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "cpIdNotInteger": {
+                    "summary": "cpId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"cpId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "childrenNotBoolean": {
+                    "summary": "includeChildReqs is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeChildReqs\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#getRequirements",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirments"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "createSpecimenRequirement",
+        "summary": "Create a specimen requirement",
+        "description": "Adds a top-level (New) requirement to an event. The event is `eventId`, else `cpShortTitle` with `eventLabel`; for a specimen-centric protocol, `cpId` or `cpShortTitle` alone picks the protocol's event, created if missing. The caller needs update rights on the protocol; the event must not be closed.\n\nChecks: the event (SR_CPE_REQUIRED, CPE_NOT_FOUND, CPE_CLOSED); attributes (SR_* codes, CP_INVALID_SPMN_LABEL_PRINT_MODE, LAB_SVC_NOT_FOUND, ACTIVITY_STATUS_INVALID); rights (RBAC_ACCESS_DENIED); `code` unique in the event (SR_DUP_CODE).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecimenRequirementDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "Whole blood for event 21",
+                  "value": {
+                    "eventId": 21,
+                    "name": "Whole blood",
+                    "code": "WB",
+                    "specimenClass": "Fluid",
+                    "type": "Whole Blood",
+                    "anatomicSite": "Not Specified",
+                    "laterality": "Not Specified",
+                    "pathology": "Not Specified",
+                    "storageType": "Manual",
+                    "initialQty": 5,
+                    "collectionProcedure": "Not Specified",
+                    "collectionContainer": "Not Specified",
+                    "collector": {
+                      "id": 12
+                    },
+                    "receiver": {
+                      "id": 12
+                    },
+                    "sortOrder": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created requirement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "services": [],
+                      "activityStatus": "Active",
+                      "preBarcodedTube": false,
+                      "id": 301,
+                      "name": "Whole blood",
+                      "code": "WB",
+                      "lineage": "New",
+                      "specimenClass": "Fluid",
+                      "type": "Whole Blood",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "pathology": "Not Specified",
+                      "storageType": "Manual",
+                      "initialQty": 5,
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionProcedure": "Not Specified",
+                      "collectionContainer": "Not Specified",
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "sortOrder": 1,
+                      "uid": "sr_301",
+                      "children": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpeRequired": {
+                    "summary": "No event given",
+                    "value": [
+                      {
+                        "code": "SR_CPE_REQUIRED",
+                        "message": "Collection protocol event details required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setCpe",
+                      "WEB-INF/resources/errors/messages.properties (sr_cpe_required)"
+                    ]
+                  },
+                  "eventNotFound": {
+                    "summary": "Unknown `eventId`",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  999,999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "eventClosed": {
+                    "summary": "Event is closed",
+                    "value": [
+                      {
+                        "code": "CPE_CLOSED",
+                        "message": "Event Baseline is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#addSpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (cpe_closed)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "`code` used in the event",
+                    "value": [
+                      {
+                        "code": "SR_DUP_CODE",
+                        "message": "Event already has a specimen requirement code WB."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#ensureUniqueSrCode",
+                      "WEB-INF/resources/errors/messages.properties (sr_dup_code)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "classRequired": {
+                    "summary": "`specimenClass` missing",
+                    "value": [
+                      {
+                        "code": "SR_SPECIMEN_CLASS_REQUIRED",
+                        "message": "Specimen class is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setSpecimenClass",
+                      "WEB-INF/resources/errors/messages.properties (sr_specimen_class_required)"
+                    ]
+                  },
+                  "badClass": {
+                    "summary": "`specimenClass` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_SPECIMEN_CLASS",
+                        "message": "Specimen class Gas is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_specimen_class)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`type` missing",
+                    "value": [
+                      {
+                        "code": "SR_SPECIMEN_TYPE_REQUIRED",
+                        "message": "Specimen type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setSpecimenType",
+                      "WEB-INF/resources/errors/messages.properties (sr_specimen_type_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` not a type of the class",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Plasma Cells is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_specimen_type)"
+                    ]
+                  },
+                  "siteRequired": {
+                    "summary": "`anatomicSite` missing",
+                    "value": [
+                      {
+                        "code": "SR_ANATOMIC_SITE_REQUIRED",
+                        "message": "Anatomic site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setAnatomicSite",
+                      "WEB-INF/resources/errors/messages.properties (sr_anatomic_site_required)"
+                    ]
+                  },
+                  "badSite": {
+                    "summary": "`anatomicSite` not a leaf PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_ANATOMIC_SITE",
+                        "message": "Anatomic site Lung is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_anatomic_site)"
+                    ]
+                  },
+                  "lateralityRequired": {
+                    "summary": "`laterality` missing",
+                    "value": [
+                      {
+                        "code": "SR_LATERALITY_REQUIRED",
+                        "message": "Laterality is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLaterality",
+                      "WEB-INF/resources/errors/messages.properties (sr_laterality_required)"
+                    ]
+                  },
+                  "badLaterality": {
+                    "summary": "`laterality` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_LATERALITY",
+                        "message": "Laterality Middle is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_laterality)"
+                    ]
+                  },
+                  "pathologyRequired": {
+                    "summary": "`pathology` missing",
+                    "value": [
+                      {
+                        "code": "SR_PATHOLOGY_STATUS_REQUIRED",
+                        "message": "Pathological status is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setPathologyStatus",
+                      "WEB-INF/resources/errors/messages.properties (sr_pathology_status_required)"
+                    ]
+                  },
+                  "badPathology": {
+                    "summary": "`pathology` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_PATHOLOGY_STATUS",
+                        "message": "Pathological status Unclear is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_pathology_status)"
+                    ]
+                  },
+                  "storageRequired": {
+                    "summary": "`storageType` missing",
+                    "value": [
+                      {
+                        "code": "SR_STORAGE_TYPE_REQUIRED",
+                        "message": "Storage type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setStorageType",
+                      "WEB-INF/resources/errors/messages.properties (sr_storage_type_required)"
+                    ]
+                  },
+                  "badQty": {
+                    "summary": "Negative quantity",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_QTY",
+                        "message": "Quantity is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setInitialQty",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_qty)"
+                    ]
+                  },
+                  "badConc": {
+                    "summary": "Negative concentration",
+                    "value": [
+                      {
+                        "code": "SR_CONCENTRATION_MUST_BE_POSITIVE",
+                        "message": "Concentration must be positive number."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setConcentration",
+                      "WEB-INF/resources/errors/messages.properties (sr_concentration_must_be_positive)"
+                    ]
+                  },
+                  "badLabelFmt": {
+                    "summary": "`labelFmt` not a valid template",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_LABEL_FMT",
+                        "message": "Specimen label format specified in request is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelFormat",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_label_fmt)"
+                    ]
+                  },
+                  "badPrintMode": {
+                    "summary": "`labelAutoPrintMode` not a mode",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_SPMN_LABEL_PRINT_MODE",
+                        "message": "Invalid specimen label print mode: ALWAYS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelAutoPrintMode",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_spmn_label_print_mode)"
+                    ]
+                  },
+                  "badService": {
+                    "summary": "Unknown `services[].serviceCode`",
+                    "value": [
+                      {
+                        "code": "LAB_SVC_NOT_FOUND",
+                        "message": "Service SVC-X does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getServices",
+                      "WEB-INF/resources/errors/messages.properties (lab_svc_not_found)"
+                    ]
+                  },
+                  "procRequired": {
+                    "summary": "`collectionProcedure` missing",
+                    "value": [
+                      {
+                        "code": "SR_COLL_PROC_REQUIRED",
+                        "message": "Collection procedure is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setCollectionProcedure",
+                      "WEB-INF/resources/errors/messages.properties (sr_coll_proc_required)"
+                    ]
+                  },
+                  "badProc": {
+                    "summary": "`collectionProcedure` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_COLL_PROC",
+                        "message": "Collection procedure Scraping is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_coll_proc)"
+                    ]
+                  },
+                  "contRequired": {
+                    "summary": "`collectionContainer` missing",
+                    "value": [
+                      {
+                        "code": "SR_COLL_CONT_REQUIRED",
+                        "message": "Collection container is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setCollectionContainer",
+                      "WEB-INF/resources/errors/messages.properties (sr_coll_cont_required)"
+                    ]
+                  },
+                  "badCont": {
+                    "summary": "`collectionContainer` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_COLL_CONT",
+                        "message": "Collection container Jar is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_coll_cont)"
+                    ]
+                  },
+                  "collectorNotFound": {
+                    "summary": "Unknown `collector`",
+                    "value": [
+                      {
+                        "code": "SR_COLLECTOR_NOT_FOUND",
+                        "message": "Specimen collector specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#ensureValidUser",
+                      "WEB-INF/resources/errors/messages.properties (sr_collector_not_found)"
+                    ]
+                  },
+                  "receiverNotFound": {
+                    "summary": "Unknown `receiver`",
+                    "value": [
+                      {
+                        "code": "SR_RECEIVER_NOT_FOUND",
+                        "message": "Specimen receiver specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#ensureValidUser",
+                      "WEB-INF/resources/errors/messages.properties (sr_receiver_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#addRequirement",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#addSpecimenRequirement",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createSpecimenRequirement,setCpe",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocolEvent.java#addSpecimenRequirement"
+        ]
+      }
+    },
+    "/specimen-requirements/{id}": {
+      "get": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "getSpecimenRequirement",
+        "summary": "Get a specimen requirement",
+        "description": "Returns the requirement with its children; `extensionDetail` holds the default custom field values. The caller needs read rights on the protocol.\n\nChecks: the requirement exists (SR_NOT_FOUND); rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen requirement ID.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#getRequirement (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requirement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                },
+                "examples": {
+                  "requirement": {
+                    "summary": "Requirement",
+                    "value": {
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "services": [],
+                      "activityStatus": "Active",
+                      "preBarcodedTube": false,
+                      "id": 301,
+                      "name": "Whole blood",
+                      "code": "WB",
+                      "lineage": "New",
+                      "specimenClass": "Fluid",
+                      "type": "Whole Blood",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "pathology": "Not Specified",
+                      "storageType": "Manual",
+                      "initialQty": 5,
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionProcedure": "Not Specified",
+                      "collectionContainer": "Not Specified",
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "sortOrder": 1,
+                      "uid": "sr_301",
+                      "children": [
+                        {
+                          "cpId": 10,
+                          "cpShortTitle": "DEMO-CP",
+                          "eventId": 21,
+                          "services": [],
+                          "activityStatus": "Active",
+                          "preBarcodedTube": false,
+                          "id": 302,
+                          "name": "Whole blood",
+                          "code": "WBA1",
+                          "lineage": "Aliquot",
+                          "specimenClass": "Fluid",
+                          "type": "Whole Blood",
+                          "anatomicSite": "Not Specified",
+                          "laterality": "Not Specified",
+                          "pathology": "Not Specified",
+                          "storageType": "Manual",
+                          "initialQty": 1,
+                          "collector": {
+                            "id": 12,
+                            "type": "NONE",
+                            "firstName": "Jane",
+                            "lastName": "Doe",
+                            "loginName": "jdoe",
+                            "domain": "openspecimen",
+                            "emailAddress": "jane.doe@example.org"
+                          },
+                          "collectionProcedure": "Not Specified",
+                          "collectionContainer": "Not Specified",
+                          "receiver": {
+                            "id": 12,
+                            "type": "NONE",
+                            "firstName": "Jane",
+                            "lastName": "Doe",
+                            "loginName": "jdoe",
+                            "domain": "openspecimen",
+                            "emailAddress": "jane.doe@example.org"
+                          },
+                          "sortOrder": 1,
+                          "uid": "sr_302",
+                          "parentUid": "sr_301",
+                          "children": []
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown requirement ID",
+                    "value": [
+                      {
+                        "code": "SR_NOT_FOUND",
+                        "message": "Specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (sr_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#getRequirement",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getSpecimenRequirement"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "updateSpecimenRequirement",
+        "summary": "Update a specimen requirement",
+        "description": "Updates the requirement from the body. The event and lineage do not change. Anatomic site, laterality and pathology are read only for primary and derived requirements; collector, receiver, collection procedure and container only for primary ones, and they are applied to all requirements below it too. A new name is applied to its aliquots too. Class or type cannot change once specimens were collected. A closed requirement can be updated only by a request that also changes its activity status. The caller needs update rights on the protocol.\n\nChecks: the requirement exists (SR_NOT_FOUND); rights (RBAC_ACCESS_DENIED); attributes (SR_* codes, CP_INVALID_SPMN_LABEL_PRINT_MODE, LAB_SVC_NOT_FOUND, ACTIVITY_STATUS_INVALID); class or type change (SR_CANNOT_CHANGE_CLASS_OR_TYPE); closed (SR_CLOSED); `code` unique in the event (SR_DUP_CODE).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen requirement ID.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#updateRequirement (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecimenRequirementDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Change quantity",
+                  "value": {
+                    "eventId": 21,
+                    "name": "Whole blood",
+                    "code": "WB",
+                    "specimenClass": "Fluid",
+                    "type": "Whole Blood",
+                    "anatomicSite": "Not Specified",
+                    "laterality": "Not Specified",
+                    "pathology": "Not Specified",
+                    "storageType": "Manual",
+                    "initialQty": 6,
+                    "collectionProcedure": "Not Specified",
+                    "collectionContainer": "Not Specified",
+                    "collector": {
+                      "id": 12
+                    },
+                    "receiver": {
+                      "id": 12
+                    },
+                    "sortOrder": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated requirement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "services": [],
+                      "activityStatus": "Active",
+                      "preBarcodedTube": false,
+                      "id": 301,
+                      "name": "Whole blood",
+                      "code": "WB",
+                      "lineage": "New",
+                      "specimenClass": "Fluid",
+                      "type": "Whole Blood",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "pathology": "Not Specified",
+                      "storageType": "Manual",
+                      "initialQty": 6,
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionProcedure": "Not Specified",
+                      "collectionContainer": "Not Specified",
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "sortOrder": 1,
+                      "uid": "sr_301",
+                      "children": [
+                        {
+                          "cpId": 10,
+                          "cpShortTitle": "DEMO-CP",
+                          "eventId": 21,
+                          "services": [],
+                          "activityStatus": "Active",
+                          "preBarcodedTube": false,
+                          "id": 302,
+                          "name": "Whole blood",
+                          "code": "WBA1",
+                          "lineage": "Aliquot",
+                          "specimenClass": "Fluid",
+                          "type": "Whole Blood",
+                          "anatomicSite": "Not Specified",
+                          "laterality": "Not Specified",
+                          "pathology": "Not Specified",
+                          "storageType": "Manual",
+                          "initialQty": 1,
+                          "collector": {
+                            "id": 12,
+                            "type": "NONE",
+                            "firstName": "Jane",
+                            "lastName": "Doe",
+                            "loginName": "jdoe",
+                            "domain": "openspecimen",
+                            "emailAddress": "jane.doe@example.org"
+                          },
+                          "collectionProcedure": "Not Specified",
+                          "collectionContainer": "Not Specified",
+                          "receiver": {
+                            "id": 12,
+                            "type": "NONE",
+                            "firstName": "Jane",
+                            "lastName": "Doe",
+                            "loginName": "jdoe",
+                            "domain": "openspecimen",
+                            "emailAddress": "jane.doe@example.org"
+                          },
+                          "sortOrder": 1,
+                          "uid": "sr_302",
+                          "parentUid": "sr_301",
+                          "children": []
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown requirement ID",
+                    "value": [
+                      {
+                        "code": "SR_NOT_FOUND",
+                        "message": "Specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateSpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (sr_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "classChange": {
+                    "summary": "Class or type change after collection",
+                    "value": [
+                      {
+                        "code": "SR_CANNOT_CHANGE_CLASS_OR_TYPE",
+                        "message": "Specimen requirements class or type cannot be changed once specimens are collected."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureSpecimensNotCollected",
+                      "WEB-INF/resources/errors/messages.properties (sr_cannot_change_class_or_type)"
+                    ]
+                  },
+                  "closed": {
+                    "summary": "Requirement is closed",
+                    "value": [
+                      {
+                        "code": "SR_CLOSED",
+                        "message": "Specimen requirement WB is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#update,ensureReqIsNotClosed",
+                      "WEB-INF/resources/errors/messages.properties (sr_closed)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "`code` used in the event",
+                    "value": [
+                      {
+                        "code": "SR_DUP_CODE",
+                        "message": "Event already has a specimen requirement code WB."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#update",
+                      "WEB-INF/resources/errors/messages.properties (sr_dup_code)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "classRequired": {
+                    "summary": "`specimenClass` missing",
+                    "value": [
+                      {
+                        "code": "SR_SPECIMEN_CLASS_REQUIRED",
+                        "message": "Specimen class is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setSpecimenClass",
+                      "WEB-INF/resources/errors/messages.properties (sr_specimen_class_required)"
+                    ]
+                  },
+                  "badClass": {
+                    "summary": "`specimenClass` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_SPECIMEN_CLASS",
+                        "message": "Specimen class Gas is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_specimen_class)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`type` missing",
+                    "value": [
+                      {
+                        "code": "SR_SPECIMEN_TYPE_REQUIRED",
+                        "message": "Specimen type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setSpecimenType",
+                      "WEB-INF/resources/errors/messages.properties (sr_specimen_type_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` not a type of the class",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Plasma Cells is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_specimen_type)"
+                    ]
+                  },
+                  "siteRequired": {
+                    "summary": "`anatomicSite` missing",
+                    "value": [
+                      {
+                        "code": "SR_ANATOMIC_SITE_REQUIRED",
+                        "message": "Anatomic site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setAnatomicSite",
+                      "WEB-INF/resources/errors/messages.properties (sr_anatomic_site_required)"
+                    ]
+                  },
+                  "badSite": {
+                    "summary": "`anatomicSite` not a leaf PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_ANATOMIC_SITE",
+                        "message": "Anatomic site Lung is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_anatomic_site)"
+                    ]
+                  },
+                  "lateralityRequired": {
+                    "summary": "`laterality` missing",
+                    "value": [
+                      {
+                        "code": "SR_LATERALITY_REQUIRED",
+                        "message": "Laterality is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLaterality",
+                      "WEB-INF/resources/errors/messages.properties (sr_laterality_required)"
+                    ]
+                  },
+                  "badLaterality": {
+                    "summary": "`laterality` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_LATERALITY",
+                        "message": "Laterality Middle is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_laterality)"
+                    ]
+                  },
+                  "pathologyRequired": {
+                    "summary": "`pathology` missing",
+                    "value": [
+                      {
+                        "code": "SR_PATHOLOGY_STATUS_REQUIRED",
+                        "message": "Pathological status is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setPathologyStatus",
+                      "WEB-INF/resources/errors/messages.properties (sr_pathology_status_required)"
+                    ]
+                  },
+                  "badPathology": {
+                    "summary": "`pathology` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_PATHOLOGY_STATUS",
+                        "message": "Pathological status Unclear is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_pathology_status)"
+                    ]
+                  },
+                  "storageRequired": {
+                    "summary": "`storageType` missing",
+                    "value": [
+                      {
+                        "code": "SR_STORAGE_TYPE_REQUIRED",
+                        "message": "Storage type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setStorageType",
+                      "WEB-INF/resources/errors/messages.properties (sr_storage_type_required)"
+                    ]
+                  },
+                  "badQty": {
+                    "summary": "Negative quantity",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_QTY",
+                        "message": "Quantity is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setInitialQty",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_qty)"
+                    ]
+                  },
+                  "badConc": {
+                    "summary": "Negative concentration",
+                    "value": [
+                      {
+                        "code": "SR_CONCENTRATION_MUST_BE_POSITIVE",
+                        "message": "Concentration must be positive number."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setConcentration",
+                      "WEB-INF/resources/errors/messages.properties (sr_concentration_must_be_positive)"
+                    ]
+                  },
+                  "badLabelFmt": {
+                    "summary": "`labelFmt` not a valid template",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_LABEL_FMT",
+                        "message": "Specimen label format specified in request is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelFormat",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_label_fmt)"
+                    ]
+                  },
+                  "badPrintMode": {
+                    "summary": "`labelAutoPrintMode` not a mode",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_SPMN_LABEL_PRINT_MODE",
+                        "message": "Invalid specimen label print mode: ALWAYS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelAutoPrintMode",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_spmn_label_print_mode)"
+                    ]
+                  },
+                  "badService": {
+                    "summary": "Unknown `services[].serviceCode`",
+                    "value": [
+                      {
+                        "code": "LAB_SVC_NOT_FOUND",
+                        "message": "Service SVC-X does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getServices",
+                      "WEB-INF/resources/errors/messages.properties (lab_svc_not_found)"
+                    ]
+                  },
+                  "procRequired": {
+                    "summary": "`collectionProcedure` missing",
+                    "value": [
+                      {
+                        "code": "SR_COLL_PROC_REQUIRED",
+                        "message": "Collection procedure is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setCollectionProcedure",
+                      "WEB-INF/resources/errors/messages.properties (sr_coll_proc_required)"
+                    ]
+                  },
+                  "badProc": {
+                    "summary": "`collectionProcedure` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_COLL_PROC",
+                        "message": "Collection procedure Scraping is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_coll_proc)"
+                    ]
+                  },
+                  "contRequired": {
+                    "summary": "`collectionContainer` missing",
+                    "value": [
+                      {
+                        "code": "SR_COLL_CONT_REQUIRED",
+                        "message": "Collection container is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setCollectionContainer",
+                      "WEB-INF/resources/errors/messages.properties (sr_coll_cont_required)"
+                    ]
+                  },
+                  "badCont": {
+                    "summary": "`collectionContainer` not a PV",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_COLL_CONT",
+                        "message": "Collection container Jar is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_coll_cont)"
+                    ]
+                  },
+                  "collectorNotFound": {
+                    "summary": "Unknown `collector`",
+                    "value": [
+                      {
+                        "code": "SR_COLLECTOR_NOT_FOUND",
+                        "message": "Specimen collector specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#ensureValidUser",
+                      "WEB-INF/resources/errors/messages.properties (sr_collector_not_found)"
+                    ]
+                  },
+                  "receiverNotFound": {
+                    "summary": "Unknown `receiver`",
+                    "value": [
+                      {
+                        "code": "SR_RECEIVER_NOT_FOUND",
+                        "message": "Specimen receiver specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#ensureValidUser",
+                      "WEB-INF/resources/errors/messages.properties (sr_receiver_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#updateRequirement",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateSpecimenRequirement,isSpecimenClassOrTypeChanged,ensureSpecimensNotCollected",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createForUpdate",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#update,updateName,updateRequirementAttrs"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "deleteSpecimenRequirement",
+        "summary": "Delete a specimen requirement",
+        "description": "Disables the requirement and everything below it: activity status becomes Disabled and codes get the suffix `_<epoch ms>`. Refused when specimens were collected for it. The caller needs update rights on the protocol.\n\nChecks: the requirement exists (SR_NOT_FOUND); rights (RBAC_ACCESS_DENIED); no specimens (SR_HAS_SPECIMENS).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen requirement ID.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#deleteSr (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disabled requirement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Disabled",
+                    "value": {
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "services": [],
+                      "activityStatus": "Disabled",
+                      "preBarcodedTube": false,
+                      "id": 301,
+                      "name": "Whole blood",
+                      "code": "WB_1733736600000",
+                      "lineage": "New",
+                      "specimenClass": "Fluid",
+                      "type": "Whole Blood",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "pathology": "Not Specified",
+                      "storageType": "Manual",
+                      "initialQty": 5,
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionProcedure": "Not Specified",
+                      "collectionContainer": "Not Specified",
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "sortOrder": 1,
+                      "uid": "sr_301",
+                      "children": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown requirement ID",
+                    "value": [
+                      {
+                        "code": "SR_NOT_FOUND",
+                        "message": "Specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteSpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (sr_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasSpecimens": {
+                    "summary": "Specimens were collected",
+                    "value": [
+                      {
+                        "code": "SR_HAS_SPECIMENS",
+                        "message": "Specimen requirement WB has 3 specimens."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteSpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (sr_has_specimens)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#deleteSr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteSpecimenRequirement",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#delete"
+        ]
+      }
+    },
+    "/specimen-requirements/{id}/aliquots": {
+      "post": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "createAliquotRequirements",
+        "summary": "Add aliquot requirements",
+        "description": "Adds `noOfAliquots` aliquot requirements under requirement `id` and returns them. The caller needs update rights on the protocol; the parent must not be closed.\n\nChecks: the parent exists (SR_PARENT_NOT_FOUND); `noOfAliquots` (SR_INVALID_ALIQUOT_CNT); `qtyPerAliquot` (SR_INVALID_QTY, SR_INSUFFICIENT_QTY); attributes (SR_STORAGE_TYPE_REQUIRED, SR_INVALID_LABEL_FMT, CP_INVALID_SPMN_LABEL_PRINT_MODE, LAB_SVC_NOT_FOUND); rights (RBAC_ACCESS_DENIED); the parent is not closed (SR_CLOSED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "ID of the parent requirement.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#createAliquots (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AliquotSpecimensRequirement"
+              },
+              "examples": {
+                "two": {
+                  "summary": "Two aliquots of 1 each",
+                  "value": {
+                    "noOfAliquots": 2,
+                    "qtyPerAliquot": 1,
+                    "code": "WBA",
+                    "storageType": "Manual"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created aliquot requirements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                  }
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": [
+                      {
+                        "cpId": 10,
+                        "cpShortTitle": "DEMO-CP",
+                        "eventId": 21,
+                        "services": [],
+                        "activityStatus": "Active",
+                        "preBarcodedTube": false,
+                        "id": 302,
+                        "name": "Whole blood",
+                        "code": "WBA1",
+                        "lineage": "Aliquot",
+                        "specimenClass": "Fluid",
+                        "type": "Whole Blood",
+                        "anatomicSite": "Not Specified",
+                        "laterality": "Not Specified",
+                        "pathology": "Not Specified",
+                        "storageType": "Manual",
+                        "initialQty": 1,
+                        "collector": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "collectionProcedure": "Not Specified",
+                        "collectionContainer": "Not Specified",
+                        "receiver": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "sortOrder": 1,
+                        "uid": "sr_302",
+                        "parentUid": "sr_301",
+                        "children": []
+                      },
+                      {
+                        "cpId": 10,
+                        "cpShortTitle": "DEMO-CP",
+                        "eventId": 21,
+                        "services": [],
+                        "activityStatus": "Active",
+                        "preBarcodedTube": false,
+                        "id": 304,
+                        "name": "Whole blood",
+                        "code": "WBA2",
+                        "lineage": "Aliquot",
+                        "specimenClass": "Fluid",
+                        "type": "Whole Blood",
+                        "anatomicSite": "Not Specified",
+                        "laterality": "Not Specified",
+                        "pathology": "Not Specified",
+                        "storageType": "Manual",
+                        "initialQty": 1,
+                        "collector": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "collectionProcedure": "Not Specified",
+                        "collectionContainer": "Not Specified",
+                        "receiver": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "sortOrder": 1,
+                        "uid": "sr_304",
+                        "parentUid": "sr_301",
+                        "children": []
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "parentNotFound": {
+                    "summary": "Unknown parent requirement ID",
+                    "value": [
+                      {
+                        "code": "SR_PARENT_NOT_FOUND",
+                        "message": "Parent specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createAliquots",
+                      "WEB-INF/resources/errors/messages.properties (sr_parent_not_found)"
+                    ]
+                  },
+                  "parentClosed": {
+                    "summary": "Requirement is closed",
+                    "value": [
+                      {
+                        "code": "SR_CLOSED",
+                        "message": "Specimen requirement WB is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#addChildRequirements,ensureReqIsNotClosed",
+                      "WEB-INF/resources/errors/messages.properties (sr_closed)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badCount": {
+                    "summary": "`noOfAliquots` missing or below 1",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_ALIQUOT_CNT",
+                        "message": "Aliquot count is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createAliquots",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_aliquot_cnt)"
+                    ]
+                  },
+                  "badQty": {
+                    "summary": "`qtyPerAliquot` 0 or less, or missing",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_QTY",
+                        "message": "Quantity is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createAliquots",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_qty)"
+                    ]
+                  },
+                  "insufficientQty": {
+                    "summary": "Total exceeds what the parent has left",
+                    "value": [
+                      {
+                        "code": "SR_INSUFFICIENT_QTY",
+                        "message": "Parent specimen requirement quantity is insufficient."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createAliquots",
+                      "WEB-INF/resources/errors/messages.properties (sr_insufficient_qty)"
+                    ]
+                  },
+                  "storageRequired": {
+                    "summary": "`storageType` missing",
+                    "value": [
+                      {
+                        "code": "SR_STORAGE_TYPE_REQUIRED",
+                        "message": "Storage type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setStorageType",
+                      "WEB-INF/resources/errors/messages.properties (sr_storage_type_required)"
+                    ]
+                  },
+                  "badLabelFmt": {
+                    "summary": "`labelFmt` not a valid template",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_LABEL_FMT",
+                        "message": "Specimen label format specified in request is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelFormat",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_label_fmt)"
+                    ]
+                  },
+                  "badPrintMode": {
+                    "summary": "`labelAutoPrintMode` not a mode",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_SPMN_LABEL_PRINT_MODE",
+                        "message": "Invalid specimen label print mode: ALWAYS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelAutoPrintMode",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_spmn_label_print_mode)"
+                    ]
+                  },
+                  "badService": {
+                    "summary": "Unknown `services[].serviceCode`",
+                    "value": [
+                      {
+                        "code": "LAB_SVC_NOT_FOUND",
+                        "message": "Service SVC-X does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getServices",
+                      "WEB-INF/resources/errors/messages.properties (lab_svc_not_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#createAliquots",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#createAliquots",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createAliquots"
+        ]
+      }
+    },
+    "/specimen-requirements/{id}/derived": {
+      "post": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "createDerivedRequirement",
+        "summary": "Add a derived requirement",
+        "description": "Adds one derived requirement under requirement `id` and returns it. The caller needs update rights on the protocol; the parent must not be closed.\n\nChecks: the parent exists (SR_PARENT_NOT_FOUND); attributes (SR_* codes, CP_INVALID_SPMN_LABEL_PRINT_MODE, LAB_SVC_NOT_FOUND); rights (RBAC_ACCESS_DENIED); the parent is not closed (SR_CLOSED); `code` unique in the event (SR_DUP_CODE).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "ID of the parent requirement.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#createDerived (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DerivedSpecimenRequirement"
+              },
+              "examples": {
+                "plasma": {
+                  "summary": "Plasma from whole blood",
+                  "value": {
+                    "name": "Plasma",
+                    "code": "PL",
+                    "specimenClass": "Fluid",
+                    "type": "Plasma",
+                    "quantity": 2,
+                    "storageType": "Manual",
+                    "sortOrder": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created requirement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "services": [],
+                      "activityStatus": "Active",
+                      "preBarcodedTube": false,
+                      "id": 303,
+                      "name": "Plasma",
+                      "code": "PL",
+                      "lineage": "Derived",
+                      "specimenClass": "Fluid",
+                      "type": "Plasma",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "pathology": "Not Specified",
+                      "storageType": "Manual",
+                      "initialQty": 2,
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionProcedure": "Not Specified",
+                      "collectionContainer": "Not Specified",
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "sortOrder": 2,
+                      "uid": "sr_303",
+                      "parentUid": "sr_301",
+                      "children": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "parentNotFound": {
+                    "summary": "Unknown parent requirement ID",
+                    "value": [
+                      {
+                        "code": "SR_PARENT_NOT_FOUND",
+                        "message": "Parent specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createDerived",
+                      "WEB-INF/resources/errors/messages.properties (sr_parent_not_found)"
+                    ]
+                  },
+                  "parentClosed": {
+                    "summary": "Requirement is closed",
+                    "value": [
+                      {
+                        "code": "SR_CLOSED",
+                        "message": "Specimen requirement WB is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureSrIsNotClosed",
+                      "WEB-INF/resources/errors/messages.properties (sr_closed)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "classRequired": {
+                    "summary": "`specimenClass` missing",
+                    "value": [
+                      {
+                        "code": "SR_SPECIMEN_CLASS_REQUIRED",
+                        "message": "Specimen class is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setSpecimenClass",
+                      "WEB-INF/resources/errors/messages.properties (sr_specimen_class_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` not a type of the class",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_SPECIMEN_TYPE",
+                        "message": "Specimen type Plasma Cells is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getPv",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_specimen_type)"
+                    ]
+                  },
+                  "storageRequired": {
+                    "summary": "`storageType` missing",
+                    "value": [
+                      {
+                        "code": "SR_STORAGE_TYPE_REQUIRED",
+                        "message": "Storage type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setStorageType",
+                      "WEB-INF/resources/errors/messages.properties (sr_storage_type_required)"
+                    ]
+                  },
+                  "badQty": {
+                    "summary": "Negative `quantity`",
+                    "value": [
+                      {
+                        "code": "SR_INVALID_QTY",
+                        "message": "Quantity is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setInitialQty",
+                      "WEB-INF/resources/errors/messages.properties (sr_invalid_qty)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "`code` used in the event",
+                    "value": [
+                      {
+                        "code": "SR_DUP_CODE",
+                        "message": "Event already has a specimen requirement code PL."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#createDerived",
+                      "WEB-INF/resources/errors/messages.properties (sr_dup_code)"
+                    ]
+                  },
+                  "badPrintMode": {
+                    "summary": "`labelAutoPrintMode` not a mode",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_SPMN_LABEL_PRINT_MODE",
+                        "message": "Invalid specimen label print mode: ALWAYS."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#setLabelAutoPrintMode",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_spmn_label_print_mode)"
+                    ]
+                  },
+                  "badService": {
+                    "summary": "Unknown `services[].serviceCode`",
+                    "value": [
+                      {
+                        "code": "LAB_SVC_NOT_FOUND",
+                        "message": "Service SVC-X does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getServices",
+                      "WEB-INF/resources/errors/messages.properties (lab_svc_not_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#createDerived",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#createDerived",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createDerived"
+        ]
+      }
+    },
+    "/specimen-requirements/{id}/copy": {
+      "post": {
+        "tags": [
+          "Specimen Requirements"
+        ],
+        "operationId": "copySpecimenRequirement",
+        "summary": "Copy a specimen requirement",
+        "description": "Copies the requirement and all requirements below it that are not closed, in the same event and under the same parent, and returns the copy. Codes are not copied. The caller needs update rights on the protocol.\n\nChecks: the requirement exists (SR_NOT_FOUND); rights (RBAC_ACCESS_DENIED); not closed (SR_CLOSED); for an aliquot, enough quantity left in the parent (SR_INSUFFICIENT_QTY).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen requirement ID.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#copySr (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenRequirementDetail"
+                },
+                "examples": {
+                  "copied": {
+                    "summary": "Copy",
+                    "value": {
+                      "cpId": 10,
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "services": [],
+                      "activityStatus": "Active",
+                      "preBarcodedTube": false,
+                      "id": 305,
+                      "name": "Whole blood",
+                      "lineage": "New",
+                      "specimenClass": "Fluid",
+                      "type": "Whole Blood",
+                      "anatomicSite": "Not Specified",
+                      "laterality": "Not Specified",
+                      "pathology": "Not Specified",
+                      "storageType": "Manual",
+                      "initialQty": 5,
+                      "collector": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "collectionProcedure": "Not Specified",
+                      "collectionContainer": "Not Specified",
+                      "receiver": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "sortOrder": 1,
+                      "uid": "sr_305",
+                      "children": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown requirement ID",
+                    "value": [
+                      {
+                        "code": "SR_NOT_FOUND",
+                        "message": "Specimen requirement specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#copySpecimenRequirement",
+                      "WEB-INF/resources/errors/messages.properties (sr_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "closed": {
+                    "summary": "Requirement is closed",
+                    "value": [
+                      {
+                        "code": "SR_CLOSED",
+                        "message": "Specimen requirement WB is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#deepCopy,ensureReqIsNotClosed",
+                      "WEB-INF/resources/errors/messages.properties (sr_closed)"
+                    ]
+                  },
+                  "insufficientQty": {
+                    "summary": "Aliquot quantity exceeds what the parent has left",
+                    "value": [
+                      {
+                        "code": "SR_INSUFFICIENT_QTY",
+                        "message": "Parent specimen requirement quantity is insufficient."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#deepCopy",
+                      "WEB-INF/resources/errors/messages.properties (sr_insufficient_qty)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenRequirementsController.java#copySr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#copySpecimenRequirement",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenRequirement.java#deepCopy,isSafeToCopyCode"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SrServiceDetail": {
+        "type": "object",
+        "description": "Lab service for the requirement. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID of the requirement-service link."
+          },
+          "serviceCode": {
+            "type": "string",
+            "description": "Lab service code. Input: entries without it are skipped; duplicates are dropped."
+          },
+          "serviceDescription": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Lab service description."
+          },
+          "units": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Units; 0 or omitted means 1. Always present."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SrServiceDetail.java (@JsonInclude(NON_NULL); units is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#getServices"
+        ]
+      },
+      "SpecimenRequirementDetail": {
+        "type": "object",
+        "description": "Specimen requirement. Null properties are omitted. Responses do not set `quantityUnit`, `concentrationUnit`, `eventLabel` or `parentSrCode`; `extensionDetail` is set only by `GET /specimen-requirements/{id}`, from the default custom field values.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Requirement ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "code": {
+            "type": "string",
+            "description": "Code, unique within the event; trimmed. Blank means none."
+          },
+          "lineage": {
+            "type": "string",
+            "enum": [
+              "New",
+              "Aliquot",
+              "Derived"
+            ],
+            "readOnly": true,
+            "description": "Lineage. Requirements created here are New."
+          },
+          "specimenClass": {
+            "type": "string",
+            "description": "Specimen class: a top-level value. Required. Permissible value (PV) of attribute `specimen_type`. Validate via `GET /permissible-values?attribute=specimen_type`."
+          },
+          "type": {
+            "type": "string",
+            "description": "Specimen type: a child of `specimenClass` in the same PV attribute. Required."
+          },
+          "anatomicSite": {
+            "type": "string",
+            "description": "Anatomic site (a leaf value). Required for primary and derived requirements. Permissible value (PV) of attribute `anatomic_site`. Validate via `GET /permissible-values?attribute=anatomic_site`."
+          },
+          "laterality": {
+            "type": "string",
+            "description": "Laterality. Required for primary and derived requirements. Permissible value (PV) of attribute `laterality`. Validate via `GET /permissible-values?attribute=laterality`."
+          },
+          "pathology": {
+            "type": "string",
+            "description": "Pathological status. Required for primary and derived requirements. Permissible value (PV) of attribute `pathology_status`. Validate via `GET /permissible-values?attribute=pathology_status`."
+          },
+          "storageType": {
+            "type": "string",
+            "description": "Storage type. Required; free text, not checked (the UI uses values such as Manual and Virtual)."
+          },
+          "initialQty": {
+            "type": "number",
+            "description": "Initial quantity; not negative."
+          },
+          "concentration": {
+            "type": "number",
+            "description": "Concentration; not negative."
+          },
+          "quantityUnit": {
+            "type": "string",
+            "description": "Not used."
+          },
+          "concentrationUnit": {
+            "type": "string",
+            "description": "Not used."
+          },
+          "collector": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Collector. Input: `id`, else `loginName` with `domain`, else `emailAddress`."
+          },
+          "collectionProcedure": {
+            "type": "string",
+            "description": "Collection procedure. Required for primary requirements. Permissible value (PV) of attribute `collection_procedure`. Validate via `GET /permissible-values?attribute=collection_procedure`."
+          },
+          "collectionContainer": {
+            "type": "string",
+            "description": "Collection container. Required for primary requirements. Permissible value (PV) of attribute `collection_container`. Validate via `GET /permissible-values?attribute=collection_container`."
+          },
+          "receiver": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Receiver. Input: `id`, else `loginName` with `domain`, else `emailAddress`."
+          },
+          "labelFmt": {
+            "type": "string",
+            "description": "Label format; must be a valid specimen label template."
+          },
+          "labelAutoPrintMode": {
+            "type": "string",
+            "enum": [
+              "PRE_PRINT",
+              "ON_COLLECTION",
+              "ON_RECEIVE",
+              "NONE"
+            ],
+            "description": "When labels are printed automatically."
+          },
+          "labelPrintCopies": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Label copies to print."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Order among siblings."
+          },
+          "defaultCustomFieldValues": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Default values of specimen custom fields, by field name."
+          },
+          "defCustomFieldValuesJson": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "The same defaults as a JSON string; never returned."
+          },
+          "preBarcodedTube": {
+            "type": "boolean",
+            "description": "Specimens come in pre-barcoded tubes. Always present."
+          },
+          "eventId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Event ID. Input: see the create operation."
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Collection protocol ID."
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "Collection protocol short title."
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "Event label. Input only."
+          },
+          "parentSrCode": {
+            "type": "string",
+            "description": "Not used here."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecimenRequirementDetail"
+            },
+            "readOnly": true,
+            "description": "Aliquot and derived requirements, by `sortOrder` then ID."
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "description": "Activity status; blank means Active."
+          },
+          "extensionDetail": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/ExtensionDetail"
+              }
+            ],
+            "description": "Default custom field values with their field details.",
+            "readOnly": true
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SrServiceDetail"
+            },
+            "description": "Lab services."
+          },
+          "uid": {
+            "type": "string",
+            "readOnly": true,
+            "description": "\"sr_\" followed by the ID."
+          },
+          "parentUid": {
+            "type": "string",
+            "readOnly": true,
+            "description": "\"sr_\" followed by the parent requirement ID."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenRequirementDetail.java#from (@JsonInclude(NON_NULL); preBarcodedTube is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createSpecimenRequirement,createForUpdate"
+        ]
+      },
+      "AliquotSpecimensRequirement": {
+        "type": "object",
+        "required": [
+          "noOfAliquots",
+          "storageType"
+        ],
+        "description": "Aliquots to add under a requirement. Each aliquot copies the parent's attributes, then applies these.",
+        "properties": {
+          "cpShortTitle": {
+            "type": "string",
+            "description": "With `eventLabel` and `parentSrCode`, finds the parent when the path ID is not used (it always is here)."
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "See `cpShortTitle`."
+          },
+          "parentSrCode": {
+            "type": "string",
+            "description": "See `cpShortTitle`."
+          },
+          "code": {
+            "type": "string",
+            "description": "Code prefix: aliquots get the prefix followed by 1, 2, ..., skipping codes already in the event."
+          },
+          "storageType": {
+            "type": "string",
+            "description": "Storage type. Required; free text."
+          },
+          "labelFmt": {
+            "type": "string",
+            "description": "Label format; must be a valid specimen label template."
+          },
+          "labelAutoPrintMode": {
+            "type": "string",
+            "enum": [
+              "PRE_PRINT",
+              "ON_COLLECTION",
+              "ON_RECEIVE",
+              "NONE"
+            ],
+            "description": "When labels are printed automatically."
+          },
+          "labelPrintCopies": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Label copies to print."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Order among siblings."
+          },
+          "defaultCustomFieldValues": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Default values of specimen custom fields, by field name."
+          },
+          "preBarcodedTube": {
+            "type": "boolean",
+            "default": false,
+            "description": "Specimens come in pre-barcoded tubes."
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SrServiceDetail"
+            },
+            "description": "Lab services."
+          },
+          "noOfAliquots": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "description": "Number of aliquots. Required."
+          },
+          "qtyPerAliquot": {
+            "type": "number",
+            "description": "Quantity of each aliquot; above 0. Required unless the aliquot-quantity setting is off. The total cannot exceed what the parent has left after its other aliquots."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/AliquotSpecimensRequirement.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createAliquots",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#createAliquots,setAliquotCode"
+        ]
+      },
+      "DerivedSpecimenRequirement": {
+        "type": "object",
+        "required": [
+          "specimenClass",
+          "type",
+          "storageType"
+        ],
+        "description": "Derived requirement to add under a requirement. It copies the parent's attributes, then applies these.",
+        "properties": {
+          "cpShortTitle": {
+            "type": "string",
+            "description": "With `eventLabel` and `parentSrCode`, finds the parent when the path ID is not used (it always is here)."
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "See `cpShortTitle`."
+          },
+          "parentSrCode": {
+            "type": "string",
+            "description": "See `cpShortTitle`."
+          },
+          "code": {
+            "type": "string",
+            "description": "Code, unique within the event."
+          },
+          "storageType": {
+            "type": "string",
+            "description": "Storage type. Required; free text."
+          },
+          "labelFmt": {
+            "type": "string",
+            "description": "Label format; must be a valid specimen label template."
+          },
+          "labelAutoPrintMode": {
+            "type": "string",
+            "enum": [
+              "PRE_PRINT",
+              "ON_COLLECTION",
+              "ON_RECEIVE",
+              "NONE"
+            ],
+            "description": "When labels are printed automatically."
+          },
+          "labelPrintCopies": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Label copies to print."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Order among siblings."
+          },
+          "defaultCustomFieldValues": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Default values of specimen custom fields, by field name."
+          },
+          "preBarcodedTube": {
+            "type": "boolean",
+            "default": false,
+            "description": "Specimens come in pre-barcoded tubes."
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SrServiceDetail"
+            },
+            "description": "Lab services."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "specimenClass": {
+            "type": "string",
+            "description": "Specimen class: a top-level value. Required. Permissible value (PV) of attribute `specimen_type`. Validate via `GET /permissible-values?attribute=specimen_type`."
+          },
+          "type": {
+            "type": "string",
+            "description": "Specimen type: a child of `specimenClass`. Required."
+          },
+          "anatomicSite": {
+            "type": "string",
+            "description": "Anatomic site; blank keeps the parent's."
+          },
+          "laterality": {
+            "type": "string",
+            "description": "Laterality; blank keeps the parent's."
+          },
+          "pathology": {
+            "type": "string",
+            "description": "Pathological status; blank keeps the parent's."
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Initial quantity; not negative."
+          },
+          "concentration": {
+            "type": "number",
+            "description": "Concentration; not negative."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/DerivedSpecimenRequirement.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenRequirementFactoryImpl.java#createDerived"
+        ]
+      }
+    }
+  }
+}

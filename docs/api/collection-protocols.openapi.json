@@ -1,0 +1,2719 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Collection Protocols module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Collection Protocols",
+      "description": "Create, read, update, delete and merge collection protocols (CPs) and manage their consent tiers.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/collection-protocols": {
+      "get": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "listCollectionProtocols",
+        "summary": "List or search collection protocols",
+        "description": "Returns the collection protocols (CPs) the caller can read, filtered by the query parameters and paged with `startAt` and `maxResults`. A caller who can read no site gets an empty list.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search text matched against title, short title and IRB ID (case-insensitive substring), or the CP ID when numeric.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Title or short title contains this text. Ignored when `query` is given.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "irbId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "IRB ID contains this text. Ignored when `query` is given.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "piId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Only CPs with this principal investigator (user ID).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "repositoryName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only CPs at this site (exact name).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "instituteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Only CPs with a site of this institute. Used when `repositoryName` is absent.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Only CPs of this CP group.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Zero-based index of the first CP.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Maximum CPs to return.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "includePi",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return `principalInvestigator`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "includeWfInheritance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return `groupWorkflowsInherited`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return `participantCount` and `specimenCount`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "detailedList",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Same as `includePi=true` and `includeStats=true`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          },
+          {
+            "name": "orderByStarred",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "List the caller's starred CPs first (with `starred: true`).",
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols",
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocols"
+            ]
+          },
+          {
+            "name": "onlyParticipantConsentCps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only CPs that collect participant-level consents.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CPs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "openapi-core.json#/components/schemas/CollectionProtocolSummary"
+                  }
+                },
+                "examples": {
+                  "detailed": {
+                    "summary": "detailedList=true",
+                    "value": [
+                      {
+                        "id": 10,
+                        "shortTitle": "DEMO-CP",
+                        "title": "Demo Collection Protocol",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "manualPpidEnabled": false,
+                        "specimenCentric": false,
+                        "draftMode": false,
+                        "participantCount": 42,
+                        "specimenCount": 310
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter has the wrong type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "startAtNotInteger": {
+                    "summary": "startAt is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"startAt\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "includeStats is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeStats\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocols",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getProtocols,addCpListCriteria"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "createCollectionProtocol",
+        "summary": "Create a collection protocol",
+        "description": "Creates a CP and returns it. Input rules (all input errors are returned together): `title`, `shortTitle`, `principalInvestigator` and at least one `cpSites[].siteName` are required. Users (`principalInvestigator`, `coordinators`) are looked up by `id`, else by `loginName` with `domain`, else by `emailAddress`. Sites are looked up by name. `title`, `shortTitle` and `code` must be unique among CPs, and CP-site codes must be unique within the CP. A user who is not an administrator can only use sites of their own institute. After the CP is saved, the workflows and settings of its CP group (`cpg`) are applied, and the users of its sites are notified.\n\nChecks, in order: input (CP_TITLE_REQUIRED, CP_SHORT_TITLE_REQUIRED, CP_PI_REQUIRED, CP_PI_NOT_FOUND, CP_REPOSITORIES_REQUIRED, CP_INVALID_REPOSITORIES, CP_INVALID_COORDINATORS, ACTIVITY_STATUS_INVALID and the format and setting errors of the properties); create rights on the CP (RBAC_ACCESS_DENIED); sites of the caller's institute (CP_CREATOR_DOES_NOT_BELONG_CP_REPOS); uniqueness (CP_DUP_TITLE, CP_DUP_SHORT_TITLE, CP_DUP_CODE, CP_DUP_CP_SITE_CODES, returned together).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionProtocolDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "New CP",
+                  "value": {
+                    "shortTitle": "DEMO-CP",
+                    "title": "Demo Collection Protocol",
+                    "principalInvestigator": {
+                      "id": 12
+                    },
+                    "startDate": 1733650200000,
+                    "ppidFmt": "DEMO-%04d",
+                    "irbId": "IRB-0001",
+                    "anticipatedParticipantsCount": 100,
+                    "cpSites": [
+                      {
+                        "siteName": "Demo Hospital"
+                      }
+                    ],
+                    "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                    "visitNamePrintMode": "NONE",
+                    "activityStatus": "Active"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The created CP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 10,
+                      "shortTitle": "DEMO-CP",
+                      "title": "Demo Collection Protocol",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "ppidFmt": "DEMO-%04d",
+                      "manualPpidEnabled": false,
+                      "specimenCentric": false,
+                      "draftMode": false,
+                      "coordinators": [],
+                      "consentsWaived": false,
+                      "visitLevelConsents": false,
+                      "irbId": "IRB-0001",
+                      "anticipatedParticipantsCount": 100,
+                      "storeSprEnabled": false,
+                      "extractSprText": false,
+                      "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                      "manualVisitNameEnabled": false,
+                      "manualSpecLabelEnabled": false,
+                      "kitLabelsEnabled": false,
+                      "barcodingEnabled": false,
+                      "closeParentSpecimens": false,
+                      "setQtyToZero": false,
+                      "aliquotsInSameContainer": false,
+                      "storageSiteBasedAccess": false,
+                      "draftDataEntry": false,
+                      "labelSequenceKey": "ID",
+                      "visitCollectionMode": "ALL_SPMNS",
+                      "visitNamePrintMode": "NONE",
+                      "visitNamePrintCopies": 1,
+                      "spmnLabelPrePrintMode": "NONE",
+                      "spmnLabelPrintSettings": [],
+                      "distributionProtocols": [],
+                      "activityStatus": "Active",
+                      "cpSites": [
+                        {
+                          "id": 31,
+                          "siteId": 3,
+                          "siteName": "Demo Hospital",
+                          "code": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "sitesRequired": {
+                    "summary": "`cpSites` missing or without site names",
+                    "value": [
+                      {
+                        "code": "CP_REPOSITORIES_REQUIRED",
+                        "message": "Site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setSites",
+                      "WEB-INF/resources/errors/messages.properties (cp_repositories_required)"
+                    ]
+                  },
+                  "badSites": {
+                    "summary": "A `cpSites[].siteName` is not a site",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_REPOSITORIES",
+                        "message": "One or more sites are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setSites",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_repositories)"
+                    ]
+                  },
+                  "titleRequired": {
+                    "summary": "`title` missing",
+                    "value": [
+                      {
+                        "code": "CP_TITLE_REQUIRED",
+                        "message": "Collection protocol title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_title_required)"
+                    ]
+                  },
+                  "shortTitleRequired": {
+                    "summary": "`shortTitle` missing",
+                    "value": [
+                      {
+                        "code": "CP_SHORT_TITLE_REQUIRED",
+                        "message": "Collection protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setShortTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_short_title_required)"
+                    ]
+                  },
+                  "piRequired": {
+                    "summary": "`principalInvestigator` missing",
+                    "value": [
+                      {
+                        "code": "CP_PI_REQUIRED",
+                        "message": "Protocol investigator details are required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setPrincipalInvestigator",
+                      "WEB-INF/resources/errors/messages.properties (cp_pi_required)"
+                    ]
+                  },
+                  "piNotFound": {
+                    "summary": "`principalInvestigator` is not a user",
+                    "value": [
+                      {
+                        "code": "CP_PI_NOT_FOUND",
+                        "message": "Protocol investigator specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setPrincipalInvestigator,getUser",
+                      "WEB-INF/resources/errors/messages.properties (cp_pi_not_found)"
+                    ]
+                  },
+                  "badCoordinators": {
+                    "summary": "A coordinator is not a user",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_COORDINATORS",
+                        "message": "Coordinators specified in request are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_coordinators)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "collected": {
+                    "summary": "Several input errors are returned together",
+                    "value": [
+                      {
+                        "code": "CP_TITLE_REQUIRED",
+                        "message": "Collection protocol title is required."
+                      },
+                      {
+                        "code": "CP_PI_REQUIRED",
+                        "message": "Protocol investigator details are required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#createCollectionProtocol (ose.checkAndThrow)",
+                      "WEB-INF/resources/errors/messages.properties (cp_title_required, cp_pi_required)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "creatorSites": {
+                    "summary": "Non-administrator adds a site of another institute",
+                    "value": [
+                      {
+                        "code": "CP_CREATOR_DOES_NOT_BELONG_CP_REPOS",
+                        "message": "User does not have access to the CP sites Partner Clinic that belong to other institutes."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureCreatorBelongToCpSites",
+                      "WEB-INF/resources/errors/messages.properties (cp_creator_does_not_belong_cp_repos)"
+                    ]
+                  },
+                  "dupTitle": {
+                    "summary": "`title` used by another CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_TITLE",
+                        "message": "Collection Protocol with same title Demo Collection Protocol already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_title)"
+                    ]
+                  },
+                  "dupShortTitle": {
+                    "summary": "`shortTitle` used by another CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_SHORT_TITLE",
+                        "message": "Collection Protocol with same short title DEMO-CP already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueShortTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_short_title)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "`code` used by another CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_CODE",
+                        "message": "Collection Protocol with same code DCP already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueCode",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_code)"
+                    ]
+                  },
+                  "dupSiteCodes": {
+                    "summary": "Two `cpSites` have the same code (the codes are listed in brackets)",
+                    "value": [
+                      {
+                        "code": "CP_DUP_CP_SITE_CODES",
+                        "message": "Duplicate collection protocol site codes: [S1, S1]."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueCpSiteCode",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_cp_site_codes)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#createCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#createCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#createCollectionProtocol"
+        ]
+      }
+    },
+    "/collection-protocols/{id}": {
+      "get": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "getCollectionProtocol",
+        "summary": "Get a collection protocol by ID",
+        "description": "Returns the collection protocol (CP) with its settings, sites, coordinators, label formats and custom fields. Consent tiers, events, workflows and units are not part of this response.\n\nAn unknown ID fails with CP_NOT_FOUND.\n\n**Access:** read rights on the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocol (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolDetail"
+                },
+                "examples": {
+                  "cp": {
+                    "summary": "DEMO-CP",
+                    "value": {
+                      "id": 10,
+                      "shortTitle": "DEMO-CP",
+                      "title": "Demo Collection Protocol",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "ppidFmt": "DEMO-%04d",
+                      "manualPpidEnabled": false,
+                      "specimenCentric": false,
+                      "draftMode": false,
+                      "coordinators": [],
+                      "consentsWaived": false,
+                      "visitLevelConsents": false,
+                      "irbId": "IRB-0001",
+                      "anticipatedParticipantsCount": 100,
+                      "storeSprEnabled": false,
+                      "extractSprText": false,
+                      "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                      "manualVisitNameEnabled": false,
+                      "manualSpecLabelEnabled": false,
+                      "kitLabelsEnabled": false,
+                      "barcodingEnabled": false,
+                      "closeParentSpecimens": false,
+                      "setQtyToZero": false,
+                      "aliquotsInSameContainer": false,
+                      "storageSiteBasedAccess": false,
+                      "draftDataEntry": false,
+                      "labelSequenceKey": "ID",
+                      "visitCollectionMode": "ALL_SPMNS",
+                      "visitNamePrintMode": "NONE",
+                      "visitNamePrintCopies": 1,
+                      "spmnLabelPrePrintMode": "NONE",
+                      "spmnLabelPrintSettings": [],
+                      "distributionProtocols": [],
+                      "activityStatus": "Active",
+                      "cpSites": [
+                        {
+                          "id": 31,
+                          "siteId": 3,
+                          "siteName": "Demo Hospital",
+                          "code": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown CP ID",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolDetail.java (from(cp, fullObject=false))"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "updateCollectionProtocol",
+        "summary": "Update a collection protocol",
+        "description": "Replaces the CP's properties with the request body and returns the CP. The path `{id}` is not read: the CP is identified by `id` in the body, else by `shortTitle`. Send every property you want to keep (as returned by GET /collection-protocols/{id}): the body is validated like a new CP. Input rules (all input errors are returned together): `title`, `shortTitle`, `principalInvestigator` and at least one `cpSites[].siteName` are required. Users (`principalInvestigator`, `coordinators`) are looked up by `id`, else by `loginName` with `domain`, else by `emailAddress`. Sites are looked up by name. `title`, `shortTitle` and `code` must be unique among CPs, and CP-site codes must be unique within the CP. A user who is not an administrator can only use sites of their own institute. Use DELETE /collection-protocols/{id} to delete a CP; `activityStatus` `Disabled` is refused here.\n\nChanging `consentsWaived`, or setting `consentsSource`, is refused while the CP has consent tiers. Sites can be removed only when no registration is at them and no container restricted to the CP is at them. Users of added and removed sites are notified.\n\nChecks, in order: the CP exists (CP_SHORT_TITLE_REQUIRED when neither `id` nor `shortTitle` is given; CP_NOT_FOUND); status (CP_DELETE_USING_UPDATE_NA); update rights on the CP as stored and as sent (RBAC_ACCESS_DENIED); input as on create; sites of the caller's institute (CP_CREATOR_DOES_NOT_BELONG_CP_REPOS); uniqueness and consents (CP_DUP_TITLE, CP_DUP_SHORT_TITLE, CP_DUP_CODE, CP_DUP_CP_SITE_CODES, CP_CONSENT_TIER_FOUND, returned together); removed sites (CP_USED_SITES, CP_USED_CONT_RESTRICTION).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID. Not read: the body's `id` (else `shortTitle`) identifies the CP.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#updateCollectionProtocol (path variable not bound)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionProtocolDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Full CP with a changed title",
+                  "value": {
+                    "shortTitle": "DEMO-CP",
+                    "title": "Demo Collection Protocol (v2)",
+                    "principalInvestigator": {
+                      "id": 12
+                    },
+                    "startDate": 1733650200000,
+                    "ppidFmt": "DEMO-%04d",
+                    "irbId": "IRB-0001",
+                    "anticipatedParticipantsCount": 150,
+                    "cpSites": [
+                      {
+                        "siteName": "Demo Hospital"
+                      }
+                    ],
+                    "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                    "visitNamePrintMode": "NONE",
+                    "activityStatus": "Active",
+                    "id": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated CP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 10,
+                      "shortTitle": "DEMO-CP",
+                      "title": "Demo Collection Protocol (v2)",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "ppidFmt": "DEMO-%04d",
+                      "manualPpidEnabled": false,
+                      "specimenCentric": false,
+                      "draftMode": false,
+                      "coordinators": [],
+                      "consentsWaived": false,
+                      "visitLevelConsents": false,
+                      "irbId": "IRB-0001",
+                      "anticipatedParticipantsCount": 150,
+                      "storeSprEnabled": false,
+                      "extractSprText": false,
+                      "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                      "manualVisitNameEnabled": false,
+                      "manualSpecLabelEnabled": false,
+                      "kitLabelsEnabled": false,
+                      "barcodingEnabled": false,
+                      "closeParentSpecimens": false,
+                      "setQtyToZero": false,
+                      "aliquotsInSameContainer": false,
+                      "storageSiteBasedAccess": false,
+                      "draftDataEntry": false,
+                      "labelSequenceKey": "ID",
+                      "visitCollectionMode": "ALL_SPMNS",
+                      "visitNamePrintMode": "NONE",
+                      "visitNamePrintCopies": 1,
+                      "spmnLabelPrePrintMode": "NONE",
+                      "spmnLabelPrintSettings": [],
+                      "distributionProtocols": [],
+                      "activityStatus": "Active",
+                      "cpSites": [
+                        {
+                          "id": 31,
+                          "siteId": 3,
+                          "siteName": "Demo Hospital",
+                          "code": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "keyRequired": {
+                    "summary": "Neither `id` nor `shortTitle` in the body",
+                    "value": [
+                      {
+                        "code": "CP_SHORT_TITLE_REQUIRED",
+                        "message": "Collection protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_short_title_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "disable": {
+                    "summary": "`activityStatus` is Disabled",
+                    "value": [
+                      {
+                        "code": "CP_DELETE_USING_UPDATE_NA",
+                        "message": "Cannot delete the collection protocol using the update API. Use the delete API to delete the collection protocol."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_delete_using_update_na)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "sitesRequired": {
+                    "summary": "`cpSites` missing or without site names",
+                    "value": [
+                      {
+                        "code": "CP_REPOSITORIES_REQUIRED",
+                        "message": "Site is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setSites",
+                      "WEB-INF/resources/errors/messages.properties (cp_repositories_required)"
+                    ]
+                  },
+                  "badSites": {
+                    "summary": "A `cpSites[].siteName` is not a site",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_REPOSITORIES",
+                        "message": "One or more sites are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setSites",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_repositories)"
+                    ]
+                  },
+                  "titleRequired": {
+                    "summary": "`title` missing",
+                    "value": [
+                      {
+                        "code": "CP_TITLE_REQUIRED",
+                        "message": "Collection protocol title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_title_required)"
+                    ]
+                  },
+                  "shortTitleRequired": {
+                    "summary": "`shortTitle` missing",
+                    "value": [
+                      {
+                        "code": "CP_SHORT_TITLE_REQUIRED",
+                        "message": "Collection protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setShortTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_short_title_required)"
+                    ]
+                  },
+                  "piRequired": {
+                    "summary": "`principalInvestigator` missing",
+                    "value": [
+                      {
+                        "code": "CP_PI_REQUIRED",
+                        "message": "Protocol investigator details are required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setPrincipalInvestigator",
+                      "WEB-INF/resources/errors/messages.properties (cp_pi_required)"
+                    ]
+                  },
+                  "piNotFound": {
+                    "summary": "`principalInvestigator` is not a user",
+                    "value": [
+                      {
+                        "code": "CP_PI_NOT_FOUND",
+                        "message": "Protocol investigator specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setPrincipalInvestigator,getUser",
+                      "WEB-INF/resources/errors/messages.properties (cp_pi_not_found)"
+                    ]
+                  },
+                  "badCoordinators": {
+                    "summary": "A coordinator is not a user",
+                    "value": [
+                      {
+                        "code": "CP_INVALID_COORDINATORS",
+                        "message": "Coordinators specified in request are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (cp_invalid_coordinators)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "collected": {
+                    "summary": "Several input errors are returned together",
+                    "value": [
+                      {
+                        "code": "CP_TITLE_REQUIRED",
+                        "message": "Collection protocol title is required."
+                      },
+                      {
+                        "code": "CP_PI_REQUIRED",
+                        "message": "Protocol investigator details are required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#createCollectionProtocol (ose.checkAndThrow)",
+                      "WEB-INF/resources/errors/messages.properties (cp_title_required, cp_pi_required)"
+                    ]
+                  },
+                  "creatorSites": {
+                    "summary": "Non-administrator adds a site of another institute",
+                    "value": [
+                      {
+                        "code": "CP_CREATOR_DOES_NOT_BELONG_CP_REPOS",
+                        "message": "User does not have access to the CP sites Partner Clinic that belong to other institutes."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureCreatorBelongToCpSites",
+                      "WEB-INF/resources/errors/messages.properties (cp_creator_does_not_belong_cp_repos)"
+                    ]
+                  },
+                  "dupTitle": {
+                    "summary": "`title` used by another CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_TITLE",
+                        "message": "Collection Protocol with same title Demo Collection Protocol already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_title)"
+                    ]
+                  },
+                  "dupShortTitle": {
+                    "summary": "`shortTitle` used by another CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_SHORT_TITLE",
+                        "message": "Collection Protocol with same short title DEMO-CP already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueShortTitle",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_short_title)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "`code` used by another CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_CODE",
+                        "message": "Collection Protocol with same code DCP already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueCode",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_code)"
+                    ]
+                  },
+                  "dupSiteCodes": {
+                    "summary": "Two `cpSites` have the same code (the codes are listed in brackets)",
+                    "value": [
+                      {
+                        "code": "CP_DUP_CP_SITE_CODES",
+                        "message": "Duplicate collection protocol site codes: [S1, S1]."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueCpSiteCode",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_cp_site_codes)"
+                    ]
+                  },
+                  "consentTiers": {
+                    "summary": "`consentsWaived` changed or `consentsSource` set while tiers exist",
+                    "value": [
+                      {
+                        "code": "CP_CONSENT_TIER_FOUND",
+                        "message": "Consents cannot be waived since DEMO-CP collection protocol already has one or more consent tier statements."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureConsentTierIsEmpty",
+                      "WEB-INF/resources/errors/messages.properties (cp_consent_tier_found)"
+                    ]
+                  },
+                  "usedSites": {
+                    "summary": "A removed site has registrations",
+                    "value": [
+                      {
+                        "code": "CP_USED_SITES",
+                        "message": "Site Demo Hospital is used by one or more participant registration records."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureSitesAreNotInUse",
+                      "WEB-INF/resources/errors/messages.properties (cp_used_sites)"
+                    ]
+                  },
+                  "usedByContainers": {
+                    "summary": "A removed site has containers restricted to the CP",
+                    "value": [
+                      {
+                        "code": "CP_USED_CONT_RESTRICTION",
+                        "message": "Removing sites will break the restrictions of the following containers: Freezer-01. To proceed, remove the collection protocol from the aforementioned containers."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureSitesAreNotInUse",
+                      "WEB-INF/resources/errors/messages.properties (cp_used_cont_restriction)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#updateCollectionProtocol (no @PathVariable)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateCollectionProtocol,getCollectionProtocol,ensureSitesAreNotInUse,ensureConsentTierIsEmpty",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/CollectionProtocolFactoryImpl.java#createCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#update"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "deleteCollectionProtocol",
+        "summary": "Delete a collection protocol",
+        "description": "Deletes a CP. The CP's events are deleted, containers are no longer restricted to it, its roles are removed and its custom-field records and CP-specific forms are deleted. `title`, `shortTitle` and `code` get the suffix `_` plus the deletion time in epoch milliseconds and `activityStatus` becomes `Disabled`. `reason` is recorded in the delete log. The users of the CP's sites are notified.\n\nWithout `forceDelete` the CP must have no registrations (CP_REF_ENTITY_FOUND); the deletion is complete when the call returns (`completed` is `true`) and `entity` shows the deleted CP. With `forceDelete=true` the registrations (with their visits and specimens) are deleted first, in a background task; the call waits up to 30 seconds. `completed` is `false` when the task was still running (it then goes on). In this mode `entity` is the CP as read before the deletion, and a failure in the background task is returned as 500.\n\nChecks, in order: the CP exists (CP_DOES_NOT_EXIST, with the ID in brackets); delete rights on the CP (RBAC_ACCESS_DENIED); the dependency rule above.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#deleteCollectionProtocol (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "forceDelete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also delete the CP's registrations, visits and specimens.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#deleteCollectionProtocol"
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Reason recorded in the delete log.",
+            "example": "Study closed",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#deleteCollectionProtocol"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionProtocolDeleteResult"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "completed": true,
+                      "entity": {
+                        "id": 10,
+                        "shortTitle": "DEMO-CP_1736000000000",
+                        "title": "Demo Collection Protocol_1736000000000",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "ppidFmt": "DEMO-%04d",
+                        "manualPpidEnabled": false,
+                        "specimenCentric": false,
+                        "draftMode": false,
+                        "coordinators": [],
+                        "consentsWaived": false,
+                        "visitLevelConsents": false,
+                        "irbId": "IRB-0001",
+                        "anticipatedParticipantsCount": 100,
+                        "storeSprEnabled": false,
+                        "extractSprText": false,
+                        "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                        "manualVisitNameEnabled": false,
+                        "manualSpecLabelEnabled": false,
+                        "kitLabelsEnabled": false,
+                        "barcodingEnabled": false,
+                        "closeParentSpecimens": false,
+                        "setQtyToZero": false,
+                        "aliquotsInSameContainer": false,
+                        "storageSiteBasedAccess": false,
+                        "draftDataEntry": false,
+                        "labelSequenceKey": "ID",
+                        "visitCollectionMode": "ALL_SPMNS",
+                        "visitNamePrintMode": "NONE",
+                        "visitNamePrintCopies": 1,
+                        "spmnLabelPrePrintMode": "NONE",
+                        "spmnLabelPrintSettings": [],
+                        "distributionProtocols": [],
+                        "activityStatus": "Disabled",
+                        "cpSites": [
+                          {
+                            "id": 31,
+                            "siteId": 3,
+                            "siteName": "Demo Hospital",
+                            "code": null
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "stillRunning": {
+                    "summary": "forceDelete=true and the task did not finish within 30 seconds",
+                    "value": {
+                      "completed": false,
+                      "entity": {
+                        "id": 10,
+                        "shortTitle": "DEMO-CP",
+                        "title": "Demo Collection Protocol",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "ppidFmt": "DEMO-%04d",
+                        "manualPpidEnabled": false,
+                        "specimenCentric": false,
+                        "draftMode": false,
+                        "coordinators": [],
+                        "consentsWaived": false,
+                        "visitLevelConsents": false,
+                        "irbId": "IRB-0001",
+                        "anticipatedParticipantsCount": 100,
+                        "storeSprEnabled": false,
+                        "extractSprText": false,
+                        "specimenLabelFmt": "%PPI%-%SP_TYPE%",
+                        "manualVisitNameEnabled": false,
+                        "manualSpecLabelEnabled": false,
+                        "kitLabelsEnabled": false,
+                        "barcodingEnabled": false,
+                        "closeParentSpecimens": false,
+                        "setQtyToZero": false,
+                        "aliquotsInSameContainer": false,
+                        "storageSiteBasedAccess": false,
+                        "draftDataEntry": false,
+                        "labelSequenceKey": "ID",
+                        "visitCollectionMode": "ALL_SPMNS",
+                        "visitNamePrintMode": "NONE",
+                        "visitNamePrintCopies": 1,
+                        "spmnLabelPrePrintMode": "NONE",
+                        "spmnLabelPrintSettings": [],
+                        "distributionProtocols": [],
+                        "activityStatus": "Active",
+                        "cpSites": [
+                          {
+                            "id": 31,
+                            "siteId": 3,
+                            "siteName": "Demo Hospital",
+                            "code": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown CP ID",
+                    "value": [
+                      {
+                        "code": "CP_DOES_NOT_EXIST",
+                        "message": "Collection protocols [999999] do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteCollectionProtocols",
+                      "WEB-INF/resources/errors/messages.properties (cp_does_not_exist)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasRegistrations": {
+                    "summary": "Registrations exist and forceDelete=false",
+                    "value": [
+                      {
+                        "code": "CP_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the collection protocol."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (cp_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "forceDelete is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"forceDelete\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#deleteCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#deleteCollectionProtocols,deleteCps,forceDeleteCps,deleteCp,removeContainerRestrictions",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#delete,getDependentEntities",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    },
+    "/collection-protocols/{id}/consent-tiers": {
+      "get": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "listConsentTiers",
+        "summary": "List the consent tiers of a collection protocol",
+        "description": "Returns the CP's active consent tiers (consent statements). When the CP takes its consents from another CP, that CP's tiers are returned.\n\nChecks, in order: the CP exists (CP_NOT_FOUND); read rights on the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getConsentTiers (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The consent tiers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentTierDetail"
+                  }
+                },
+                "examples": {
+                  "tiers": {
+                    "summary": "Two tiers",
+                    "value": [
+                      {
+                        "id": 51,
+                        "statementId": 5,
+                        "statementCode": "C1",
+                        "statement": "Use of specimens for future research"
+                      },
+                      {
+                        "id": 52,
+                        "statementId": 6,
+                        "statementCode": "C2",
+                        "statement": "Contact for future studies"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getConsentTiers",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#getConsentTiers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getConsentTiers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentTierDetail.java#from"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "addConsentTier",
+        "summary": "Add a consent tier to a collection protocol",
+        "description": "Adds a consent statement to the CP as a new consent tier and returns it. The consent statement is identified by `statementId`, else `statementCode`, else `statement` (its text). `id` in the body is ignored.\n\nChecks, in order: the CP exists (CP_NOT_FOUND); update rights on the CP (RBAC_ACCESS_DENIED); the CP's consents are not waived (CP_CONSENTS_WAIVED); the CP does not take its consents from another CP (CP_CONSENTS_SOURCED); a statement is given (CONSENT_STATEMENT_CODE_REQUIRED); it is not already a tier of the CP (CP_DUP_CONSENT); it exists (CONSENT_STATEMENT_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#addConsentTier (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentTierDetail"
+              },
+              "examples": {
+                "byCode": {
+                  "summary": "By statement code",
+                  "value": {
+                    "statementCode": "C1"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new tier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentTierDetail"
+                },
+                "examples": {
+                  "added": {
+                    "summary": "Added",
+                    "value": {
+                      "id": 51,
+                      "statementId": 5,
+                      "statementCode": "C1",
+                      "statement": "Use of specimens for future research"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "waived": {
+                    "summary": "The CP waives consents",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_WAIVED",
+                        "message": "Consents waived for collection protocol DEMO-CP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_waived)"
+                    ]
+                  },
+                  "sourced": {
+                    "summary": "Consents are kept in another CP",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_SOURCED",
+                        "message": "Consents and its responses are managed in the collection protocol DEMO-MAIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_sourced)"
+                    ]
+                  },
+                  "statementRequired": {
+                    "summary": "No statementId, statementCode or statement",
+                    "value": [
+                      {
+                        "code": "CONSENT_STATEMENT_CODE_REQUIRED",
+                        "message": "Consent statement code is required to complete requested action."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueConsentStatement,getStatement",
+                      "WEB-INF/resources/errors/messages.properties (consent_statement_code_required)"
+                    ]
+                  },
+                  "duplicate": {
+                    "summary": "The statement is already a tier of the CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_CONSENT",
+                        "message": "Collection protocol DEMO-CP consent tier statement C1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueConsentStatement",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_consent)"
+                    ]
+                  },
+                  "statementNotFound": {
+                    "summary": "Unknown statement code",
+                    "value": [
+                      {
+                        "code": "CONSENT_STATEMENT_NOT_FOUND",
+                        "message": "Consent statement C9 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getStatement",
+                      "WEB-INF/resources/errors/messages.properties (consent_statement_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#performConsentTierOp",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#addConsentTier"
+        ]
+      }
+    },
+    "/collection-protocols/{id}/consent-tiers/{tierId}": {
+      "put": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "updateConsentTier",
+        "summary": "Change the statement of a consent tier",
+        "description": "Replaces the consent statement of a tier of the CP and returns the tier. The consent statement is identified by `statementId`, else `statementCode`, else `statement` (its text). The path `tierId` is used as the tier ID; `id` in the body is overwritten.\n\nChecks, in order: the CP exists (CP_NOT_FOUND); update rights on the CP (RBAC_ACCESS_DENIED); the CP's consents are not waived (CP_CONSENTS_WAIVED); the CP does not take its consents from another CP (CP_CONSENTS_SOURCED); a statement is given (CONSENT_STATEMENT_CODE_REQUIRED); it is not another tier of the CP (CP_DUP_CONSENT); it exists (CONSENT_STATEMENT_NOT_FOUND); the tier is one of the CP's active tiers (CP_CONSENT_TIER_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#updateConsentTier (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "tierId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Consent tier ID.",
+            "example": 51,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#updateConsentTier (@PathVariable(\"tierId\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentTierDetail"
+              },
+              "examples": {
+                "byCode": {
+                  "summary": "By statement code",
+                  "value": {
+                    "statementCode": "C2"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The tier with its new statement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentTierDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 51,
+                      "statementId": 6,
+                      "statementCode": "C2",
+                      "statement": "Contact for future studies"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "waived": {
+                    "summary": "The CP waives consents",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_WAIVED",
+                        "message": "Consents waived for collection protocol DEMO-CP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_waived)"
+                    ]
+                  },
+                  "sourced": {
+                    "summary": "Consents are kept in another CP",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_SOURCED",
+                        "message": "Consents and its responses are managed in the collection protocol DEMO-MAIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_sourced)"
+                    ]
+                  },
+                  "statementRequired": {
+                    "summary": "No statementId, statementCode or statement",
+                    "value": [
+                      {
+                        "code": "CONSENT_STATEMENT_CODE_REQUIRED",
+                        "message": "Consent statement code is required to complete requested action."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueConsentStatement,getStatement",
+                      "WEB-INF/resources/errors/messages.properties (consent_statement_code_required)"
+                    ]
+                  },
+                  "duplicate": {
+                    "summary": "The statement is already a tier of the CP",
+                    "value": [
+                      {
+                        "code": "CP_DUP_CONSENT",
+                        "message": "Collection protocol DEMO-CP consent tier statement C1 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureUniqueConsentStatement",
+                      "WEB-INF/resources/errors/messages.properties (cp_dup_consent)"
+                    ]
+                  },
+                  "statementNotFound": {
+                    "summary": "Unknown statement code",
+                    "value": [
+                      {
+                        "code": "CONSENT_STATEMENT_NOT_FOUND",
+                        "message": "Consent statement C9 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getStatement",
+                      "WEB-INF/resources/errors/messages.properties (consent_statement_not_found)"
+                    ]
+                  },
+                  "tierNotFound": {
+                    "summary": "Unknown tier ID",
+                    "value": [
+                      {
+                        "code": "CP_CONSENT_TIER_NOT_FOUND",
+                        "message": "Consent tier specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consent_tier_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "tierId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"tierId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#performConsentTierOp",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#updateConsentTier"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "removeConsentTier",
+        "summary": "Remove a consent tier",
+        "description": "Removes a consent tier from the CP (its status becomes `Disabled`) and returns it. A tier with recorded participant responses cannot be removed.\n\nChecks, in order: the CP exists (CP_NOT_FOUND); update rights on the CP (RBAC_ACCESS_DENIED); the CP's consents are not waived (CP_CONSENTS_WAIVED); the CP does not take its consents from another CP (CP_CONSENTS_SOURCED); the tier is one of the CP's active tiers (CP_CONSENT_TIER_NOT_FOUND); no responses are recorded for it (CP_CONSENT_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "CP ID.",
+            "example": 10,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#removeConsentTier (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "tierId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Consent tier ID.",
+            "example": 51,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#removeConsentTier (@PathVariable(\"tierId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The removed tier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentTierDetail"
+                },
+                "examples": {
+                  "removed": {
+                    "summary": "Removed",
+                    "value": {
+                      "id": 51,
+                      "statementId": 5,
+                      "statementCode": "C1",
+                      "statement": "Use of specimens for future research"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cpNotFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateCpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "waived": {
+                    "summary": "The CP waives consents",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_WAIVED",
+                        "message": "Consents waived for collection protocol DEMO-CP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_waived)"
+                    ]
+                  },
+                  "sourced": {
+                    "summary": "Consents are kept in another CP",
+                    "value": [
+                      {
+                        "code": "CP_CONSENTS_SOURCED",
+                        "message": "Consents and its responses are managed in the collection protocol DEMO-MAIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consents_sourced)"
+                    ]
+                  },
+                  "tierNotFound": {
+                    "summary": "Unknown tier ID",
+                    "value": [
+                      {
+                        "code": "CP_CONSENT_TIER_NOT_FOUND",
+                        "message": "Consent tier specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#removeConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consent_tier_not_found)"
+                    ]
+                  },
+                  "hasResponses": {
+                    "summary": "Participants responded to the statement",
+                    "value": [
+                      {
+                        "code": "CP_CONSENT_REF_ENTITY_FOUND",
+                        "message": "One or more participant responses recorded for consent statement C1."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#removeConsentTier",
+                      "WEB-INF/resources/errors/messages.properties (cp_consent_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "tierId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"tierId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#performConsentTierOp",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#updateConsentTier",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#removeConsentTier"
+        ]
+      }
+    },
+    "/collection-protocols/merge": {
+      "post": {
+        "tags": [
+          "Collection Protocols"
+        ],
+        "operationId": "mergeCollectionProtocols",
+        "summary": "Merge one collection protocol into another",
+        "description": "Administrators only. Moves every registration of the source CP to the target CP and returns the request body. A source registration whose PPID (or participant) is already registered in the target CP is merged into that registration: its visits are moved and the source registration is deleted. Otherwise the registration itself is moved. All moved visits are attached to the target CP's first event, and their specimens are no longer linked to a planned specimen. The source CP is kept.\n\nThe PPID, visit name, specimen label, derivative label and aliquot label formats of the target CP must each be blank or equal to the source CP's.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); both CPs are given (CP_SHORT_TITLE_REQUIRED) and exist (CP_NOT_FOUND); the formats (CP_CANNOT_MERGE_FMT_DIFFERS, which lists the differing formats in brackets).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeCpDetail"
+              },
+              "examples": {
+                "merge": {
+                  "summary": "Merge DEMO-OLD into DEMO-CP",
+                  "value": {
+                    "srcCpShortTitle": "DEMO-OLD",
+                    "tgtCpShortTitle": "DEMO-CP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeCpDetail"
+                },
+                "examples": {
+                  "merged": {
+                    "summary": "Merged",
+                    "value": {
+                      "srcCpShortTitle": "DEMO-OLD",
+                      "tgtCpShortTitle": "DEMO-CP"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "cpRequired": {
+                    "summary": "A short title is missing",
+                    "value": [
+                      {
+                        "code": "CP_SHORT_TITLE_REQUIRED",
+                        "message": "Collection protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_short_title_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown CP",
+                    "value": [
+                      {
+                        "code": "CP_NOT_FOUND",
+                        "message": "Collection protocol specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#getCollectionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (cp_not_found)"
+                    ]
+                  },
+                  "formatsDiffer": {
+                    "summary": "Formats differ",
+                    "value": [
+                      {
+                        "code": "CP_CANNOT_MERGE_FMT_DIFFERS",
+                        "message": "Collection protocol DEMO-OLD cannot be merged into DEMO-CP as their [PPID, Visit Name] formats differ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#ensureMergeableCps",
+                      "WEB-INF/resources/errors/messages.properties (cp_cannot_merge_fmt_differs)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/CollectionProtocolsController.java#mergeCollectionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolServiceImpl.java#mergeCollectionProtocols,getCollectionProtocol,ensureMergeableCps,ensureBlankOrSame,mergeCprIntoCp"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CollectionProtocolDetail": {
+        "description": "Collection protocol (CP) with its settings: all CollectionProtocolSummary properties plus the ones below. Null properties are omitted. Consent tiers, events, workflows and units are not returned by GET /collection-protocols/{id}.",
+        "allOf": [
+          {
+            "$ref": "openapi-core.json#/components/schemas/CollectionProtocolSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "coordinators": {
+                "type": "array",
+                "items": {
+                  "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                },
+                "description": "Coordinators."
+              },
+              "cpSites": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CollectionProtocolSiteDetail"
+                },
+                "description": "Participating sites."
+              },
+              "consentsWaived": {
+                "type": "boolean",
+                "description": "Consents waived."
+              },
+              "visitLevelConsents": {
+                "type": "boolean",
+                "description": "Consents are collected per visit."
+              },
+              "consentsSource": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/CollectionProtocolSummary"
+                  }
+                ],
+                "description": "CP whose consent tiers this CP uses."
+              },
+              "cpg": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/CollectionProtocolGroupSummary"
+                  }
+                ],
+                "description": "CP group."
+              },
+              "requestManagerGroup": {
+                "$ref": "openapi-core.json#/components/schemas/RequestManagerGroupSummary"
+              },
+              "irbId": {
+                "type": "string",
+                "description": "IRB identifier.",
+                "example": "IRB-0001"
+              },
+              "anticipatedParticipantsCount": {
+                "type": "integer",
+                "description": "Expected enrolment.",
+                "format": "int64"
+              },
+              "sopDocumentUrl": {
+                "type": "string",
+                "description": "SOP document URL."
+              },
+              "sopDocumentName": {
+                "type": "string",
+                "description": "SOP document file name."
+              },
+              "storeSprEnabled": {
+                "type": "boolean",
+                "description": "Pathology reports can be stored."
+              },
+              "extractSprText": {
+                "type": "boolean",
+                "description": "Text is extracted from pathology reports."
+              },
+              "descriptionUrl": {
+                "type": "string",
+                "description": "Description URL."
+              },
+              "specimenLabelFmt": {
+                "type": "string",
+                "description": "Primary specimen label format; when set, labels are generated."
+              },
+              "derivativeLabelFmt": {
+                "type": "string",
+                "description": "Derivative label format."
+              },
+              "aliquotLabelFmt": {
+                "type": "string",
+                "description": "Aliquot label format."
+              },
+              "additionalLabelFmt": {
+                "type": "string",
+                "description": "Additional label format."
+              },
+              "specimenBarcodeFmt": {
+                "type": "string",
+                "description": "Specimen barcode format."
+              },
+              "aliquotLabelFmtToUse": {
+                "type": "string",
+                "description": "Aliquot label format in effect (CP or system default)."
+              },
+              "specimenBarcodeFmtToUse": {
+                "type": "string",
+                "description": "Barcode format in effect (CP or system default)."
+              },
+              "visitNameFmt": {
+                "type": "string",
+                "description": "Visit name format."
+              },
+              "manualPpidEnabled": {
+                "type": "boolean",
+                "description": "Manual PPIDs allowed although a PPID format is set."
+              },
+              "manualVisitNameEnabled": {
+                "type": "boolean",
+                "description": "Manual visit names allowed."
+              },
+              "manualSpecLabelEnabled": {
+                "type": "boolean",
+                "description": "Manual specimen labels allowed although a label format is set."
+              },
+              "kitLabelsEnabled": {
+                "type": "boolean",
+                "description": "Kit labels enabled."
+              },
+              "specimenCentric": {
+                "type": "boolean",
+                "description": "Specimen-centric CP."
+              },
+              "barcodingEnabled": {
+                "type": "boolean",
+                "description": "Barcodes enabled."
+              },
+              "closeParentSpecimens": {
+                "type": "boolean",
+                "description": "Parent specimens are closed when all children are created."
+              },
+              "setQtyToZero": {
+                "type": "boolean",
+                "description": "Set quantity to zero on close."
+              },
+              "containerSelectionStrategy": {
+                "type": "string",
+                "description": "Storage container auto-selection strategy."
+              },
+              "aliquotsInSameContainer": {
+                "type": "boolean",
+                "description": "Aliquots are stored in the same container."
+              },
+              "storageSiteBasedAccess": {
+                "type": "boolean",
+                "description": "Access is also granted by storage site."
+              },
+              "draftDataEntry": {
+                "type": "boolean",
+                "description": "Draft data entry enabled."
+              },
+              "labelSequenceKey": {
+                "type": "string",
+                "description": "Key of the label sequence.",
+                "enum": [
+                  "ID",
+                  "LABEL"
+                ],
+                "example": "ID"
+              },
+              "visitCollectionMode": {
+                "type": "string",
+                "description": "Visit collection mode.",
+                "enum": [
+                  "PRIMARY_SPMNS",
+                  "ALL_SPMNS"
+                ],
+                "example": "ALL_SPMNS"
+              },
+              "visitNamePrintMode": {
+                "type": "string",
+                "description": "When visit names are printed.",
+                "enum": [
+                  "PRE_PRINT",
+                  "ON_COMPLETION",
+                  "NONE"
+                ],
+                "example": "NONE"
+              },
+              "visitNamePrintCopies": {
+                "type": "integer",
+                "description": "Copies per visit name print.",
+                "format": "int32"
+              },
+              "spmnLabelPrePrintMode": {
+                "type": "string",
+                "description": "When specimen labels are pre-printed.",
+                "enum": [
+                  "ON_REGISTRATION",
+                  "ON_VISIT",
+                  "ON_PRIMARY_COLL",
+                  "ON_PRIMARY_RECV",
+                  "ON_SHIPMENT_RECV",
+                  "NONE"
+                ],
+                "example": "NONE"
+              },
+              "spmnLabelPrintSettings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CpSpecimenLabelPrintSettingDetail"
+                },
+                "description": "Label print settings per lineage."
+              },
+              "distributionProtocols": {
+                "type": "array",
+                "items": {
+                  "$ref": "openapi-core.json#/components/schemas/DistributionProtocolSummary"
+                },
+                "description": "Linked distribution protocols."
+              },
+              "activityStatus": {
+                "type": "string",
+                "description": "Activity status.",
+                "example": "Active"
+              },
+              "extensionDetail": {
+                "$ref": "openapi-core.json#/components/schemas/ExtensionDetail"
+              }
+            }
+          }
+        ],
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolDetail.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolDetail.java (from(cp, fullObject=false): consents, events, workflows, units not set)"
+        ]
+      },
+      "CollectionProtocolSiteDetail": {
+        "type": "object",
+        "description": "Site participating in the CP. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "siteId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "siteName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Site name."
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "CP-site code."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolSiteDetail.java (no @JsonInclude: nulls are serialised)"
+        ]
+      },
+      "CpSpecimenLabelPrintSettingDetail": {
+        "type": "object",
+        "description": "Specimen label print setting for one lineage. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "lineage": {
+            "type": "string",
+            "nullable": true
+          },
+          "printMode": {
+            "type": "string",
+            "nullable": true
+          },
+          "copies": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CpSpecimenLabelPrintSettingDetail.java (no @JsonInclude: nulls are serialised)"
+        ]
+      },
+      "ConsentTierDetail": {
+        "type": "object",
+        "description": "Consent tier: a consent statement used by a CP. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tier ID. Input: ignored on add; on update the path `tierId` is used.",
+            "example": 51
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Not returned by these operations."
+          },
+          "statementId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Consent statement ID. Input: identifies the statement.",
+            "example": 5
+          },
+          "statementCode": {
+            "type": "string",
+            "description": "Statement code. Input: identifies the statement when `statementId` is not given.",
+            "example": "C1"
+          },
+          "statement": {
+            "type": "string",
+            "description": "Statement text. Input: identifies the statement when neither `statementId` nor `statementCode` is given."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentTierDetail.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ConsentTierDetail.java#from"
+        ]
+      },
+      "MergeCpDetail": {
+        "type": "object",
+        "description": "Source and target of a CP merge.",
+        "required": [
+          "srcCpShortTitle",
+          "tgtCpShortTitle"
+        ],
+        "properties": {
+          "srcCpShortTitle": {
+            "type": "string",
+            "description": "Short title of the CP whose registrations are moved.",
+            "example": "DEMO-OLD"
+          },
+          "tgtCpShortTitle": {
+            "type": "string",
+            "description": "Short title of the CP that receives them.",
+            "example": "DEMO-CP"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/MergeCpDetail.java (no @JsonInclude)"
+        ]
+      },
+      "CollectionProtocolDeleteResult": {
+        "type": "object",
+        "description": "Result of deleting a CP.",
+        "required": [
+          "completed",
+          "entity"
+        ],
+        "properties": {
+          "completed": {
+            "type": "boolean",
+            "description": "`false` when a force delete was still running after 30 seconds."
+          },
+          "entity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CollectionProtocolDetail"
+              }
+            ],
+            "description": "The CP (see the operation for which state it shows)."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/EntityDeleteResp.java (generic over CollectionProtocolDetail; completed is a primitive)"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,598 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Query module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Query",
+      "description": "Run ad hoc AQL queries and export their results.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/query": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "operationId": "executeQuery",
+        "summary": "Run an AQL query",
+        "description": "Runs the AQL query in the body and returns the result rows as text. Results are limited to the CPs (and sites) whose data the caller can read, unless the caller is an administrator; `cpId` and `cpGroupId` limit them further. For callers who are not administrators, results with PHI fields are screened by the caller's PHI rights. The query runs against the reporting database (when one is set up) and is recorded in the query audit log. The query is stopped after `timeout` seconds.\n\nChecks, in order: the caller is an administrator or has read rights on queries for at least one site or CP (RBAC_ACCESS_DENIED); fewer than the allowed number of queries are running (QUERY_TOO_BUSY); a non-blank `querySpace` is known (COMMON_INVALID_INPUT); a caller who is not an administrator does not ask for PHI fields in an aggregate query (QUERY_PHI_NOT_ALLOWED_IN_AGR); the query parses (QUERY_MALFORMED, also for an unknown `wideRowMode`; QUERY_CYCLES_IN_QUERY); the query is not rejected by the risk assessment (QUERY_REJECTED); it finishes in time (QUERY_TIMEOUT).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteQueryEventOp"
+              },
+              "examples": {
+                "data": {
+                  "summary": "Whole blood specimens of one CP",
+                  "value": {
+                    "cpId": 21,
+                    "aql": "select Participant.ppid, Specimen.label, Specimen.type where Specimen.type = \"Whole Blood\"",
+                    "wideRowMode": "OFF",
+                    "runType": "Data"
+                  }
+                },
+                "count": {
+                  "summary": "Count",
+                  "value": {
+                    "cpId": 21,
+                    "aql": "select count(distinct Specimen.id) where Specimen.type = \"Whole Blood\"",
+                    "runType": "Count"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Query result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryExecResult"
+                },
+                "examples": {
+                  "data": {
+                    "summary": "Rows",
+                    "value": {
+                      "columnMetadata": [
+                        {
+                          "expr": "Participant.ppid",
+                          "aggregate": false
+                        },
+                        {
+                          "expr": "Specimen.label",
+                          "aggregate": false
+                        },
+                        {
+                          "expr": "Specimen.type",
+                          "aggregate": false
+                        }
+                      ],
+                      "columnLabels": [
+                        "Participant# PPID",
+                        "Specimen# Label",
+                        "Specimen# Type"
+                      ],
+                      "columnTypes": [
+                        "STRING",
+                        "STRING",
+                        "STRING"
+                      ],
+                      "columnUrls": [
+                        null,
+                        null,
+                        null
+                      ],
+                      "rows": [
+                        [
+                          "DEMO-0001",
+                          "DEMO-0001-WB-01",
+                          "Whole Blood"
+                        ],
+                        [
+                          "DEMO-0002",
+                          "DEMO-0002-WB-01",
+                          "Whole Blood"
+                        ]
+                      ],
+                      "columnIndices": null,
+                      "dbRowsCount": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadQueryRights,ensureQueryRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getRestriction",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "tooBusy": {
+                    "summary": "Too many queries are running",
+                    "value": [
+                      {
+                        "code": "QUERY_TOO_BUSY",
+                        "message": "System is too busy to handle your query execution request. Please try after some time."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#incConcurrentQueriesCnt",
+                      "WEB-INF/resources/errors/messages.properties (query_too_busy)"
+                    ]
+                  },
+                  "phiInAggregate": {
+                    "summary": "PHI field in an aggregate query (not an administrator)",
+                    "value": [
+                      {
+                        "code": "QUERY_PHI_NOT_ALLOWED_IN_AGR",
+                        "message": "Remove PHI fields from the results view. Only super admin can include PHI fields in pivot or summarised query results view."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getQuery",
+                      "WEB-INF/resources/errors/messages.properties (query_phi_not_allowed_in_agr)"
+                    ]
+                  },
+                  "badQuerySpace": {
+                    "summary": "Unknown query space",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid query space: demo"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getQuerySpace",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "malformed": {
+                    "summary": "Unknown wideRowMode",
+                    "value": [
+                      {
+                        "code": "QUERY_MALFORMED",
+                        "message": "Malformed query. Please recheck if query is correctly formed. Error: No enum constant edu.common.dynamicextensions.query.WideRowMode.WIDE. <a href=\"https://openspecimen.atlassian.net/wiki/x/MQD7BQ\" target=\"_blank\">Click here</a> for more details."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery,getQuery",
+                      "WEB-INF/resources/errors/messages.properties (query_malformed)"
+                    ]
+                  },
+                  "cycles": {
+                    "summary": "Cyclic relations",
+                    "value": [
+                      {
+                        "code": "QUERY_CYCLES_IN_QUERY",
+                        "message": "Query has cyclic relations, which is not yet supported. However, it is possible to create an alternate equivalent query. If you are facing difficulties, please contact support desk for help."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery,getErrorCode",
+                      "WEB-INF/resources/errors/messages.properties (query_cycles_in_query)"
+                    ]
+                  },
+                  "notAllowed": {
+                    "summary": "Operation not allowed",
+                    "value": [
+                      {
+                        "code": "QUERY_OP_NOT_ALLOWED",
+                        "message": "Query operation not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery",
+                      "WEB-INF/resources/errors/messages.properties (query_op_not_allowed)"
+                    ]
+                  },
+                  "timeout": {
+                    "summary": "Took longer than the timeout",
+                    "value": [
+                      {
+                        "code": "QUERY_TIMEOUT",
+                        "message": "Query aborted, as it was taking more time than anticipated to complete. Try any or all of the following 1) reduce the dataset by adding more restrictions 2) fine tune the database 3) run the query during non-peak hours 4) stop long-running import job, if any."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery,getQueryTimeoutError",
+                      "WEB-INF/resources/errors/messages.properties (query_timeout)"
+                    ]
+                  },
+                  "rejected": {
+                    "summary": "Rejected by the risk assessment",
+                    "value": [
+                      {
+                        "code": "QUERY_REJECTED",
+                        "message": "Query rejected by risk assessment advisor. Error: estimated rows exceed the limit"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery,handleQueryRejectedException",
+                      "WEB-INF/resources/errors/messages.properties (query_rejected)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryController.java#executeQuery(ExecuteQueryEventOp)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery,getQuery,getRestriction,addRecordIdUrls",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExecuteQueryEventOp.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/SavedQueryErrorCode.java#code"
+        ]
+      }
+    },
+    "/query/export": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "operationId": "exportQueryData",
+        "summary": "Export the result of an AQL query",
+        "description": "Runs the AQL query in the body like POST /query and writes the result to a CSV file, without a row limit or timeout. With `synchronous` `true` the call returns when the export is done; otherwise it waits up to 30 seconds and returns `completed` `false` if the export is still running (it goes on in the background). Download the file with GET /query/export?fileId=<dataFile>.\n\nChecks, in order: the caller is an administrator or has read rights on queries for at least one site or CP (RBAC_ACCESS_DENIED); fewer than the allowed number of queries are running (QUERY_TOO_BUSY); a non-blank `querySpace` is known (COMMON_INVALID_INPUT); a caller who is not an administrator does not ask for PHI fields in an aggregate query (QUERY_PHI_NOT_ALLOWED_IN_AGR). A query that does not parse (or an unknown `wideRowMode`) gives a 500 error here, not a 400 error.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteQueryEventOp"
+              },
+              "examples": {
+                "export": {
+                  "summary": "Export whole blood specimens of one CP",
+                  "value": {
+                    "cpId": 21,
+                    "aql": "select Participant.ppid, Specimen.label, Specimen.type where Specimen.type = \"Whole Blood\"",
+                    "wideRowMode": "OFF",
+                    "runType": "Data"
+                  }
+                },
+                "sync": {
+                  "summary": "Wait until done",
+                  "value": {
+                    "cpId": 21,
+                    "aql": "select Participant.ppid, Specimen.label, Specimen.type where Specimen.type = \"Whole Blood\"",
+                    "wideRowMode": "OFF",
+                    "runType": "Data",
+                    "synchronous": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Export result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/QueryDataExportResult"
+                },
+                "examples": {
+                  "done": {
+                    "summary": "Done",
+                    "value": {
+                      "dataFile": "query_0_20261209_101500_3f2b9c1e-0000-0000-0000-000000000000",
+                      "completed": true
+                    }
+                  },
+                  "stillRunning": {
+                    "summary": "Not done in 30 seconds",
+                    "value": {
+                      "dataFile": "query_0_20261209_101500_3f2b9c1e-0000-0000-0000-000000000000",
+                      "completed": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadQueryRights,ensureQueryRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getRestriction",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "tooBusy": {
+                    "summary": "Too many queries are running",
+                    "value": [
+                      {
+                        "code": "QUERY_TOO_BUSY",
+                        "message": "System is too busy to handle your query execution request. Please try after some time."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#incConcurrentQueriesCnt",
+                      "WEB-INF/resources/errors/messages.properties (query_too_busy)"
+                    ]
+                  },
+                  "phiInAggregate": {
+                    "summary": "PHI field in an aggregate query (not an administrator)",
+                    "value": [
+                      {
+                        "code": "QUERY_PHI_NOT_ALLOWED_IN_AGR",
+                        "message": "Remove PHI fields from the results view. Only super admin can include PHI fields in pivot or summarised query results view."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getQuery",
+                      "WEB-INF/resources/errors/messages.properties (query_phi_not_allowed_in_agr)"
+                    ]
+                  },
+                  "badQuerySpace": {
+                    "summary": "Unknown query space",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid query space: demo"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getQuerySpace",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryController.java#exportQueryData",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#exportQueryData,exportData,getExportFilename",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#ONLINE_EXPORT_TIMEOUT_SECS (30)"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ExecuteQueryEventOp": {
+        "type": "object",
+        "description": "An AQL query to run.",
+        "properties": {
+          "aql": {
+            "type": "string",
+            "description": "The AQL query.",
+            "example": "select Participant.ppid, Specimen.label, Specimen.type where Specimen.type = \"Whole Blood\""
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Limit results to this CP. Ignored when not positive (use `-1` for all CPs).",
+            "example": 21
+          },
+          "cpGroupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Limit results to the CPs of this CP group. Ignored when not positive."
+          },
+          "querySpace": {
+            "type": "string",
+            "description": "Name of a query space; blank for the default forms."
+          },
+          "drivingForm": {
+            "type": "string",
+            "description": "Root form of the query. Default: the query space's root form; without a query space `Participant`, or `CollectionProtocol` when the query uses only CP fields."
+          },
+          "wideRowMode": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "SHALLOW",
+              "DEEP"
+            ],
+            "default": "OFF",
+            "description": "How multi-valued fields are spread over columns. Case-sensitive.",
+            "x-source": "lib/os-dynamic-forms-trunk.jar (WideRowMode)"
+          },
+          "savedQueryId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Saved query this run belongs to; recorded in the query audit log and used in the export file name."
+          },
+          "runType": {
+            "type": "string",
+            "default": "Data",
+            "description": "Recorded in the query audit log. `Count` marks a count query. Ignored by the export, which uses `Export`."
+          },
+          "indexOf": {
+            "type": "string",
+            "description": "Field name whose column positions are returned in `columnIndices`."
+          },
+          "outputIsoDateTime": {
+            "type": "boolean",
+            "default": false,
+            "description": "Output dates in ISO 8601 format."
+          },
+          "outputColumnExprs": {
+            "type": "boolean",
+            "default": false,
+            "description": "Output column expressions instead of labels."
+          },
+          "caseSensitive": {
+            "type": "boolean",
+            "default": true,
+            "description": "Compare text case-sensitively. Ignored on MySQL."
+          },
+          "synchronous": {
+            "type": "boolean",
+            "default": false,
+            "description": "Export only: wait until the export is done."
+          },
+          "timeout": {
+            "type": "integer",
+            "format": "int32",
+            "default": 55,
+            "description": "Seconds after which the query is stopped. Ignored by the export."
+          },
+          "reportName": {
+            "type": "string",
+            "description": "Not used by these operations."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExecuteQueryEventOp.java (properties with @JsonIgnore getters are not read: disableAccessChecks, catalogQuery, disableAuditing, queryUid, useReportingDataSource)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getQuery,getDrivingForm,getRestriction"
+        ]
+      },
+      "QueryExecResult": {
+        "type": "object",
+        "description": "Result of a query. All properties are present; unset ones are `null`.",
+        "properties": {
+          "columnMetadata": {
+            "type": "array",
+            "description": "One entry per column.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "expr": {
+                  "type": "string",
+                  "description": "AQL expression of the column."
+                },
+                "aggregate": {
+                  "type": "boolean",
+                  "description": "The column is an aggregate."
+                }
+              }
+            },
+            "x-source": "lib/os-dynamic-forms-trunk.jar (QueryResultData#getColumnMetadata)"
+          },
+          "columnLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Column labels."
+          },
+          "columnTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Data type of each column, such as `STRING`, `INTEGER`, `FLOAT`, `DATE`, `BOOLEAN`."
+          },
+          "columnUrls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Link template of each column; `null` for most columns."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "description": "Rows; every value as text."
+          },
+          "columnIndices": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "Positions of the columns of the `indexOf` field; `null` without `indexOf`."
+          },
+          "dbRowsCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of rows read from the database."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/QueryExecResult.java (no @JsonInclude; dbRowsCount is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#executeQuery,addRecordIdUrls"
+        ]
+      }
+    }
+  }
+}

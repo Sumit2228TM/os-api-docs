@@ -1,0 +1,1597 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Distribution Protocols module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Distribution Protocols",
+      "description": "Create, read, update and delete distribution protocols (DPs) and reserve specimens for them.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/distribution-protocols": {
+      "post": {
+        "tags": [
+          "Distribution Protocols"
+        ],
+        "operationId": "createDistributionProtocol",
+        "summary": "Create a distribution protocol",
+        "description": "Creates a DP and returns it. Input rules (input errors are returned together): `title`, `shortTitle`, `instituteName` (the receiving institute), `principalInvestigator` and `distributingSites` are required. `title` and `shortTitle` are unique. The PI and `defReceivingSiteName` must belong to the receiving institute; the PI cannot also be a coordinator. Users are looked up by `id`, else `loginName` with `domain`, else `emailAddress`. In `distributingSites` each key is an institute name and its value the site names; an empty list means every site of the institute. The users and sites involved are notified.\n\nChecks, in order: input (DP_TITLE_REQUIRED, DP_SHORT_TITLE_REQUIRED, DP_INSTITUTE_REQUIRED, INSTITUTE_NOT_FOUND, SITE_NOT_FOUND, SITE_INVALID_SITE_INSTITUTE, DP_PI_REQUIRED, USER_NOT_FOUND, DP_PI_DOES_NOT_BELONG_TO_INST, ACTIVITY_STATUS_INVALID, QUERY_NOT_FOUND, DP_INV_ATTACH_TYPE, DP_INV_OI_LABEL_FMT, DP_DISTRIBUTING_SITES_REQUIRED, DP_INVALID_DISTRIBUTING_SITES, DP_INVALID_DISTRIBUTING_INSTITUTE); create rights on the DP (RBAC_ACCESS_DENIED); uniqueness (DP_DUP_TITLE, DP_DUP_SHORT_TITLE, returned together); the PI is not a coordinator (DP_PI_COORD_CANNOT_BE_SAME).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "New DP",
+                  "value": {
+                    "title": "Demo Distribution Protocol",
+                    "shortTitle": "DEMO-DP",
+                    "principalInvestigator": {
+                      "id": 12
+                    },
+                    "startDate": 1733650200000,
+                    "instituteName": "Demo Institute",
+                    "defReceivingSiteName": "Demo Hospital",
+                    "irbId": "DP-IRB-01",
+                    "distributingSites": {
+                      "Demo Institute": [
+                        "Demo Hospital"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The created DP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 3,
+                      "title": "Demo Distribution Protocol",
+                      "shortTitle": "DEMO-DP",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "instituteName": "Demo Institute",
+                      "defReceivingSiteName": "Demo Hospital",
+                      "distributedSpecimensCount": 0,
+                      "coordinators": [],
+                      "irbId": "DP-IRB-01",
+                      "activityStatus": "Active",
+                      "distributingSites": {
+                        "Demo Institute": [
+                          "Demo Hospital"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "titleRequired": {
+                    "summary": "`title` missing",
+                    "value": [
+                      {
+                        "code": "DP_TITLE_REQUIRED",
+                        "message": "Distribution protocol title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setTitle",
+                      "WEB-INF/resources/errors/messages.properties (dp_title_required)"
+                    ]
+                  },
+                  "shortTitleRequired": {
+                    "summary": "`shortTitle` missing",
+                    "value": [
+                      {
+                        "code": "DP_SHORT_TITLE_REQUIRED",
+                        "message": "Distribution protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setShortTitle",
+                      "WEB-INF/resources/errors/messages.properties (dp_short_title_required)"
+                    ]
+                  },
+                  "instituteRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "DP_INSTITUTE_REQUIRED",
+                        "message": "Receiving institute is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (dp_institute_required)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute (the message starts with a space)",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Unknown Institute does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `defReceivingSiteName`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDefReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteOfOtherInstitute": {
+                    "summary": "Receiving site of another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_SITE_INSTITUTE",
+                        "message": "Site Partner Clinic does not belong to the institute Demo Institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDefReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_site_institute)"
+                    ]
+                  },
+                  "piRequired": {
+                    "summary": "`principalInvestigator` missing",
+                    "value": [
+                      {
+                        "code": "DP_PI_REQUIRED",
+                        "message": "Principal Investigator details required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setPrincipalInvestigator",
+                      "WEB-INF/resources/errors/messages.properties (dp_pi_required)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown principal investigator or coordinator",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "piOfOtherInstitute": {
+                    "summary": "PI of another institute",
+                    "value": [
+                      {
+                        "code": "DP_PI_DOES_NOT_BELONG_TO_INST",
+                        "message": "Principal Investigator Jane Doe does not belong to institute Demo Institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setPrincipalInvestigator",
+                      "WEB-INF/resources/errors/messages.properties (dp_pi_does_not_belong_to_inst)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "reportNotFound": {
+                    "summary": "Unknown `report.id`",
+                    "value": [
+                      {
+                        "code": "QUERY_NOT_FOUND",
+                        "message": "Saved query 999,999 does not exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setReport",
+                      "WEB-INF/resources/errors/messages.properties (query_not_found)"
+                    ]
+                  },
+                  "attachmentType": {
+                    "summary": "Unknown `attachmentType`",
+                    "value": [
+                      {
+                        "code": "DP_INV_ATTACH_TYPE",
+                        "message": "Invalid order attachment type PDF."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setAttachmentType",
+                      "WEB-INF/resources/errors/messages.properties (dp_inv_attach_type)"
+                    ]
+                  },
+                  "labelFormat": {
+                    "summary": "Unknown token in `orderItemLabelFormat`",
+                    "value": [
+                      {
+                        "code": "DP_INV_OI_LABEL_FMT",
+                        "message": "One or more tokens in the label format %UNKNOWN% are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setOrderItemLabelFormat",
+                      "WEB-INF/resources/errors/messages.properties (dp_inv_oi_label_fmt)"
+                    ]
+                  },
+                  "sitesRequired": {
+                    "summary": "`distributingSites` missing or empty",
+                    "value": [
+                      {
+                        "code": "DP_DISTRIBUTING_SITES_REQUIRED",
+                        "message": "At least one distributing site required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDistributingSites",
+                      "WEB-INF/resources/errors/messages.properties (dp_distributing_sites_required)"
+                    ]
+                  },
+                  "badSites": {
+                    "summary": "Unknown distributing site",
+                    "value": [
+                      {
+                        "code": "DP_INVALID_DISTRIBUTING_SITES",
+                        "message": "One or more distributing sites are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDistributingSites",
+                      "WEB-INF/resources/errors/messages.properties (dp_invalid_distributing_sites)"
+                    ]
+                  },
+                  "badInstitutes": {
+                    "summary": "Unknown distributing institute",
+                    "value": [
+                      {
+                        "code": "DP_INVALID_DISTRIBUTING_INSTITUTE",
+                        "message": "One or more distributing institutes are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDistributingSites",
+                      "WEB-INF/resources/errors/messages.properties (dp_invalid_distributing_institute)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "dupTitle": {
+                    "summary": "`title` in use",
+                    "value": [
+                      {
+                        "code": "DP_DUP_TITLE",
+                        "message": "Distribution protocol with title Demo Distribution Protocol already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (dp_dup_title)"
+                    ]
+                  },
+                  "dupShortTitle": {
+                    "summary": "`shortTitle` in use",
+                    "value": [
+                      {
+                        "code": "DP_DUP_SHORT_TITLE",
+                        "message": "Distribution protocol with short title DEMO-DP already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (dp_dup_short_title)"
+                    ]
+                  },
+                  "piIsCoordinator": {
+                    "summary": "The PI is also a coordinator",
+                    "value": [
+                      {
+                        "code": "DP_PI_COORD_CANNOT_BE_SAME",
+                        "message": "User Jane Doe cannot be both Principal Investigator and Coordinator."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#ensurePiCoordNotSame",
+                      "WEB-INF/resources/errors/messages.properties (dp_pi_coord_cannot_be_same)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#createDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#createDistributionProtocol,ensureUniqueConstraints,ensurePiCoordNotSame",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#createDistributionProtocol(existing, detail)"
+        ]
+      }
+    },
+    "/distribution-protocols/{id}": {
+      "get": {
+        "tags": [
+          "Distribution Protocols"
+        ],
+        "operationId": "getDistributionProtocol",
+        "summary": "Get a distribution protocol",
+        "description": "Returns a DP with its coordinators, distributing sites and custom fields.\n\nChecks, in order: the DP exists (DP_NOT_FOUND); read rights on the DP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "DP ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#getDistributionProtocol (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The DP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+                },
+                "examples": {
+                  "dp": {
+                    "summary": "DEMO-DP",
+                    "value": {
+                      "id": 3,
+                      "title": "Demo Distribution Protocol",
+                      "shortTitle": "DEMO-DP",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "instituteName": "Demo Institute",
+                      "defReceivingSiteName": "Demo Hospital",
+                      "distributedSpecimensCount": 0,
+                      "coordinators": [],
+                      "irbId": "DP-IRB-01",
+                      "activityStatus": "Active",
+                      "distributingSites": {
+                        "Demo Institute": [
+                          "Demo Hospital"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown DP ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "Distribution protocol 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#getDistributionProtocol(id, shortTitle, title)",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadDpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#getDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#getDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolDetail.java#from"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Distribution Protocols"
+        ],
+        "operationId": "updateDistributionProtocol",
+        "summary": "Update a distribution protocol",
+        "description": "Replaces the DP's properties with the request body and returns the DP; the path `{id}` identifies it. The body is validated like a new DP: send every property you want to keep. Input rules (input errors are returned together): `title`, `shortTitle`, `instituteName` (the receiving institute), `principalInvestigator` and `distributingSites` are required. `title` and `shortTitle` are unique. The PI and `defReceivingSiteName` must belong to the receiving institute; the PI cannot also be a coordinator. Users are looked up by `id`, else `loginName` with `domain`, else `emailAddress`. In `distributingSites` each key is an institute name and its value the site names; an empty list means every site of the institute. The users and sites added or removed are notified.\n\nWith `activityStatus` `Disabled` the DP is deleted instead and nothing else is changed. Deleting a DP removes it from the containers restricted to it, then fails while orders, containers or specimens refer to it (DP_REF_ENTITY_FOUND). `title` and `shortTitle` get the suffix `_` plus the deletion time in epoch milliseconds and `activityStatus` becomes `Disabled`.\n\nChecks, in order: the DP exists (DP_NOT_FOUND); for `Disabled`, delete rights (RBAC_ACCESS_DENIED) and no dependants; otherwise update rights on the DP as stored (RBAC_ACCESS_DENIED), input as on create, update rights on the DP as sent, uniqueness (DP_DUP_TITLE, DP_DUP_SHORT_TITLE) and DP_PI_COORD_CANNOT_BE_SAME.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "DP ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#updateDistributionProtocol (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Full DP with a new IRB ID",
+                  "value": {
+                    "title": "Demo Distribution Protocol",
+                    "shortTitle": "DEMO-DP",
+                    "principalInvestigator": {
+                      "id": 12
+                    },
+                    "startDate": 1733650200000,
+                    "instituteName": "Demo Institute",
+                    "defReceivingSiteName": "Demo Hospital",
+                    "irbId": "DP-IRB-02",
+                    "distributingSites": {
+                      "Demo Institute": [
+                        "Demo Hospital"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated DP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 3,
+                      "title": "Demo Distribution Protocol",
+                      "shortTitle": "DEMO-DP",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "instituteName": "Demo Institute",
+                      "defReceivingSiteName": "Demo Hospital",
+                      "distributedSpecimensCount": 0,
+                      "coordinators": [],
+                      "irbId": "DP-IRB-02",
+                      "activityStatus": "Active",
+                      "distributingSites": {
+                        "Demo Institute": [
+                          "Demo Hospital"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown DP ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "Distribution protocol 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#getDistributionProtocol(id, shortTitle, title)",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDpRights,ensureDeleteDpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "`Disabled` while orders or specimens refer to it",
+                    "value": [
+                      {
+                        "code": "DP_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the distribution protocol: DEMO-DP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (dp_ref_entity_found)"
+                    ]
+                  },
+                  "titleRequired": {
+                    "summary": "`title` missing",
+                    "value": [
+                      {
+                        "code": "DP_TITLE_REQUIRED",
+                        "message": "Distribution protocol title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setTitle",
+                      "WEB-INF/resources/errors/messages.properties (dp_title_required)"
+                    ]
+                  },
+                  "shortTitleRequired": {
+                    "summary": "`shortTitle` missing",
+                    "value": [
+                      {
+                        "code": "DP_SHORT_TITLE_REQUIRED",
+                        "message": "Distribution protocol short title is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setShortTitle",
+                      "WEB-INF/resources/errors/messages.properties (dp_short_title_required)"
+                    ]
+                  },
+                  "instituteRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "DP_INSTITUTE_REQUIRED",
+                        "message": "Receiving institute is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (dp_institute_required)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute (the message starts with a space)",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Unknown Institute does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `defReceivingSiteName`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDefReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteOfOtherInstitute": {
+                    "summary": "Receiving site of another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_SITE_INSTITUTE",
+                        "message": "Site Partner Clinic does not belong to the institute Demo Institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDefReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_site_institute)"
+                    ]
+                  },
+                  "piRequired": {
+                    "summary": "`principalInvestigator` missing",
+                    "value": [
+                      {
+                        "code": "DP_PI_REQUIRED",
+                        "message": "Principal Investigator details required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setPrincipalInvestigator",
+                      "WEB-INF/resources/errors/messages.properties (dp_pi_required)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown principal investigator or coordinator",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "piOfOtherInstitute": {
+                    "summary": "PI of another institute",
+                    "value": [
+                      {
+                        "code": "DP_PI_DOES_NOT_BELONG_TO_INST",
+                        "message": "Principal Investigator Jane Doe does not belong to institute Demo Institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setPrincipalInvestigator",
+                      "WEB-INF/resources/errors/messages.properties (dp_pi_does_not_belong_to_inst)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "reportNotFound": {
+                    "summary": "Unknown `report.id`",
+                    "value": [
+                      {
+                        "code": "QUERY_NOT_FOUND",
+                        "message": "Saved query 999,999 does not exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setReport",
+                      "WEB-INF/resources/errors/messages.properties (query_not_found)"
+                    ]
+                  },
+                  "attachmentType": {
+                    "summary": "Unknown `attachmentType`",
+                    "value": [
+                      {
+                        "code": "DP_INV_ATTACH_TYPE",
+                        "message": "Invalid order attachment type PDF."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setAttachmentType",
+                      "WEB-INF/resources/errors/messages.properties (dp_inv_attach_type)"
+                    ]
+                  },
+                  "labelFormat": {
+                    "summary": "Unknown token in `orderItemLabelFormat`",
+                    "value": [
+                      {
+                        "code": "DP_INV_OI_LABEL_FMT",
+                        "message": "One or more tokens in the label format %UNKNOWN% are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setOrderItemLabelFormat",
+                      "WEB-INF/resources/errors/messages.properties (dp_inv_oi_label_fmt)"
+                    ]
+                  },
+                  "sitesRequired": {
+                    "summary": "`distributingSites` missing or empty",
+                    "value": [
+                      {
+                        "code": "DP_DISTRIBUTING_SITES_REQUIRED",
+                        "message": "At least one distributing site required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDistributingSites",
+                      "WEB-INF/resources/errors/messages.properties (dp_distributing_sites_required)"
+                    ]
+                  },
+                  "badSites": {
+                    "summary": "Unknown distributing site",
+                    "value": [
+                      {
+                        "code": "DP_INVALID_DISTRIBUTING_SITES",
+                        "message": "One or more distributing sites are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDistributingSites",
+                      "WEB-INF/resources/errors/messages.properties (dp_invalid_distributing_sites)"
+                    ]
+                  },
+                  "badInstitutes": {
+                    "summary": "Unknown distributing institute",
+                    "value": [
+                      {
+                        "code": "DP_INVALID_DISTRIBUTING_INSTITUTE",
+                        "message": "One or more distributing institutes are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#setDistributingSites",
+                      "WEB-INF/resources/errors/messages.properties (dp_invalid_distributing_institute)"
+                    ]
+                  },
+                  "dupTitle": {
+                    "summary": "`title` in use",
+                    "value": [
+                      {
+                        "code": "DP_DUP_TITLE",
+                        "message": "Distribution protocol with title Demo Distribution Protocol already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (dp_dup_title)"
+                    ]
+                  },
+                  "dupShortTitle": {
+                    "summary": "`shortTitle` in use",
+                    "value": [
+                      {
+                        "code": "DP_DUP_SHORT_TITLE",
+                        "message": "Distribution protocol with short title DEMO-DP already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (dp_dup_short_title)"
+                    ]
+                  },
+                  "piIsCoordinator": {
+                    "summary": "The PI is also a coordinator",
+                    "value": [
+                      {
+                        "code": "DP_PI_COORD_CANNOT_BE_SAME",
+                        "message": "User Jane Doe cannot be both Principal Investigator and Coordinator."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#ensurePiCoordNotSame",
+                      "WEB-INF/resources/errors/messages.properties (dp_pi_coord_cannot_be_same)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#updateDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#updateDistributionProtocol,updateProtocol,deleteDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionProtocolFactoryImpl.java#createDistributionProtocol(existing, detail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#update,delete"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Distribution Protocols"
+        ],
+        "operationId": "deleteDistributionProtocol",
+        "summary": "Delete a distribution protocol",
+        "description": "Deletes a DP and returns it as deleted. Deleting a DP removes it from the containers restricted to it, then fails while orders, containers or specimens refer to it (DP_REF_ENTITY_FOUND). `title` and `shortTitle` get the suffix `_` plus the deletion time in epoch milliseconds and `activityStatus` becomes `Disabled`. The users and sites of the DP are notified.\n\nChecks, in order: the DP exists (DP_NOT_FOUND; the ID is shown in brackets); delete rights on the DP (RBAC_ACCESS_DENIED); no dependants (DP_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "DP ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#deleteDistributionProtocol (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted DP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 3,
+                      "title": "Demo Distribution Protocol_1736000000000",
+                      "shortTitle": "DEMO-DP_1736000000000",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "instituteName": "Demo Institute",
+                      "defReceivingSiteName": "Demo Hospital",
+                      "distributedSpecimensCount": 0,
+                      "coordinators": [],
+                      "irbId": "DP-IRB-01",
+                      "activityStatus": "Disabled",
+                      "distributingSites": {
+                        "Demo Institute": [
+                          "Demo Hospital"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown DP ID",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "Distribution protocol [999999] does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#deleteDistributionProtocols",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteDpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Orders, containers or specimens refer to it",
+                    "value": [
+                      {
+                        "code": "DP_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the distribution protocol: DEMO-DP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (dp_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#deleteDistributionProtocol,deleteDistributionProtocols",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#deleteDistributionProtocols,deleteDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#delete,getDependentEntities",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    },
+    "/distribution-protocols/{id}/activity-status": {
+      "put": {
+        "tags": [
+          "Distribution Protocols"
+        ],
+        "operationId": "updateActivityStatus",
+        "summary": "Change the status of a distribution protocol",
+        "description": "Sets the DP's `activityStatus` from the request body (other properties are ignored) and returns the DP. Nothing changes when the status is the same. `Disabled` deletes the DP. Deleting a DP removes it from the containers restricted to it, then fails while orders, containers or specimens refer to it (DP_REF_ENTITY_FOUND). `title` and `shortTitle` get the suffix `_` plus the deletion time in epoch milliseconds and `activityStatus` becomes `Disabled`.\n\nChecks, in order: a valid status (ACTIVITY_STATUS_INVALID, also when it is missing); the DP exists (DP_NOT_FOUND); delete rights for `Disabled`, else update rights (RBAC_ACCESS_DENIED); for `Disabled`, no dependants (DP_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "DP ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#updateActivityStatus (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+              },
+              "examples": {
+                "close": {
+                  "summary": "Close",
+                  "value": {
+                    "activityStatus": "Closed"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The DP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+                },
+                "examples": {
+                  "closed": {
+                    "summary": "Closed",
+                    "value": {
+                      "id": 3,
+                      "title": "Demo Distribution Protocol",
+                      "shortTitle": "DEMO-DP",
+                      "principalInvestigator": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "startDate": 1733650200000,
+                      "instituteName": "Demo Institute",
+                      "defReceivingSiteName": "Demo Hospital",
+                      "distributedSpecimensCount": 0,
+                      "coordinators": [],
+                      "irbId": "DP-IRB-01",
+                      "activityStatus": "Closed",
+                      "distributingSites": {
+                        "Demo Institute": [
+                          "Demo Hospital"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "badStatus": {
+                    "summary": "Missing or not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#updateActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown DP ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "Distribution protocol 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#getDistributionProtocol(id, shortTitle, title)",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDpRights,ensureDeleteDpRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "`Disabled` while orders or specimens refer to it",
+                    "value": [
+                      {
+                        "code": "DP_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the distribution protocol: DEMO-DP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (dp_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#updateActivityStatus",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionProtocolServiceImpl.java#updateActivityStatus,deleteDistributionProtocol",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#delete"
+        ]
+      }
+    },
+    "/distribution-protocols/{id}/reserved-specimens": {
+      "put": {
+        "tags": [
+          "Distribution Protocols"
+        ],
+        "operationId": "reserveSpecimens",
+        "summary": "Reserve specimens for a distribution protocol, or cancel reservations",
+        "description": "Reserves the listed specimens for the DP, or with `cancelOp` `true` cancels their reservations, and returns the number of specimens changed as `updated`. The event is recorded with `user` (default: the caller), `time` (default: now) and `comments`.\n\nReserving skips specimens already reserved for this DP. The others must be accessible to the caller, active, not reserved for (or distributed under) another DP, at the DP's distributing sites, and pass the distribution checks (such as consents); these errors are returned together. Reserved specimens get the availability status `Reserved`.\n\nCancelling skips specimens that are not reserved and fails when a specimen is reserved for another DP.\n\nSpecimens are identified by `id`, else `cpShortTitle` with `label`, else `cpShortTitle` with `barcode`; an unknown specimen fails with SPECIMEN_NOT_FOUND (up to 10 keys listed).\n\nChecks, in order: the DP exists (DP_NOT_FOUND; the message keeps a placeholder); rights to create orders for the DP and read rights on some specimens (RBAC_ACCESS_DENIED); `user` exists (USER_NOT_FOUND); the specimens exist; then, for reserving: DIST_ORDER_SPECIMEN_DOES_NOT_EXIST, DIST_ORDER_CLOSED_SPECIMENS, DIST_ORDER_SPMN_RESV_FOR_OTH_DPS, DIST_ORDER_INVALID_SPECIMENS_FOR_DP, DIST_ORDER_SPMNS_DENIED; for cancelling: DIST_ORDER_SPECIMEN_DOES_NOT_EXIST, DIST_ORDER_SPMN_RESV_FOR_OTH_DPS.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "DP ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#reserveSpecimens (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveSpecimensDetail"
+              },
+              "examples": {
+                "reserve": {
+                  "summary": "Reserve two specimens",
+                  "value": {
+                    "specimens": [
+                      {
+                        "cpShortTitle": "DEMO-CP",
+                        "label": "DEMO-0001-WB"
+                      },
+                      {
+                        "cpShortTitle": "DEMO-CP",
+                        "barcode": "BC-0002"
+                      }
+                    ],
+                    "comments": "For the pilot study"
+                  }
+                },
+                "cancel": {
+                  "summary": "Cancel a reservation",
+                  "value": {
+                    "specimens": [
+                      {
+                        "cpShortTitle": "DEMO-CP",
+                        "label": "DEMO-0001-WB"
+                      }
+                    ],
+                    "cancelOp": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Number of specimens reserved or released.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservedCount"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Two reserved",
+                    "value": {
+                      "updated": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown DP ID (only one value is passed to the message)",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "{1} 999,999 {1} not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getDp",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateDistributionOrderRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#reserveSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown `user`",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "Unknown specimen IDs",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen 999998, 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "notAccessible": {
+                    "summary": "Specimens the caller cannot read",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPECIMEN_DOES_NOT_EXIST",
+                        "message": "Specimens DEMO-0002-WB are either not accessible or do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureSpecimensAccessibility",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_specimen_does_not_exist)"
+                    ]
+                  },
+                  "closed": {
+                    "summary": "Closed specimen",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_CLOSED_SPECIMENS",
+                        "message": "Specimen DEMO-0001-WB cannot be distributed since it is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(specimens)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_closed_specimens)"
+                    ]
+                  },
+                  "otherDp": {
+                    "summary": "Reserved for another DP",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPMN_RESV_FOR_OTH_DPS",
+                        "message": "Specimen DEMO-0001-WB is reserved for distribution to other distribution protocols."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity,cancelSpecimenReservation",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_spmn_resv_for_oth_dps)"
+                    ]
+                  },
+                  "notAtSites": {
+                    "summary": "Specimen not at a distributing site",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_SPECIMENS_FOR_DP",
+                        "message": "Specimens DEMO-0001-WB do not belong to the distributing sites of the protocol DEMO-DP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_specimens_for_dp)"
+                    ]
+                  },
+                  "denied": {
+                    "summary": "Caller may not distribute from the specimen's site",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPMNS_DENIED",
+                        "message": "You do not have sufficient rights to distribute the specimens DEMO-0001-WB."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_spmns_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#reserveSpecimens",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#reserveSpecimens,getDp,getUser,getSpecimens,reserveSpecimens(specimens),cancelSpecimenReservation,ensureValidSpecimens(specimens),ensureDpValidity,ensureSpecimensAccessibility"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ReserveSpecimensDetail": {
+        "type": "object",
+        "description": "Specimens to reserve for a DP, or to release.",
+        "required": [
+          "specimens"
+        ],
+        "properties": {
+          "dpId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Replaced by the path `{id}`."
+          },
+          "dpShortTitle": {
+            "type": "string",
+            "description": "Not used: the path identifies the DP."
+          },
+          "specimens": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/SpecimenInfo"
+            },
+            "description": "Specimens, by `id` (read on input here), else `cpShortTitle` with `label`, else `cpShortTitle` with `barcode`. Required (a missing list is a server error)."
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User recorded on the event, by `id` or `emailAddress`; default the caller."
+          },
+          "time": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Event time; default now. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Comments recorded on the event."
+          },
+          "cancelOp": {
+            "type": "boolean",
+            "default": false,
+            "description": "`true` to cancel reservations."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ReserveSpecimensDetail.java (@JsonInclude(NON_NULL))"
+        ]
+      },
+      "ReservedCount": {
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "description": "Result of a reservation change.",
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Specimens reserved or released."
+          }
+        },
+        "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionProtocolController.java#reserveSpecimens (Collections.singletonMap(\"updated\", count))"
+      }
+    }
+  }
+}

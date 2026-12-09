@@ -1,0 +1,2536 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Users module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Users",
+      "description": "User accounts: listing, creating, updating and deleting users, and password change, reset and recovery.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "listUsers",
+        "summary": "List users",
+        "description": "Returns users sorted by first and last name. Without `activityStatus`, closed users are left out. System accounts are left out unless `includeSysUser=true` (the internal public catalog and dashboard accounts always are). Non-admin callers who send `listAll=false` see only users of their own institute.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Only these user IDs; the page size is then the number of IDs.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUsers (@RequestParam id)"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first user.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUsers"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUsers"
+          },
+          {
+            "name": "searchString",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text that the first name, last name or email address contains (any case), or the exact \"first last\" name. When sent, `name` and `loginName` are ignored.",
+            "example": "jane",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addSearchConditions"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text that the first or last name contains (any case).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addNameRestriction"
+          },
+          {
+            "name": "loginName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text that the login name contains (any case).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addLoginNameRestriction"
+          },
+          {
+            "name": "institute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Institute name.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addInstituteRestriction"
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "User group names; users in any of them.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addGroupRestrictions"
+          },
+          {
+            "name": "domainName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Authentication domain name.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addDomainRestriction"
+          },
+          {
+            "name": "activityStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Activity status, or `all` for every status. Default: all but `Closed`.",
+            "example": "Active",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addActivityStatusRestriction"
+          },
+          {
+            "name": "listAll",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "false limits non-admin callers to their own institute.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#addUserListCriteria"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Accepted; does not change the response.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUsers (not read by the user query)"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User type (`SUPER`, `INSTITUTE`, `CONTACT` or `NONE`).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#validateTypes"
+          },
+          {
+            "name": "excludeType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "User types to leave out.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addExcludeTypesRestriction"
+          },
+          {
+            "name": "activeSince",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Users created on or after this date (yyyy-MM-dd).",
+            "example": "2024-01-01",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addActiveSinceRestriction"
+          },
+          {
+            "name": "site",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Site name: users with a role (or, with `resource`, a right) on the site.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addRoleRestrictions,addResourceRestrictions"
+          },
+          {
+            "name": "cp",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Protocol short title: users with a role (or, with `resource`, a right) on the protocol.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addRoleRestrictions,addResourceRestrictions"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Role names: users with any of these roles. Admins are always included.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addRoleRestrictions"
+          },
+          {
+            "name": "resource",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Resource name: users with rights on it (ignored when `role` is sent). Admins are always included.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addResourceRestrictions,hasResourceRestrictions"
+          },
+          {
+            "name": "op",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "With `resource`: operations the user must have on it.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#addResourceRestrictions"
+          },
+          {
+            "name": "includeSysUser",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Include the system account.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#excludeUsersList"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Users.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                  }
+                },
+                "examples": {
+                  "users": {
+                    "summary": "One user",
+                    "value": [
+                      {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad query parameter. Branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "badType": {
+                    "summary": "`type` or `excludeType` is not a user type",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_TYPE",
+                        "message": "Invalid user type ADMIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#validateTypes",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_type)"
+                    ]
+                  },
+                  "startNotInteger": {
+                    "summary": "start is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"start\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "listAllNotBoolean": {
+                    "summary": "listAll is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listAll\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUsers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#getUsers,validateTypes,addUserListCriteria",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/UserDaoImpl.java#getUsers,addSearchConditions"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "createUser",
+        "summary": "Create a user",
+        "description": "Creates a user. The user must set a password at first sign-in; users that are not contacts are emailed. When the caller is not an admin, the caller's institute is used for users that are not contacts.\n\nField checks: `firstName` (USER_FIRST_NAME_REQUIRED), `lastName` (USER_LAST_NAME_REQUIRED), `loginName` (USER_LOGIN_NAME_REQUIRED), `emailAddress` (USER_INVALID_EMAIL), `type` (USER_INVALID_TYPE), `activityStatus` (ACTIVITY_STATUS_INVALID), `instituteName` (USER_INST_REQUIRED, INSTITUTE_NOT_FOUND), `primarySite` (SITE_NOT_FOUND, SITE_INVALID_SITE_INSTITUTE), `domainName` (USER_DOMAIN_NAME_REQUIRED, USER_DOMAIN_NOT_FOUND), `ipRange` (USER_IP_REQ, USER_INVALID_IP), `defaultPrinter` (USER_INVALID_PRINTER_NAME). A time zone ID is not checked.\n\nRights: admins can manage any user. Other callers need the user resource right for the operation and can manage only contacts and users of their own institute (RBAC_ACCESS_DENIED); only admins can manage admins and API users (RBAC_ADMIN_RIGHTS_REQUIRED); only admins and institute admins can manage institute admins (RBAC_INST_ADMIN_RIGHTS_REQ).\n\nThen uniqueness (USER_DUP_LOGIN_NAME, USER_SYS_LOGIN_NAME, USER_DUP_EMAIL) and the local-domain API-only setting (USER_OS_DOMAIN_API_ONLY).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "Regular user",
+                  "value": {
+                    "firstName": "Jane",
+                    "lastName": "Doe",
+                    "emailAddress": "jane.doe@example.org",
+                    "domainName": "openspecimen",
+                    "loginName": "jdoe",
+                    "instituteName": "Demo University",
+                    "primarySite": "Demo Hospital",
+                    "type": "NONE",
+                    "phoneNumber": "555-0100",
+                    "timeZone": "America/New_York"
+                  }
+                },
+                "contact": {
+                  "summary": "Contact",
+                  "value": {
+                    "firstName": "Sam",
+                    "lastName": "Roe",
+                    "type": "CONTACT",
+                    "emailAddress": "sam.roe@example.org",
+                    "instituteName": "Demo University"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "New user",
+                    "value": {
+                      "id": 12,
+                      "firstName": "Jane",
+                      "lastName": "Doe",
+                      "emailAddress": "jane.doe@example.org",
+                      "domainName": "openspecimen",
+                      "loginName": "jdoe",
+                      "instituteId": 2,
+                      "instituteName": "Demo University",
+                      "primarySite": "Demo Hospital",
+                      "type": "NONE",
+                      "phoneNumber": "555-0100",
+                      "manageForms": false,
+                      "manageWfs": false,
+                      "managePrintJobs": false,
+                      "dnd": false,
+                      "apiUser": false,
+                      "downloadLabelsPrintFile": false,
+                      "timeZone": "America/New_York",
+                      "creationDate": 1733650200000,
+                      "activityStatus": "Active"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "firstNameRequired": {
+                    "summary": "`firstName` missing",
+                    "value": [
+                      {
+                        "code": "USER_FIRST_NAME_REQUIRED",
+                        "message": "Users first name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setFirstName",
+                      "WEB-INF/resources/errors/messages.properties (user_first_name_required)"
+                    ]
+                  },
+                  "lastNameRequired": {
+                    "summary": "`lastName` missing",
+                    "value": [
+                      {
+                        "code": "USER_LAST_NAME_REQUIRED",
+                        "message": "Users last name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setLastName",
+                      "WEB-INF/resources/errors/messages.properties (user_last_name_required)"
+                    ]
+                  },
+                  "loginNameRequired": {
+                    "summary": "`loginName` missing for a user that is not a contact",
+                    "value": [
+                      {
+                        "code": "USER_LOGIN_NAME_REQUIRED",
+                        "message": "Users login name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setLoginName",
+                      "WEB-INF/resources/errors/messages.properties (user_login_name_required)"
+                    ]
+                  },
+                  "badEmail": {
+                    "summary": "`emailAddress` missing or invalid",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_EMAIL",
+                        "message": "Email ID is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setEmailAddress",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#isValidEmail",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_email)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` is not a user type",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_TYPE",
+                        "message": "Invalid user type ADMIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_type)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not allowed",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setActivityStatus,isValidStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "instRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "USER_INST_REQUIRED",
+                        "message": "User institute ID or name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (user_inst_required)"
+                    ]
+                  },
+                  "instNotFound": {
+                    "summary": "Unknown `instituteName`",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Demo College does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `primarySite`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setPrimarySite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteNotInInst": {
+                    "summary": "`primarySite` in another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_SITE_INSTITUTE",
+                        "message": "Site Demo Hospital does not belong to the institute Demo College."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#ensurePrimarySiteBelongsToInstitute",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_site_institute)"
+                    ]
+                  },
+                  "domainRequired": {
+                    "summary": "`domainName` missing for a user that is not a contact",
+                    "value": [
+                      {
+                        "code": "USER_DOMAIN_NAME_REQUIRED",
+                        "message": "User domain name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setAuthDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_domain_name_required)"
+                    ]
+                  },
+                  "domainNotFound": {
+                    "summary": "Unknown `domainName`",
+                    "value": [
+                      {
+                        "code": "USER_DOMAIN_NOT_FOUND",
+                        "message": "User domain does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setAuthDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_domain_not_found)"
+                    ]
+                  },
+                  "ipRequired": {
+                    "summary": "API user without `ipRange`",
+                    "value": [
+                      {
+                        "code": "USER_IP_REQ",
+                        "message": "IP address or range is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setIpRange",
+                      "WEB-INF/resources/errors/messages.properties (user_ip_req)"
+                    ]
+                  },
+                  "badIp": {
+                    "summary": "`ipRange` not an address or range",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_IP",
+                        "message": "Invalid IP address or range: 10.0.0.300."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setIpRange",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_ip)"
+                    ]
+                  },
+                  "badPrinter": {
+                    "summary": "`defaultPrinter` not a printer",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_PRINTER_NAME",
+                        "message": "Invalid printer name Printer X."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setDefaultPrinter",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_printer_name)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetAttrs,ensureApiUserUpdateByAdmin",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "instAdminRequired": {
+                    "summary": "Institute admin rights needed",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetAttrs",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  },
+                  "dupLogin": {
+                    "summary": "Login name in use in the domain",
+                    "value": [
+                      {
+                        "code": "USER_DUP_LOGIN_NAME",
+                        "message": "User with the same login name exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueLoginNameInDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_dup_login_name)"
+                    ]
+                  },
+                  "sysLogin": {
+                    "summary": "Login name reserved for the system",
+                    "value": [
+                      {
+                        "code": "USER_SYS_LOGIN_NAME",
+                        "message": "Login name $system is reserved for the system use."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueLoginNameInDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_sys_login_name)"
+                    ]
+                  },
+                  "dupEmail": {
+                    "summary": "Email address in use",
+                    "value": [
+                      {
+                        "code": "USER_DUP_EMAIL",
+                        "message": "User with the same email ID already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueEmailAddress",
+                      "WEB-INF/resources/errors/messages.properties (user_dup_email)"
+                    ]
+                  },
+                  "osDomainApiOnly": {
+                    "summary": "Local user that is not an API user while only API users are allowed locally",
+                    "value": [
+                      {
+                        "code": "USER_OS_DOMAIN_API_ONLY",
+                        "message": "Only API users are allowed in the local openspecimen domain when the setting opsmn_domain_api_only is enabled."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureOpenSpecimenDomainApiOnly",
+                      "WEB-INF/resources/errors/messages.properties (user_os_domain_api_only)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#createUser",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#createUser,resetAttrs,ensureUniqueLoginNameInDomain,ensureUniqueEmailAddress",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#createUser(UserDetail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUserRights"
+        ]
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "getUser",
+        "summary": "Get a user",
+        "description": "Returns the user. Any signed-in user can read any user.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "User ID.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUser (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDetail"
+                },
+                "examples": {
+                  "user": {
+                    "summary": "User",
+                    "value": {
+                      "id": 12,
+                      "firstName": "Jane",
+                      "lastName": "Doe",
+                      "emailAddress": "jane.doe@example.org",
+                      "domainName": "openspecimen",
+                      "loginName": "jdoe",
+                      "instituteId": 2,
+                      "instituteName": "Demo University",
+                      "primarySite": "Demo Hospital",
+                      "type": "NONE",
+                      "phoneNumber": "555-0100",
+                      "manageForms": false,
+                      "manageWfs": false,
+                      "managePrintJobs": false,
+                      "dnd": false,
+                      "apiUser": false,
+                      "downloadLabelsPrintFile": false,
+                      "timeZone": "America/New_York",
+                      "creationDate": 1733650200000,
+                      "activityStatus": "Active"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#getUser(RequestEvent)",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#getUser",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#getUser(RequestEvent)"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "updateUser",
+        "summary": "Update a user",
+        "description": "Replaces the user with the body: send every property, as for create; properties left out are cleared or reset to defaults. Users can always edit their own profile; without the user update right only `phoneNumber`, `timeZone`, `dnd`, `defaultPrinter`, `downloadLabelsPrintFile` and `address` are applied, and a different `instituteName` is refused (RBAC_ACCESS_DENIED). Setting `activityStatus` to `Disabled` needs delete rights. Only admins and institute admins can change an email address, and not their own (RBAC_INST_ADMIN_RIGHTS_REQ, USER_EMAIL_SELF_UPDATE_NA). When the institute changes, the user's roles on the old institute's sites are removed. Activating, locking or deleting a user sends notifications.\n\nRights: admins can manage any user. Other callers need the user resource right for the operation and can manage only contacts and users of their own institute (RBAC_ACCESS_DENIED); only admins can manage admins and API users (RBAC_ADMIN_RIGHTS_REQUIRED); only admins and institute admins can manage institute admins (RBAC_INST_ADMIN_RIGHTS_REQ).\n\nField checks: `firstName` (USER_FIRST_NAME_REQUIRED), `lastName` (USER_LAST_NAME_REQUIRED), `loginName` (USER_LOGIN_NAME_REQUIRED), `emailAddress` (USER_INVALID_EMAIL), `type` (USER_INVALID_TYPE), `activityStatus` (ACTIVITY_STATUS_INVALID), `instituteName` (USER_INST_REQUIRED, INSTITUTE_NOT_FOUND), `primarySite` (SITE_NOT_FOUND, SITE_INVALID_SITE_INSTITUTE), `domainName` (USER_DOMAIN_NAME_REQUIRED, USER_DOMAIN_NOT_FOUND), `ipRange` (USER_IP_REQ, USER_INVALID_IP), `defaultPrinter` (USER_INVALID_PRINTER_NAME). A time zone ID is not checked. Then uniqueness of a changed login name or email address (USER_DUP_LOGIN_NAME, USER_SYS_LOGIN_NAME, USER_DUP_EMAIL) and the local-domain API-only setting (USER_OS_DOMAIN_API_ONLY).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "User ID.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#updateUser (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Full user",
+                  "value": {
+                    "firstName": "Jane",
+                    "lastName": "Doe",
+                    "emailAddress": "jane.doe@example.org",
+                    "domainName": "openspecimen",
+                    "loginName": "jdoe",
+                    "instituteName": "Demo University",
+                    "primarySite": "Demo Hospital",
+                    "type": "NONE",
+                    "phoneNumber": "555-0199",
+                    "timeZone": "America/New_York"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated user",
+                    "value": {
+                      "id": 12,
+                      "firstName": "Jane",
+                      "lastName": "Doe",
+                      "emailAddress": "jane.doe@example.org",
+                      "domainName": "openspecimen",
+                      "loginName": "jdoe",
+                      "instituteId": 2,
+                      "instituteName": "Demo University",
+                      "primarySite": "Demo Hospital",
+                      "type": "NONE",
+                      "phoneNumber": "555-0199",
+                      "manageForms": false,
+                      "manageWfs": false,
+                      "managePrintJobs": false,
+                      "dnd": false,
+                      "apiUser": false,
+                      "downloadLabelsPrintFile": false,
+                      "timeZone": "America/New_York",
+                      "creationDate": 1733650200000,
+                      "activityStatus": "Active"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetAttrs,ensureApiUserUpdateByAdmin",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "instAdminRequired": {
+                    "summary": "Institute admin rights needed",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetAttrs",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  },
+                  "firstNameRequired": {
+                    "summary": "`firstName` missing",
+                    "value": [
+                      {
+                        "code": "USER_FIRST_NAME_REQUIRED",
+                        "message": "Users first name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setFirstName",
+                      "WEB-INF/resources/errors/messages.properties (user_first_name_required)"
+                    ]
+                  },
+                  "lastNameRequired": {
+                    "summary": "`lastName` missing",
+                    "value": [
+                      {
+                        "code": "USER_LAST_NAME_REQUIRED",
+                        "message": "Users last name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setLastName",
+                      "WEB-INF/resources/errors/messages.properties (user_last_name_required)"
+                    ]
+                  },
+                  "loginNameRequired": {
+                    "summary": "`loginName` missing for a user that is not a contact",
+                    "value": [
+                      {
+                        "code": "USER_LOGIN_NAME_REQUIRED",
+                        "message": "Users login name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setLoginName",
+                      "WEB-INF/resources/errors/messages.properties (user_login_name_required)"
+                    ]
+                  },
+                  "badEmail": {
+                    "summary": "`emailAddress` missing or invalid",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_EMAIL",
+                        "message": "Email ID is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setEmailAddress",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#isValidEmail",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_email)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` is not a user type",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_TYPE",
+                        "message": "Invalid user type ADMIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_type)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not allowed",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setActivityStatus,isValidStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "instRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "USER_INST_REQUIRED",
+                        "message": "User institute ID or name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (user_inst_required)"
+                    ]
+                  },
+                  "instNotFound": {
+                    "summary": "Unknown `instituteName`",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Demo College does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `primarySite`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setPrimarySite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteNotInInst": {
+                    "summary": "`primarySite` in another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_SITE_INSTITUTE",
+                        "message": "Site Demo Hospital does not belong to the institute Demo College."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#ensurePrimarySiteBelongsToInstitute",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_site_institute)"
+                    ]
+                  },
+                  "domainRequired": {
+                    "summary": "`domainName` missing for a user that is not a contact",
+                    "value": [
+                      {
+                        "code": "USER_DOMAIN_NAME_REQUIRED",
+                        "message": "User domain name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setAuthDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_domain_name_required)"
+                    ]
+                  },
+                  "domainNotFound": {
+                    "summary": "Unknown `domainName`",
+                    "value": [
+                      {
+                        "code": "USER_DOMAIN_NOT_FOUND",
+                        "message": "User domain does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setAuthDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_domain_not_found)"
+                    ]
+                  },
+                  "ipRequired": {
+                    "summary": "API user without `ipRange`",
+                    "value": [
+                      {
+                        "code": "USER_IP_REQ",
+                        "message": "IP address or range is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setIpRange",
+                      "WEB-INF/resources/errors/messages.properties (user_ip_req)"
+                    ]
+                  },
+                  "badIp": {
+                    "summary": "`ipRange` not an address or range",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_IP",
+                        "message": "Invalid IP address or range: 10.0.0.300."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setIpRange",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_ip)"
+                    ]
+                  },
+                  "badPrinter": {
+                    "summary": "`defaultPrinter` not a printer",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_PRINTER_NAME",
+                        "message": "Invalid printer name Printer X."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setDefaultPrinter",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_printer_name)"
+                    ]
+                  },
+                  "dupLogin": {
+                    "summary": "Login name in use in the domain",
+                    "value": [
+                      {
+                        "code": "USER_DUP_LOGIN_NAME",
+                        "message": "User with the same login name exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueLoginNameInDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_dup_login_name)"
+                    ]
+                  },
+                  "sysLogin": {
+                    "summary": "Login name reserved for the system",
+                    "value": [
+                      {
+                        "code": "USER_SYS_LOGIN_NAME",
+                        "message": "Login name $system is reserved for the system use."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueLoginNameInDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_sys_login_name)"
+                    ]
+                  },
+                  "dupEmail": {
+                    "summary": "Email address in use",
+                    "value": [
+                      {
+                        "code": "USER_DUP_EMAIL",
+                        "message": "User with the same email ID already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueEmailAddress",
+                      "WEB-INF/resources/errors/messages.properties (user_dup_email)"
+                    ]
+                  },
+                  "osDomainApiOnly": {
+                    "summary": "Local user that is not an API user while only API users are allowed locally",
+                    "value": [
+                      {
+                        "code": "USER_OS_DOMAIN_API_ONLY",
+                        "message": "Only API users are allowed in the local openspecimen domain when the setting opsmn_domain_api_only is enabled."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureOpenSpecimenDomainApiOnly",
+                      "WEB-INF/resources/errors/messages.properties (user_os_domain_api_only)"
+                    ]
+                  },
+                  "emailSelf": {
+                    "summary": "Caller changing their own email address",
+                    "value": [
+                      {
+                        "code": "USER_EMAIL_SELF_UPDATE_NA",
+                        "message": "You cannot update your email address. It needs to be updated either by other super or institute admins."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#updateUser",
+                      "WEB-INF/resources/errors/messages.properties (user_email_self_update_na)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#updateUser",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#updateUser,resetAttrs,ensureUniqueEmail,ensureUniqueLoginName",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#createUser(UserDetail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateUserRights,ensureDeleteUserRights"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "patchUser",
+        "summary": "Update a user (partial)",
+        "description": "Changes only the properties sent; the rest keep their values. Users can always edit their own profile; without the user update right only `phoneNumber`, `timeZone`, `dnd`, `defaultPrinter`, `downloadLabelsPrintFile` and `address` are applied, and a different `instituteName` is refused (RBAC_ACCESS_DENIED). Setting `activityStatus` to `Disabled` needs delete rights. Only admins and institute admins can change an email address, and not their own (RBAC_INST_ADMIN_RIGHTS_REQ, USER_EMAIL_SELF_UPDATE_NA). When the institute changes, the user's roles on the old institute's sites are removed. Activating, locking or deleting a user sends notifications.\n\nRights: admins can manage any user. Other callers need the user resource right for the operation and can manage only contacts and users of their own institute (RBAC_ACCESS_DENIED); only admins can manage admins and API users (RBAC_ADMIN_RIGHTS_REQUIRED); only admins and institute admins can manage institute admins (RBAC_INST_ADMIN_RIGHTS_REQ).\n\nField checks: `firstName` (USER_FIRST_NAME_REQUIRED), `lastName` (USER_LAST_NAME_REQUIRED), `loginName` (USER_LOGIN_NAME_REQUIRED), `emailAddress` (USER_INVALID_EMAIL), `type` (USER_INVALID_TYPE), `activityStatus` (ACTIVITY_STATUS_INVALID), `instituteName` (USER_INST_REQUIRED, INSTITUTE_NOT_FOUND), `primarySite` (SITE_NOT_FOUND, SITE_INVALID_SITE_INSTITUTE), `domainName` (USER_DOMAIN_NAME_REQUIRED, USER_DOMAIN_NOT_FOUND), `ipRange` (USER_IP_REQ, USER_INVALID_IP), `defaultPrinter` (USER_INVALID_PRINTER_NAME). A time zone ID is not checked. Then uniqueness of a changed login name or email address (USER_DUP_LOGIN_NAME, USER_SYS_LOGIN_NAME, USER_DUP_EMAIL) and the local-domain API-only setting (USER_OS_DOMAIN_API_ONLY).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "User ID.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#patchUser (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDetail"
+              },
+              "examples": {
+                "patch": {
+                  "summary": "Change phone and time zone",
+                  "value": {
+                    "phoneNumber": "555-0199",
+                    "timeZone": "Europe/London"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated user",
+                    "value": {
+                      "id": 12,
+                      "firstName": "Jane",
+                      "lastName": "Doe",
+                      "emailAddress": "jane.doe@example.org",
+                      "domainName": "openspecimen",
+                      "loginName": "jdoe",
+                      "instituteId": 2,
+                      "instituteName": "Demo University",
+                      "primarySite": "Demo Hospital",
+                      "type": "NONE",
+                      "phoneNumber": "555-0199",
+                      "manageForms": false,
+                      "manageWfs": false,
+                      "managePrintJobs": false,
+                      "dnd": false,
+                      "apiUser": false,
+                      "downloadLabelsPrintFile": false,
+                      "timeZone": "Europe/London",
+                      "creationDate": 1733650200000,
+                      "activityStatus": "Active"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetAttrs,ensureApiUserUpdateByAdmin",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "instAdminRequired": {
+                    "summary": "Institute admin rights needed",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetAttrs",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  },
+                  "firstNameRequired": {
+                    "summary": "`firstName` missing",
+                    "value": [
+                      {
+                        "code": "USER_FIRST_NAME_REQUIRED",
+                        "message": "Users first name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setFirstName",
+                      "WEB-INF/resources/errors/messages.properties (user_first_name_required)"
+                    ]
+                  },
+                  "lastNameRequired": {
+                    "summary": "`lastName` missing",
+                    "value": [
+                      {
+                        "code": "USER_LAST_NAME_REQUIRED",
+                        "message": "Users last name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setLastName",
+                      "WEB-INF/resources/errors/messages.properties (user_last_name_required)"
+                    ]
+                  },
+                  "loginNameRequired": {
+                    "summary": "`loginName` missing for a user that is not a contact",
+                    "value": [
+                      {
+                        "code": "USER_LOGIN_NAME_REQUIRED",
+                        "message": "Users login name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setLoginName",
+                      "WEB-INF/resources/errors/messages.properties (user_login_name_required)"
+                    ]
+                  },
+                  "badEmail": {
+                    "summary": "`emailAddress` missing or invalid",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_EMAIL",
+                        "message": "Email ID is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setEmailAddress",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#isValidEmail",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_email)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` is not a user type",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_TYPE",
+                        "message": "Invalid user type ADMIN."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_type)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not allowed",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setActivityStatus,isValidStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "instRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "USER_INST_REQUIRED",
+                        "message": "User institute ID or name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (user_inst_required)"
+                    ]
+                  },
+                  "instNotFound": {
+                    "summary": "Unknown `instituteName`",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Demo College does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown `primarySite`",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setPrimarySite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteNotInInst": {
+                    "summary": "`primarySite` in another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_SITE_INSTITUTE",
+                        "message": "Site Demo Hospital does not belong to the institute Demo College."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#ensurePrimarySiteBelongsToInstitute",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_site_institute)"
+                    ]
+                  },
+                  "domainRequired": {
+                    "summary": "`domainName` missing for a user that is not a contact",
+                    "value": [
+                      {
+                        "code": "USER_DOMAIN_NAME_REQUIRED",
+                        "message": "User domain name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setAuthDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_domain_name_required)"
+                    ]
+                  },
+                  "domainNotFound": {
+                    "summary": "Unknown `domainName`",
+                    "value": [
+                      {
+                        "code": "USER_DOMAIN_NOT_FOUND",
+                        "message": "User domain does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setAuthDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_domain_not_found)"
+                    ]
+                  },
+                  "ipRequired": {
+                    "summary": "API user without `ipRange`",
+                    "value": [
+                      {
+                        "code": "USER_IP_REQ",
+                        "message": "IP address or range is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setIpRange",
+                      "WEB-INF/resources/errors/messages.properties (user_ip_req)"
+                    ]
+                  },
+                  "badIp": {
+                    "summary": "`ipRange` not an address or range",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_IP",
+                        "message": "Invalid IP address or range: 10.0.0.300."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setIpRange",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_ip)"
+                    ]
+                  },
+                  "badPrinter": {
+                    "summary": "`defaultPrinter` not a printer",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_PRINTER_NAME",
+                        "message": "Invalid printer name Printer X."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#setDefaultPrinter",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_printer_name)"
+                    ]
+                  },
+                  "dupLogin": {
+                    "summary": "Login name in use in the domain",
+                    "value": [
+                      {
+                        "code": "USER_DUP_LOGIN_NAME",
+                        "message": "User with the same login name exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueLoginNameInDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_dup_login_name)"
+                    ]
+                  },
+                  "sysLogin": {
+                    "summary": "Login name reserved for the system",
+                    "value": [
+                      {
+                        "code": "USER_SYS_LOGIN_NAME",
+                        "message": "Login name $system is reserved for the system use."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueLoginNameInDomain",
+                      "WEB-INF/resources/errors/messages.properties (user_sys_login_name)"
+                    ]
+                  },
+                  "dupEmail": {
+                    "summary": "Email address in use",
+                    "value": [
+                      {
+                        "code": "USER_DUP_EMAIL",
+                        "message": "User with the same email ID already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureUniqueEmailAddress",
+                      "WEB-INF/resources/errors/messages.properties (user_dup_email)"
+                    ]
+                  },
+                  "osDomainApiOnly": {
+                    "summary": "Local user that is not an API user while only API users are allowed locally",
+                    "value": [
+                      {
+                        "code": "USER_OS_DOMAIN_API_ONLY",
+                        "message": "Only API users are allowed in the local openspecimen domain when the setting opsmn_domain_api_only is enabled."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#ensureOpenSpecimenDomainApiOnly",
+                      "WEB-INF/resources/errors/messages.properties (user_os_domain_api_only)"
+                    ]
+                  },
+                  "emailSelf": {
+                    "summary": "Caller changing their own email address",
+                    "value": [
+                      {
+                        "code": "USER_EMAIL_SELF_UPDATE_NA",
+                        "message": "You cannot update your email address. It needs to be updated either by other super or institute admins."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#updateUser",
+                      "WEB-INF/resources/errors/messages.properties (user_email_self_update_na)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#patchUser",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#updateUser,resetAttrs,ensureUniqueEmail,ensureUniqueLoginName",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#createUser(User,UserDetail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdateUserRights,ensureDeleteUserRights"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "deleteUser",
+        "summary": "Delete a user",
+        "description": "Deletes the user: the status becomes `Disabled`, and an underscore and a timestamp are appended to the login name and email address, which frees them. Returns the deleted user. A pending user is notified that the sign-up was rejected.\n\nChecks: the user exists (USER_NOT_FOUND); rights, as for update, without self-deletion (RBAC_ACCESS_DENIED, RBAC_ADMIN_RIGHTS_REQUIRED); no other records refer to the user (USER_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "User ID.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#deleteUser (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted user",
+                    "value": {
+                      "id": 12,
+                      "firstName": "Jane",
+                      "lastName": "Doe",
+                      "emailAddress": "jane.doe@example.org_1733736600000",
+                      "domainName": "openspecimen",
+                      "loginName": "jdoe_1733736600000",
+                      "instituteId": 2,
+                      "instituteName": "Demo University",
+                      "primarySite": "Demo Hospital",
+                      "type": "NONE",
+                      "phoneNumber": "555-0100",
+                      "manageForms": false,
+                      "manageWfs": false,
+                      "managePrintJobs": false,
+                      "dnd": false,
+                      "apiUser": false,
+                      "downloadLabelsPrintFile": false,
+                      "timeZone": "America/New_York",
+                      "creationDate": 1733650200000,
+                      "activityStatus": "Disabled"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#deleteUser",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserObjectRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "referenced": {
+                    "summary": "Other records refer to the user",
+                    "value": [
+                      {
+                        "code": "USER_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to user Jane Doe."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (user_ref_entity_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#deleteUser",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#deleteUser",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#delete",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteUserRights"
+        ]
+      }
+    },
+    "/users/password": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "changeUserPassword",
+        "summary": "Change a user's password",
+        "description": "Changes the password of user `userId` and returns true. Users changing their own password must send `oldPassword`; admins can change any password and institute admins those of their institute's users, who then must reset it at next sign-in. The user's other API tokens are revoked and the user is emailed. A locked or expired account becomes active. For contacts nothing changes.\n\nChecks: the user exists (USER_NOT_FOUND); the user is in the local `openspecimen` domain (USER_PASSWD_CHANGE_NOT_ALLOWED); own password: `oldPassword` sent and correct (USER_OLD_PASSWD_NOT_SPECIFIED, USER_INVALID_OLD_PASSWD); someone else's: rights (USER_PERMISSION_DENIED); the new password meets the policy (USER_PASSWD_VIOLATES_RULES) and is not one of the last `auth.passwords_to_examine` passwords (USER_PASSWD_SAME_AS_LAST_N).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordDetails"
+              },
+              "examples": {
+                "own": {
+                  "summary": "Own password",
+                  "value": {
+                    "userId": 12,
+                    "oldPassword": "Old-Passw0rd",
+                    "newPassword": "New-Passw0rd"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Always true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "examples": {
+                  "done": {
+                    "summary": "Done",
+                    "value": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "externalDomain": {
+                    "summary": "User of an external domain",
+                    "value": [
+                      {
+                        "code": "USER_PASSWD_CHANGE_NOT_ALLOWED",
+                        "message": "You cannot reset password in OpenSpecimen. Please contact admin at {0} for the help."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_passwd_change_not_allowed)"
+                    ]
+                  },
+                  "oldRequired": {
+                    "summary": "`oldPassword` missing",
+                    "value": [
+                      {
+                        "code": "USER_OLD_PASSWD_NOT_SPECIFIED",
+                        "message": "Old password is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#isValidOldPassword",
+                      "WEB-INF/resources/errors/messages.properties (user_old_passwd_not_specified)"
+                    ]
+                  },
+                  "oldWrong": {
+                    "summary": "`oldPassword` wrong",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_OLD_PASSWD",
+                        "message": "Old password is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_old_passwd)"
+                    ]
+                  },
+                  "noRights": {
+                    "summary": "Caller may not change this user's password",
+                    "value": [
+                      {
+                        "code": "USER_PERMISSION_DENIED",
+                        "message": "User does not have sufficient rights to perform this action."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_permission_denied)"
+                    ]
+                  },
+                  "policy": {
+                    "summary": "`newPassword` empty or not matching the policy",
+                    "value": [
+                      {
+                        "code": "USER_PASSWD_VIOLATES_RULES",
+                        "message": "Password is either empty or does not match the policy pattern."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_passwd_violates_rules)"
+                    ]
+                  },
+                  "reused": {
+                    "summary": "`newPassword` used recently",
+                    "value": [
+                      {
+                        "code": "USER_PASSWD_SAME_AS_LAST_N",
+                        "message": "New password cannot be the same as last 3 passwords."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_passwd_same_as_last_n)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#changePassword",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#changePassword",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#changePassword,isValidOldPassword,isValidPasswordPattern"
+        ]
+      }
+    },
+    "/users/reset-password": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "resetUserPassword",
+        "summary": "Reset a password with a token",
+        "description": "Sets a new password using a reset token and returns true. No sign-in is needed. The token is used up, all API tokens of the user are revoked and the user is emailed.\n\nChecks: the token is sent, known and not expired (USER_INVALID_PASSWD_TOKEN); `loginName` is that of the token's user (USER_NOT_FOUND); the new password meets the policy (USER_PASSWD_VIOLATES_RULES, USER_PASSWD_SAME_AS_LAST_N).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordDetails"
+              },
+              "examples": {
+                "reset": {
+                  "summary": "Reset",
+                  "value": {
+                    "loginName": "jdoe",
+                    "resetPasswordToken": "7d1e4b2a-0000-0000-0000-000000000000",
+                    "newPassword": "New-Passw0rd"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Always true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "examples": {
+                  "done": {
+                    "summary": "Done",
+                    "value": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "badToken": {
+                    "summary": "Token missing, unknown or expired",
+                    "value": [
+                      {
+                        "code": "USER_INVALID_PASSWD_TOKEN",
+                        "message": "Password token is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetPassword",
+                      "WEB-INF/resources/errors/messages.properties (user_invalid_passwd_token)"
+                    ]
+                  },
+                  "wrongUser": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetPassword",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "policy": {
+                    "summary": "`newPassword` empty or not matching the policy",
+                    "value": [
+                      {
+                        "code": "USER_PASSWD_VIOLATES_RULES",
+                        "message": "Password is either empty or does not match the policy pattern."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_passwd_violates_rules)"
+                    ]
+                  },
+                  "reused": {
+                    "summary": "`newPassword` used recently",
+                    "value": [
+                      {
+                        "code": "USER_PASSWD_SAME_AS_LAST_N",
+                        "message": "New password cannot be the same as last 3 passwords."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#changePassword",
+                      "WEB-INF/resources/errors/messages.properties (user_passwd_same_as_last_n)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#resetPassword",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#resetPassword",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/User.java#changePassword",
+          "WEB-INF/applicationContext.xml (excludeUrls POST /users/reset-password)"
+        ],
+        "security": []
+      }
+    },
+    "/users/forgot-password": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "forgotUserPassword",
+        "summary": "Request a password reset email",
+        "description": "Emails the user a link to reset the password and returns true. No sign-in is needed. The user is found by `id`, else `emailAddress`, else `loginName` (in `domainName`, default `openspecimen`), else `userId` (a login name in `domainName`, else an email address). An unknown user also gets true, so that names cannot be guessed. An earlier token of the user is replaced.\n\nChecks: the feature is on (setting `auth.forgot_password`, default on; USER_FORGOT_PASSWD_DISABLED); a lookup key is sent (USER_EMAIL_REQUIRED); the user is not pending or closed and is in the local `openspecimen` domain (USER_NOT_FOUND_IN_OS_DOMAIN).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDetail"
+              },
+              "examples": {
+                "byLogin": {
+                  "summary": "By login name",
+                  "value": {
+                    "loginName": "jdoe"
+                  }
+                },
+                "byEmail": {
+                  "summary": "By email",
+                  "value": {
+                    "emailAddress": "jane.doe@example.org"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Always true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "examples": {
+                  "done": {
+                    "summary": "Done",
+                    "value": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "disabled": {
+                    "summary": "Feature turned off",
+                    "value": [
+                      {
+                        "code": "USER_FORGOT_PASSWD_DISABLED",
+                        "message": "Forgot password feature is disabled. Please contact system administrator to reset password."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#forgotPassword",
+                      "WEB-INF/resources/errors/messages.properties (user_forgot_passwd_disabled)"
+                    ]
+                  },
+                  "keyRequired": {
+                    "summary": "No lookup key sent",
+                    "value": [
+                      {
+                        "code": "USER_EMAIL_REQUIRED",
+                        "message": "Users email ID is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#getUser(Long,String,String,String,String)",
+                      "WEB-INF/resources/errors/messages.properties (user_email_required)"
+                    ]
+                  },
+                  "notLocal": {
+                    "summary": "Pending, closed or external-domain user",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND_IN_OS_DOMAIN",
+                        "message": "The user jdoe either does not exist or is part of an external domain. Please contact the administrator for the help."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#forgotPassword",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found_in_os_domain)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#forgotPassword",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/UserServiceImpl.java#forgotPassword,getUser(Long,String,String,String,String)",
+          "WEB-INF/applicationContext.xml (excludeUrls POST /users/forgot-password)"
+        ],
+        "security": []
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "UserDetail": {
+        "type": "object",
+        "description": "User account. Null properties are omitted; the six boolean flags are always returned. On update (PUT) and patch (PATCH) the path ID is used, whatever `id` says.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "User ID."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name. Required."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name. Required."
+          },
+          "emailAddress": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address. Required; must be a valid address and unique."
+          },
+          "domainName": {
+            "type": "string",
+            "description": "Authentication domain name, e.g. `openspecimen` for local accounts. Required, except for contact users, who default to `openspecimen`."
+          },
+          "loginName": {
+            "type": "string",
+            "description": "Login name, unique within the domain. Required, except for contact users, who get a random one. On delete, an underscore and a timestamp are appended."
+          },
+          "instituteId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Institute ID."
+          },
+          "instituteName": {
+            "type": "string",
+            "description": "Institute name. Required. When a caller who is not an admin creates a user that is not a contact, the caller's institute is used instead."
+          },
+          "primarySite": {
+            "type": "string",
+            "description": "Primary site name. Optional; the site must belong to the user's institute."
+          },
+          "type": {
+            "type": "string",
+            "description": "User type: `SUPER` (admin), `INSTITUTE` (institute admin), `CONTACT` (contact, cannot sign in) or `NONE` (regular user). Default `NONE`; the input `Regular` (any case) also means `NONE`.",
+            "example": "NONE"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "Phone number."
+          },
+          "manageForms": {
+            "type": "boolean",
+            "description": "Can manage forms. Always true for admins and institute admins and false for contacts."
+          },
+          "manageWfs": {
+            "type": "boolean",
+            "description": "Can manage workflows. Always true for admins and institute admins and false for contacts."
+          },
+          "managePrintJobs": {
+            "type": "boolean",
+            "description": "Can manage print jobs. Always true for admins and false for contacts."
+          },
+          "dnd": {
+            "type": "boolean",
+            "description": "Do not disturb: no email notifications."
+          },
+          "apiUser": {
+            "type": "boolean",
+            "description": "API-only user. Only admins can create or change API users; `ipRange` is then required."
+          },
+          "ipRange": {
+            "type": "string",
+            "description": "IP addresses or ranges the user may connect from, comma-separated, or `*` for any."
+          },
+          "defaultPrinter": {
+            "type": "string",
+            "description": "Default label printer. Permissible value (PV) of attribute `label_printer_name`. Validate via `GET /permissible-values?attribute=label_printer_name`."
+          },
+          "downloadLabelsPrintFile": {
+            "type": "boolean",
+            "description": "Download the label print file when labels are printed."
+          },
+          "address": {
+            "type": "string",
+            "description": "Postal address."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Time zone ID, e.g. `America/New_York`."
+          },
+          "creationDate": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "When the user was created (epoch milliseconds)."
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Disabled",
+              "Closed",
+              "Locked",
+              "Expired",
+              "Pending",
+              "Archived"
+            ],
+            "description": "Activity status. Default `Active`. `Archived` is stored as `Closed`. `Disabled` means deleted and needs delete rights."
+          },
+          "userId": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "Lookup key for forgot password only: a login name or an email address. Never returned."
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Operation comments. Not used by these operations."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/UserDetail.java#from,setType,setActivityStatus (@JsonInclude(NON_NULL); primitive booleans always serialized; @ListenAttributeChanges)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/AttributeModifiedSupport.java#getOpComments",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/UserFactoryImpl.java#createUser"
+        ]
+      },
+      "PasswordDetails": {
+        "type": "object",
+        "description": "Password change or reset request.",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Change: ID of the user whose password changes."
+          },
+          "loginName": {
+            "type": "string",
+            "description": "Reset: login name of the user the token was issued to (any case)."
+          },
+          "oldPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "Change: current password, required when users change their own password."
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "New password. Must match the password policy (`auth.password_pattern`, if set)."
+          },
+          "resetPasswordToken": {
+            "type": "string",
+            "description": "Reset: token from the forgot-password email or from sign-in."
+          },
+          "ipAddress": {
+            "type": "string",
+            "description": "Ignored; the server uses the caller's address."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PasswordDetails.java",
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/UserController.java#resetPassword (setIpAddress overwrites input)"
+        ]
+      }
+    }
+  }
+}

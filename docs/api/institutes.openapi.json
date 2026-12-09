@@ -1,0 +1,817 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Institutes module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Institutes",
+      "description": "Institutes: the organisations that users and sites belong to.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/institutes": {
+      "get": {
+        "tags": [
+          "Institutes"
+        ],
+        "operationId": "listInstitutes",
+        "summary": "List institutes",
+        "description": "Returns institutes ordered by name, one page at a time. Deleted (Disabled) institutes are not returned. Any signed-in user can call this. `usersCount` is 0 unless `includeStats` is `true`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Only these institute IDs (repeat the parameter).",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitutes (@RequestParam(\"id\") List<Long>)"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring of the name.",
+            "example": "Demo",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/InstituteDaoImpl.java#addSearchConditions"
+          },
+          {
+            "name": "exactMatch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Accepted but not used.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitutes (not read by the DAO)"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Fill in `usersCount` (active users).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/InstituteDaoImpl.java#addInstituteStats"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitutes"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitutes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Institutes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstituteDetail"
+                  }
+                },
+                "examples": {
+                  "list": {
+                    "summary": "With statistics",
+                    "value": [
+                      {
+                        "id": 3,
+                        "name": "Demo University",
+                        "activityStatus": "Active",
+                        "usersCount": 14
+                      },
+                      {
+                        "id": 4,
+                        "name": "Demo Hospital",
+                        "activityStatus": "Closed",
+                        "usersCount": 2
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: a parameter of the wrong type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "includeStats is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeStats\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitutes",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#getInstitutes",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/InstituteDaoImpl.java#getInstitutes,addSearchConditions,addInstituteStats",
+          "WEB-INF/resources/com/krishagni/catissueplus/core/repository/hbm/Institute.hbm.xml (filter activeEntity)"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Institutes"
+        ],
+        "operationId": "createInstitute",
+        "summary": "Create an institute",
+        "description": "Administrators only. Creates an institute and returns it. `name` is required and must be unique; `activityStatus` defaults to `Active`.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); the input (INSTITUTE_NAME_REQUIRED, ACTIVITY_STATUS_INVALID, returned together); the name is unique (INSTITUTE_DUP_NAME).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstituteDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "New institute",
+                  "value": {
+                    "name": "Demo University"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new institute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 3,
+                      "name": "Demo University",
+                      "activityStatus": "Active",
+                      "usersCount": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NAME_REQUIRED",
+                        "message": "Institute name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#setInstituteName",
+                      "WEB-INF/resources/errors/messages.properties (institute_name_required)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_DUP_NAME",
+                        "message": "Institute with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (institute_dup_name)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#createInstitute",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#createInstitute,ensureUniqueName",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#createInstitute"
+        ]
+      }
+    },
+    "/institutes/{id}": {
+      "get": {
+        "tags": [
+          "Institutes"
+        ],
+        "operationId": "getInstitute",
+        "summary": "Get an institute",
+        "description": "Returns the institute. Deleted (Disabled) institutes are not returned and read as not found (INSTITUTE_NOT_FOUND). Any signed-in user can call this. `usersCount` is always 0 here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Institute ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitute (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The institute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteDetail"
+                },
+                "examples": {
+                  "found": {
+                    "summary": "Found",
+                    "value": {
+                      "id": 3,
+                      "name": "Demo University",
+                      "activityStatus": "Active",
+                      "usersCount": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted institute ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  999,999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#getInstitute(id, name)",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#getInstitute",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#getInstitute,getInstitute(id, name)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/InstituteDetail.java#from",
+          "WEB-INF/resources/com/krishagni/catissueplus/core/repository/hbm/Institute.hbm.xml (filter activeEntity)"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Institutes"
+        ],
+        "operationId": "updateInstitute",
+        "summary": "Update an institute",
+        "description": "Administrators only. Replaces the name and status of the institute in the path (an `id` in the body is ignored) and returns it. `name` is required; a missing `activityStatus` means `Active`. Changing the status to `Disabled` deletes the institute as DELETE does without `close`; changing it to `Closed` closes it.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); the institute exists (INSTITUTE_NOT_FOUND); the input (INSTITUTE_NAME_REQUIRED, ACTIVITY_STATUS_INVALID, returned together); a new name is unique (INSTITUTE_DUP_NAME); for `Disabled`, nothing refers to the institute (INSTITUTE_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Institute ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#updateInstitute (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstituteDetail"
+              },
+              "examples": {
+                "rename": {
+                  "summary": "Rename",
+                  "value": {
+                    "name": "Demo University Hospital",
+                    "activityStatus": "Active"
+                  }
+                },
+                "close": {
+                  "summary": "Close",
+                  "value": {
+                    "name": "Demo University",
+                    "activityStatus": "Closed"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated institute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteDetail"
+                },
+                "examples": {
+                  "renamed": {
+                    "summary": "Renamed",
+                    "value": {
+                      "id": 3,
+                      "name": "Demo University Hospital",
+                      "activityStatus": "Active",
+                      "usersCount": 0
+                    }
+                  },
+                  "closed": {
+                    "summary": "Closed",
+                    "value": {
+                      "id": 3,
+                      "name": "Demo University",
+                      "activityStatus": "Closed",
+                      "usersCount": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted institute ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  999,999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#getInstitute(id, name)",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NAME_REQUIRED",
+                        "message": "Institute name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#setInstituteName",
+                      "WEB-INF/resources/errors/messages.properties (institute_name_required)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_DUP_NAME",
+                        "message": "Institute with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (institute_dup_name)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Disabling an institute that sites or users refer to",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Institute.java#ensureFreeOfDependencies",
+                      "WEB-INF/resources/errors/messages.properties (institute_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#updateInstitute",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#updateInstitute",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#createInstitute",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Institute.java#update,updateStatus,delete"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Institutes"
+        ],
+        "operationId": "deleteInstitute",
+        "summary": "Delete or close an institute",
+        "description": "Administrators only. Without `close`, deletes the institute: it must have no dependent sites or users; its status becomes `Disabled` and its name gets a `_<epoch milliseconds>` suffix, freeing the name. With `close` `true`, sets the status to `Closed` and keeps the name. Returns the institute.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); the institute exists (INSTITUTE_NOT_FOUND); without `close`, nothing refers to it (INSTITUTE_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Institute ID.",
+            "example": 3,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#deleteInstitute (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "close",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Close instead of delete.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#deleteInstitute"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted or closed institute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstituteDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 3,
+                      "name": "Demo University_1765275300000",
+                      "activityStatus": "Disabled",
+                      "usersCount": 0
+                    }
+                  },
+                  "closed": {
+                    "summary": "Closed",
+                    "value": {
+                      "id": 3,
+                      "name": "Demo University",
+                      "activityStatus": "Closed",
+                      "usersCount": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted institute ID (the ID is shown in brackets)",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  [999999] does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#deleteInstitutes",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Sites or users refer to the institute",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the institute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Institute.java#ensureFreeOfDependencies",
+                      "WEB-INF/resources/errors/messages.properties (institute_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "close is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"close\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/InstitutesController.java#deleteInstitute",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/InstituteServiceImpl.java#deleteInstitutes",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Institute.java#delete,ensureFreeOfDependencies",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "InstituteDetail": {
+        "type": "object",
+        "description": "An institute. All properties are present in responses.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Institute ID.",
+            "example": 3
+          },
+          "name": {
+            "type": "string",
+            "description": "Name; unique. Input: required.",
+            "example": "Demo University"
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "Status; case-sensitive. `Disabled` means deleted."
+          },
+          "usersCount": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Number of active users; 0 unless the list is asked for statistics."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/InstituteDetail.java (no @JsonInclude; usersCount is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/InstituteFactoryImpl.java#createInstitute"
+        ]
+      }
+    }
+  }
+}

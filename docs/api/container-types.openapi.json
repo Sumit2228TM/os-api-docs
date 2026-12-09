@@ -1,0 +1,1273 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Container Types module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Container Types",
+      "description": "Templates for storage containers: dimensions, position labels and what a container of the type can hold.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/container-types": {
+      "get": {
+        "tags": [
+          "Container Types"
+        ],
+        "operationId": "listContainerTypes",
+        "summary": "List container types",
+        "description": "Returns active container types ordered by name, one page at a time. Deleted types are not returned.\n\n**Access:** read rights on storage containers (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring of the name.",
+            "example": "Box",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerTypes"
+          },
+          {
+            "name": "canHold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only types that hold containers of the type with this exact name.",
+            "example": "9x9 Box",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerTypes"
+          },
+          {
+            "name": "exactMatch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Accepted but not used.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerTypes (not read by the DAO)"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerTypes"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerTypes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Container types.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerTypeSummary"
+                  }
+                },
+                "examples": {
+                  "types": {
+                    "summary": "Two types",
+                    "value": [
+                      {
+                        "id": 5,
+                        "name": "9x9 Box",
+                        "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                        "noOfColumns": 9,
+                        "noOfRows": 9,
+                        "positionLabelingMode": "TWO_D",
+                        "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                        "columnLabelingScheme": "Numbers",
+                        "rowLabelingScheme": "Alphabets Upper Case",
+                        "temperature": -80.0,
+                        "rate": null,
+                        "storeSpecimenEnabled": true,
+                        "capacity": 81,
+                        "activityStatus": "Active"
+                      },
+                      {
+                        "id": 6,
+                        "name": "Rack 4x4",
+                        "nameFormat": null,
+                        "noOfColumns": 4,
+                        "noOfRows": 4,
+                        "positionLabelingMode": "LINEAR",
+                        "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                        "columnLabelingScheme": "Numbers",
+                        "rowLabelingScheme": "Numbers",
+                        "temperature": -80.0,
+                        "rate": null,
+                        "storeSpecimenEnabled": false,
+                        "capacity": 1296,
+                        "activityStatus": "Active"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadContainerTypeRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "maxResults is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"maxResults\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "exactMatch is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"exactMatch\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerTypes",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#getContainerTypes",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/ContainerTypeDaoImpl.java#getTypes,addNameRestriction,addCanHoldRestriction",
+          "WEB-INF/resources/com/krishagni/catissueplus/core/repository/hbm/ContainerType.hbm.xml (filter activeEntity)"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Container Types"
+        ],
+        "operationId": "createContainerType",
+        "summary": "Create a container type",
+        "description": "Administrators and institute administrators only. Creates a container type and returns it. Input rules (input errors are returned together): `name` is required and unique. `noOfRows` and `noOfColumns` are both given (each above 0, and rows x columns at most the `max_container_capacity` setting, default 225) or both left out for a type without positions. `positionLabelingMode`, `positionAssignment` (case-insensitive) and the labeling schemes must be listed values; see the schema for defaults. `rate` must not be negative. `canHold` (by `id`, else `name`) is the type of the containers inside; it is not allowed when `storeSpecimenEnabled` is true. `capacity` is computed: positions for a type that stores specimens, else positions times the held type's capacity.\n\nChecks, in order: the caller's role (RBAC_ADMIN_RIGHTS_REQUIRED); input (CONTAINER_TYPE_NAME_REQUIRED, CONTAINER_TYPE_INVALID_NAME_FORMAT, CONTAINER_TYPE_INVALID_RATE, CONTAINER_TYPE_INVALID_CAPACITY, CONTAINER_TYPE_EXCEED_CAPACITY_LMT, STORAGE_CONTAINER_INVALID_POSITION_LABELING_MODE, STORAGE_CONTAINER_INVALID_POSITION_ASSIGNMENT, CONTAINER_TYPE_INVALID_LABELING_SCHEME, CONTAINER_TYPE_CANNOT_HOLD_CONTAINER, CONTAINER_TYPE_NOT_FOUND, ACTIVITY_STATUS_INVALID); a unique name (CONTAINER_TYPE_DUP_NAME).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerTypeDetail"
+              },
+              "examples": {
+                "box": {
+                  "summary": "A box that stores specimens",
+                  "value": {
+                    "name": "9x9 Box",
+                    "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                    "noOfRows": 9,
+                    "noOfColumns": 9,
+                    "columnLabelingScheme": "Numbers",
+                    "rowLabelingScheme": "Alphabets Upper Case",
+                    "temperature": -80.0,
+                    "storeSpecimenEnabled": true
+                  }
+                },
+                "rack": {
+                  "summary": "A rack of boxes",
+                  "value": {
+                    "name": "Rack 4x4",
+                    "noOfRows": 4,
+                    "noOfColumns": 4,
+                    "positionLabelingMode": "LINEAR",
+                    "temperature": -80.0,
+                    "canHold": {
+                      "name": "9x9 Box"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The created type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerTypeDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 5,
+                      "name": "9x9 Box",
+                      "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                      "noOfColumns": 9,
+                      "noOfRows": 9,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "temperature": -80.0,
+                      "rate": null,
+                      "storeSpecimenEnabled": true,
+                      "capacity": 81,
+                      "activityStatus": "Active",
+                      "canHold": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateOrUpdateContainerTypeRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NAME_REQUIRED",
+                        "message": "Container type name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (container_type_name_required)"
+                    ]
+                  },
+                  "badNameFormat": {
+                    "summary": "Unknown token in `nameFormat`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_NAME_FORMAT",
+                        "message": "Container name format BOX-%UNKNOWN% is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setNameFormat",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_name_format)"
+                    ]
+                  },
+                  "badRate": {
+                    "summary": "Negative `rate`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_RATE",
+                        "message": "Invalid container type rate: -1."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setRate",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_rate)"
+                    ]
+                  },
+                  "badDimension": {
+                    "summary": "Rows or columns zero or negative",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_CAPACITY",
+                        "message": "Invalid container type capacity: 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setNoOfRows,setNoOfColumns",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_capacity)"
+                    ]
+                  },
+                  "oneDimension": {
+                    "summary": "Only one of rows and columns given (the placeholder is sent as is)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_CAPACITY",
+                        "message": "Invalid container type capacity: {0}."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setDimension",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_capacity)"
+                    ]
+                  },
+                  "tooLarge": {
+                    "summary": "Rows x columns above the limit (setting max_container_capacity, default 225)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_EXCEED_CAPACITY_LMT",
+                        "message": "Container type capacity 400 exceeds the allowed limit of 225."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#ensureCapacityWithinLimits",
+                      "WEB-INF/resources/errors/messages.properties (container_type_exceed_capacity_lmt)"
+                    ]
+                  },
+                  "badLabelingMode": {
+                    "summary": "Unknown `positionLabelingMode`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_LABELING_MODE",
+                        "message": "Invalid position labeling mode GRID. Valid values are LINEAR and TWO_D."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setPositionLabelingMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_labeling_mode)"
+                    ]
+                  },
+                  "badAssignment": {
+                    "summary": "Unknown `positionAssignment`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_ASSIGNMENT",
+                        "message": "Invalid position assignment DIAGONAL. Valid values are HZ_TOP_DOWN_LEFT_RIGHT, HZ_TOP_DOWN_RIGHT_LEFT, HZ_BOTTOM_UP_LEFT_RIGHT, HZ_BOTTOM_UP_RIGHT_LEFT, VT_TOP_DOWN_LEFT_RIGHT, VT_TOP_DOWN_RIGHT_LEFT, VT_BOTTOM_UP_LEFT_RIGHT, VT_BOTTOM_UP_RIGHT_LEFT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setPositionAssignment",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_assignment)"
+                    ]
+                  },
+                  "badScheme": {
+                    "summary": "Unknown labeling scheme",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_LABELING_SCHEME",
+                        "message": "Invalid container type labeling scheme: Greek."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setColumnLabelingScheme,setRowLabelingScheme",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_labeling_scheme)"
+                    ]
+                  },
+                  "storesSpecimens": {
+                    "summary": "`canHold` given with `storeSpecimenEnabled` true",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_CANNOT_HOLD_CONTAINER",
+                        "message": "Containers of type 9x9 Box cannot contain any other containers."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setCanHold",
+                      "WEB-INF/resources/errors/messages.properties (container_type_cannot_hold_container)"
+                    ]
+                  },
+                  "canHoldNotFound": {
+                    "summary": "`canHold` names no active type",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type Tube Rack does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setCanHold",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_DUP_NAME",
+                        "message": "Container type with the same name 9x9 Box already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (container_type_dup_name)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#createContainerType",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#createContainerType,ensureUniqueConstraints,updateCapacity",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#createContainerType(detail, existing)"
+        ]
+      }
+    },
+    "/container-types/{id}": {
+      "get": {
+        "tags": [
+          "Container Types"
+        ],
+        "operationId": "getContainerType",
+        "summary": "Get a container type",
+        "description": "Returns an active container type with the type it can hold.\n\nChecks, in order: read rights on storage containers (RBAC_ACCESS_DENIED); the type exists and is not deleted (CONTAINER_TYPE_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container type ID.",
+            "example": 5,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerType (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerTypeDetail"
+                },
+                "examples": {
+                  "rack": {
+                    "summary": "Rack",
+                    "value": {
+                      "id": 6,
+                      "name": "Rack 4x4",
+                      "nameFormat": null,
+                      "noOfColumns": 4,
+                      "noOfRows": 4,
+                      "positionLabelingMode": "LINEAR",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Numbers",
+                      "temperature": -80.0,
+                      "rate": null,
+                      "storeSpecimenEnabled": false,
+                      "capacity": 1296,
+                      "activityStatus": "Active",
+                      "canHold": {
+                        "id": 5,
+                        "name": "9x9 Box",
+                        "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                        "noOfColumns": 9,
+                        "noOfRows": 9,
+                        "positionLabelingMode": "TWO_D",
+                        "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                        "columnLabelingScheme": "Numbers",
+                        "rowLabelingScheme": "Alphabets Upper Case",
+                        "temperature": -80.0,
+                        "rate": null,
+                        "storeSpecimenEnabled": true,
+                        "capacity": 81,
+                        "activityStatus": "Active"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadContainerTypeRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted container type ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#getContainerType",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#getContainerType",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#getContainerType",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ContainerTypeDetail.java#from"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Container Types"
+        ],
+        "operationId": "updateContainerType",
+        "summary": "Update a container type",
+        "description": "Administrators and institute administrators only. Replaces the type's properties with the request body and returns the type; the path `{id}` identifies it. The body is validated like a new type: properties left out are reset to their defaults. Input rules (input errors are returned together): `name` is required and unique. `noOfRows` and `noOfColumns` are both given (each above 0, and rows x columns at most the `max_container_capacity` setting, default 225) or both left out for a type without positions. `positionLabelingMode`, `positionAssignment` (case-insensitive) and the labeling schemes must be listed values; see the schema for defaults. `rate` must not be negative. `canHold` (by `id`, else `name`) is the type of the containers inside; it is not allowed when `storeSpecimenEnabled` is true. `capacity` is computed: positions for a type that stores specimens, else positions times the held type's capacity. A type cannot (indirectly) hold itself. The capacities of the types that hold this one are recomputed. Setting `activityStatus` to `Disabled` deletes the type as DELETE /container-types/{id} does.\n\nChecks, in order: the caller's role (RBAC_ADMIN_RIGHTS_REQUIRED); the type exists (CONTAINER_TYPE_NOT_FOUND); input as on create; a unique name (CONTAINER_TYPE_DUP_NAME); for `Disabled`, no dependants (CONTAINER_TYPE_REF_ENTITY_FOUND); no cycle (CONTAINER_TYPE_CYCLES_NOT_ALLOWED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container type ID.",
+            "example": 5,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#updateContainerType (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerTypeDetail"
+              },
+              "examples": {
+                "resize": {
+                  "summary": "Full type with 10 x 10 positions",
+                  "value": {
+                    "name": "9x9 Box",
+                    "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                    "noOfRows": 10,
+                    "noOfColumns": 10,
+                    "columnLabelingScheme": "Numbers",
+                    "rowLabelingScheme": "Alphabets Upper Case",
+                    "temperature": -80.0,
+                    "storeSpecimenEnabled": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerTypeDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 5,
+                      "name": "9x9 Box",
+                      "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                      "noOfColumns": 10,
+                      "noOfRows": 10,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "temperature": -80.0,
+                      "rate": null,
+                      "storeSpecimenEnabled": true,
+                      "capacity": 100,
+                      "activityStatus": "Active",
+                      "canHold": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateOrUpdateContainerTypeRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted container type ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#getContainerType(id, name)",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NAME_REQUIRED",
+                        "message": "Container type name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (container_type_name_required)"
+                    ]
+                  },
+                  "badNameFormat": {
+                    "summary": "Unknown token in `nameFormat`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_NAME_FORMAT",
+                        "message": "Container name format BOX-%UNKNOWN% is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setNameFormat",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_name_format)"
+                    ]
+                  },
+                  "badRate": {
+                    "summary": "Negative `rate`",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_RATE",
+                        "message": "Invalid container type rate: -1."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setRate",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_rate)"
+                    ]
+                  },
+                  "badDimension": {
+                    "summary": "Rows or columns zero or negative",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_CAPACITY",
+                        "message": "Invalid container type capacity: 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setNoOfRows,setNoOfColumns",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_capacity)"
+                    ]
+                  },
+                  "oneDimension": {
+                    "summary": "Only one of rows and columns given (the placeholder is sent as is)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_CAPACITY",
+                        "message": "Invalid container type capacity: {0}."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setDimension",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_capacity)"
+                    ]
+                  },
+                  "tooLarge": {
+                    "summary": "Rows x columns above the limit (setting max_container_capacity, default 225)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_EXCEED_CAPACITY_LMT",
+                        "message": "Container type capacity 400 exceeds the allowed limit of 225."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#ensureCapacityWithinLimits",
+                      "WEB-INF/resources/errors/messages.properties (container_type_exceed_capacity_lmt)"
+                    ]
+                  },
+                  "badLabelingMode": {
+                    "summary": "Unknown `positionLabelingMode`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_LABELING_MODE",
+                        "message": "Invalid position labeling mode GRID. Valid values are LINEAR and TWO_D."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setPositionLabelingMode",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_labeling_mode)"
+                    ]
+                  },
+                  "badAssignment": {
+                    "summary": "Unknown `positionAssignment`",
+                    "value": [
+                      {
+                        "code": "STORAGE_CONTAINER_INVALID_POSITION_ASSIGNMENT",
+                        "message": "Invalid position assignment DIAGONAL. Valid values are HZ_TOP_DOWN_LEFT_RIGHT, HZ_TOP_DOWN_RIGHT_LEFT, HZ_BOTTOM_UP_LEFT_RIGHT, HZ_BOTTOM_UP_RIGHT_LEFT, VT_TOP_DOWN_LEFT_RIGHT, VT_TOP_DOWN_RIGHT_LEFT, VT_BOTTOM_UP_LEFT_RIGHT, VT_BOTTOM_UP_RIGHT_LEFT"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setPositionAssignment",
+                      "WEB-INF/resources/errors/messages.properties (storage_container_invalid_position_assignment)"
+                    ]
+                  },
+                  "badScheme": {
+                    "summary": "Unknown labeling scheme",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_INVALID_LABELING_SCHEME",
+                        "message": "Invalid container type labeling scheme: Greek."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setColumnLabelingScheme,setRowLabelingScheme",
+                      "WEB-INF/resources/errors/messages.properties (container_type_invalid_labeling_scheme)"
+                    ]
+                  },
+                  "storesSpecimens": {
+                    "summary": "`canHold` given with `storeSpecimenEnabled` true",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_CANNOT_HOLD_CONTAINER",
+                        "message": "Containers of type 9x9 Box cannot contain any other containers."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setCanHold",
+                      "WEB-INF/resources/errors/messages.properties (container_type_cannot_hold_container)"
+                    ]
+                  },
+                  "canHoldNotFound": {
+                    "summary": "`canHold` names no active type",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type Tube Rack does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setCanHold",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_DUP_NAME",
+                        "message": "Container type with the same name Rack 4x4 already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (container_type_dup_name)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "`Disabled` while containers or types use it",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the container type 9x9 Box."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (container_type_ref_entity_found)"
+                    ]
+                  },
+                  "cycle": {
+                    "summary": "`canHold` would create a cycle",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_CYCLES_NOT_ALLOWED",
+                        "message": "Cycles in container type hierarchy not allowed. Container type 9x9 Box cannot hold Rack 4x4."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#updateCanHold",
+                      "WEB-INF/resources/errors/messages.properties (container_type_cycles_not_allowed)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#updateContainerType",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#updateContainerType(req, partial),updateCapacity,updateParentCapacities",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerTypeFactoryImpl.java#createContainerType(detail, existing)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#update,updateCanHold,delete"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Container Types"
+        ],
+        "operationId": "deleteContainerType",
+        "summary": "Delete a container type",
+        "description": "Administrators and institute administrators only. Deletes a container type and returns it: `activityStatus` is `Disabled`, `name` gets the suffix `_` plus the deletion time in epoch milliseconds and `capacity` is `null`. A type used by an active container, or held by an active type, cannot be deleted.\n\nChecks, in order: the caller's role (RBAC_ADMIN_RIGHTS_REQUIRED); the type exists and is not deleted (CONTAINER_TYPE_NOT_FOUND); no dependants (CONTAINER_TYPE_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Container type ID.",
+            "example": 5,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#deleteContainerType (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerTypeDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 5,
+                      "name": "9x9 Box_1736000000000",
+                      "nameFormat": "%PCONT_NAME%-%PCONT_UID%",
+                      "noOfColumns": 9,
+                      "noOfRows": 9,
+                      "positionLabelingMode": "TWO_D",
+                      "positionAssignment": "HZ_TOP_DOWN_LEFT_RIGHT",
+                      "columnLabelingScheme": "Numbers",
+                      "rowLabelingScheme": "Alphabets Upper Case",
+                      "temperature": -80.0,
+                      "rate": null,
+                      "storeSpecimenEnabled": true,
+                      "capacity": null,
+                      "activityStatus": "Disabled",
+                      "canHold": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateOrUpdateContainerTypeRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted container type ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_NOT_FOUND",
+                        "message": "Container type 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#getContainerType(id, name)",
+                      "WEB-INF/resources/errors/messages.properties (container_type_not_found)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Containers or types use it",
+                    "value": [
+                      {
+                        "code": "CONTAINER_TYPE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the container type 9x9 Box."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#delete",
+                      "WEB-INF/resources/errors/messages.properties (container_type_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ContainerTypesController.java#deleteContainerType",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#deleteContainerType,updateCapacity",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ContainerType.java#delete,getDependentEntities",
+          "WEB-INF/resources/com/krishagni/catissueplus/core/repository/hbm/ContainerType.hbm.xml (getDependentEntities)"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ContainerTypeSummary": {
+        "type": "object",
+        "description": "Container type. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Type ID. Input: identifies `canHold`; use the path to identify the type itself.",
+            "example": 5
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Unique name. Required on input.",
+            "example": "9x9 Box"
+          },
+          "nameFormat": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name format of new containers of the type."
+          },
+          "noOfColumns": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "Columns; `null` for a type without positions."
+          },
+          "noOfRows": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "Rows; `null` for a type without positions."
+          },
+          "positionLabelingMode": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "LINEAR",
+              "TWO_D"
+            ],
+            "default": "TWO_D",
+            "description": "How positions are labeled: `TWO_D` (row and column labels), `LINEAR` (numbers), `NONE` (no positions; always used for a type without positions).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#PositionLabelingMode"
+          },
+          "positionAssignment": {
+            "type": "string",
+            "default": "HZ_TOP_DOWN_LEFT_RIGHT",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#PositionAssignment",
+            "enum": [
+              "HZ_TOP_DOWN_LEFT_RIGHT",
+              "HZ_TOP_DOWN_RIGHT_LEFT",
+              "HZ_BOTTOM_UP_LEFT_RIGHT",
+              "HZ_BOTTOM_UP_RIGHT_LEFT",
+              "VT_TOP_DOWN_LEFT_RIGHT",
+              "VT_TOP_DOWN_RIGHT_LEFT",
+              "VT_BOTTOM_UP_LEFT_RIGHT",
+              "VT_BOTTOM_UP_RIGHT_LEFT"
+            ],
+            "description": "Order in which positions are filled."
+          },
+          "columnLabelingScheme": {
+            "type": "string",
+            "nullable": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#isValidScheme",
+            "enum": [
+              "Numbers",
+              "Alphabets Upper Case",
+              "Alphabets Lower Case",
+              "Roman Upper Case",
+              "Roman Lower Case",
+              null
+            ],
+            "description": "Column labels. Read only for `TWO_D` (default `Numbers`); otherwise `Numbers`."
+          },
+          "rowLabelingScheme": {
+            "type": "string",
+            "nullable": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/StorageContainer.java#isValidScheme",
+            "enum": [
+              "Numbers",
+              "Alphabets Upper Case",
+              "Alphabets Lower Case",
+              "Roman Upper Case",
+              "Roman Lower Case",
+              null
+            ],
+            "description": "Row labels. Read only for `TWO_D` (default: the column scheme); otherwise `Numbers`."
+          },
+          "temperature": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Storage temperature."
+          },
+          "rate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Rate; not negative."
+          },
+          "storeSpecimenEnabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Containers of the type store specimens. Always present."
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Specimen capacity; `null` when it cannot be computed (no positions, deleted, or a held type without capacity)."
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "Status."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ContainerTypeSummary.java (no @JsonInclude; storeSpecimenEnabled is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ContainerTypeSummary.java#copy",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ContainerTypeServiceImpl.java#updateCapacity"
+        ]
+      },
+      "ContainerTypeDetail": {
+        "description": "Container type with the type it can hold: all ContainerTypeSummary properties plus `canHold`.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContainerTypeSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "canHold": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ContainerTypeSummary"
+                  }
+                ],
+                "nullable": true,
+                "description": "Type of the containers inside. Input: identified by `id`, else `name`."
+              }
+            }
+          }
+        ],
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ContainerTypeDetail.java (no @JsonInclude)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ContainerTypeDetail.java#from"
+        ]
+      }
+    }
+  }
+}

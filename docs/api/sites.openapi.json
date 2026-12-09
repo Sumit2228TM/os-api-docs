@@ -1,0 +1,1523 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Sites module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Sites",
+      "description": "Sites: the places where specimens are collected, stored or distributed.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/sites": {
+      "get": {
+        "tags": [
+          "Sites"
+        ],
+        "operationId": "listSites",
+        "summary": "List sites",
+        "description": "Returns active sites ordered by name, one page at a time. Administrators see all sites; institute administrators see the sites of their institute. Other users see the sites of their roles (all sites of their institute for a role without a site); with `resource` and `operation`, the sites where they have that permission. With `listAll` `true`, users with create or update rights on participants, distribution orders or shipments see all sites. When nothing matches a single numeric `name`, it is tried as a site ID.\n\nChecks: a `resource` and `operation` given by a user who is not an administrator must exist (RBAC_RESOURCE_NOT_FOUND, RBAC_OPERATION_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "description": "Only these site IDs (repeat the parameter); the page size becomes the number of IDs.",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSites"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "One value: case-insensitive substring of the name. Several values (repeat the parameter): exact names.",
+            "style": "form",
+            "explode": true,
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSites",
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/SiteDaoImpl.java#addSearchConditions"
+            ]
+          },
+          {
+            "name": "exactMatch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Accepted but not used.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSites (not read by the DAO)"
+          },
+          {
+            "name": "resource",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "With `operation`: only sites where the caller has this permission (not applied to administrators).",
+            "example": "Specimen",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#getAccessibleSites"
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Operation for `resource`.",
+            "example": "Read",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#getAccessibleSites"
+          },
+          {
+            "name": "institute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only sites of the institute with this name.",
+            "example": "Demo University",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/SiteDaoImpl.java#addSearchConditions"
+          },
+          {
+            "name": "listAll",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "List all sites, for users with create or update rights on participants, distribution orders or shipments.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#getSites,isAllSitesAllowed"
+          },
+          {
+            "name": "includeType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Only sites of these types (repeat the parameter).",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/SiteDaoImpl.java#addSearchConditions"
+          },
+          {
+            "name": "excludeType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Leave out sites of these types (repeat the parameter).",
+            "style": "form",
+            "explode": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/SiteDaoImpl.java#addSearchConditions"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Fill in `cpCount`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#addSiteStats"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSites"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSites"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sites.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteSummary"
+                  }
+                },
+                "examples": {
+                  "list": {
+                    "summary": "With statistics",
+                    "value": [
+                      {
+                        "id": 7,
+                        "name": "Demo Hospital Lab",
+                        "instituteName": "Demo University",
+                        "code": "DHL",
+                        "type": "Laboratory",
+                        "activityStatus": "Active",
+                        "cpCount": 4,
+                        "opComments": null
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "badResource": {
+                    "summary": "Unknown `resource`",
+                    "value": [
+                      {
+                        "code": "RBAC_RESOURCE_NOT_FOUND",
+                        "message": "Resource does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#getAccessibleSites",
+                      "WEB-INF/resources/errors/messages.properties (rbac_resource_not_found)"
+                    ]
+                  },
+                  "badOperation": {
+                    "summary": "Unknown `operation`",
+                    "value": [
+                      {
+                        "code": "RBAC_OPERATION_NOT_FOUND",
+                        "message": "Operation does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#getAccessibleSites",
+                      "WEB-INF/resources/errors/messages.properties (rbac_operation_not_found)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "listAll is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listAll\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSites",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#getSites,isAllSitesAllowed,addSiteStats",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#getAccessibleSites",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/SiteDaoImpl.java#getSites,getSitesListQuery,addSearchConditions"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Sites"
+        ],
+        "operationId": "createSite",
+        "summary": "Create a site",
+        "description": "Administrators, or administrators of the site's institute. Creates a site and returns it.\n\nInput rules (input errors are returned together): `name`, `instituteName` and `type` (a `site_type` PV) are required; `code` is optional; `coordinators` must belong to the institute; `activityStatus` defaults to `Active`. Name and code must be unique (SITE_DUP_NAME, SITE_DUP_CODE, returned together, after the rights check). Coordinators get the `Administrator` role on the site; removed coordinators lose it.\n\nChecks, in order: the input (SITE_NAME_REQUIRED, SITE_INSTITUTE_REQUIRED, INSTITUTE_NOT_FOUND, USER_NOT_FOUND, SITE_INVALID_COORDINATOR, SITE_TYPE_REQUIRED, SITE_INVALID_TYPE, ACTIVITY_STATUS_INVALID); the caller's rights (RBAC_INST_ADMIN_RIGHTS_REQ); unique name and code.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "New site",
+                  "value": {
+                    "name": "Demo Hospital Lab",
+                    "instituteName": "Demo University",
+                    "code": "DHL",
+                    "type": "Laboratory",
+                    "address": "1 Example Street",
+                    "coordinators": [
+                      {
+                        "id": 12
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 7,
+                      "name": "Demo Hospital Lab",
+                      "instituteName": "Demo University",
+                      "code": "DHL",
+                      "type": "Laboratory",
+                      "activityStatus": "Active",
+                      "cpCount": 0,
+                      "opComments": null,
+                      "coordinators": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "address": "1 Example Street",
+                      "extensionDetail": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SITE_NAME_REQUIRED",
+                        "message": "Site name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (site_name_required)"
+                    ]
+                  },
+                  "instituteRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "SITE_INSTITUTE_REQUIRED",
+                        "message": "Institute is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (site_institute_required)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Demo College does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown coordinator",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badCoordinator": {
+                    "summary": "Coordinator of another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_COORDINATOR",
+                        "message": "Coordinator John Roe does not belong to the institute Demo University."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_coordinator)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`type` missing",
+                    "value": [
+                      {
+                        "code": "SITE_TYPE_REQUIRED",
+                        "message": "Site type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (site_type_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` not a site type PV",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_TYPE",
+                        "message": "Site type is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_type)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "SITE_DUP_NAME",
+                        "message": "Site with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (site_dup_name)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "Code in use",
+                    "value": [
+                      {
+                        "code": "SITE_DUP_CODE",
+                        "message": "Site with same code already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (site_dup_code)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "notInstAdmin": {
+                    "summary": "Caller is neither an administrator nor an administrator of the site's institute",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDeleteSiteRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#createSite",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#createSite,ensureUniqueConstraint,addDefaultCoordinatorRoles",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#createSite(detail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDeleteSiteRights"
+        ]
+      }
+    },
+    "/sites/{id}": {
+      "get": {
+        "tags": [
+          "Sites"
+        ],
+        "operationId": "getSite",
+        "summary": "Get a site",
+        "description": "Returns the site. Deleted (Disabled) sites read as not found.\n\nChecks, in order: the site exists (SITE_NOT_FOUND); the caller is an administrator, has a role on the site or a role without a site in its institute, or else has create rights on shipments (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Site ID.",
+            "example": 7,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSite (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+                },
+                "examples": {
+                  "found": {
+                    "summary": "Found",
+                    "value": {
+                      "id": 7,
+                      "name": "Demo Hospital Lab",
+                      "instituteName": "Demo University",
+                      "code": "DHL",
+                      "type": "Laboratory",
+                      "activityStatus": "Active",
+                      "cpCount": 0,
+                      "opComments": null,
+                      "coordinators": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "address": "1 Example Street",
+                      "extensionDetail": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted site ID",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#getSite(siteId, name)",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateShipmentRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#getSite",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#getSite,getFromAccessibleSite,getSite(siteId, name)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#isAccessible,ensureCreateShipmentRights",
+          "WEB-INF/resources/com/krishagni/catissueplus/core/repository/hbm/Site.hbm.xml (filter activeEntity)"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Sites"
+        ],
+        "operationId": "updateSite",
+        "summary": "Replace a site",
+        "description": "Replaces all properties of the site in the path (an `id` in the body is ignored) and returns it. Properties left out are cleared or set to their defaults. Changing `activityStatus` to `Disabled` deletes the site as DELETE does; to `Closed` closes it.\n\nInput rules (input errors are returned together): `name`, `instituteName` and `type` (a `site_type` PV) are required; `code` is optional; `coordinators` must belong to the institute; `activityStatus` defaults to `Active`. Name and code must be unique (SITE_DUP_NAME, SITE_DUP_CODE, returned together, after the rights check). Coordinators get the `Administrator` role on the site; removed coordinators lose it.\n\nChecks, in order: the site exists (SITE_NOT_FOUND); the caller is an administrator or an administrator of the site's current institute (RBAC_INST_ADMIN_RIGHTS_REQ); the input (SITE_NAME_REQUIRED, SITE_INSTITUTE_REQUIRED, INSTITUTE_NOT_FOUND, USER_NOT_FOUND, SITE_INVALID_COORDINATOR, SITE_TYPE_REQUIRED, SITE_INVALID_TYPE, ACTIVITY_STATUS_INVALID); the caller's rights on the new institute (RBAC_INST_ADMIN_RIGHTS_REQ); unique name and code; for `Disabled`, nothing refers to the site (SITE_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Site ID.",
+            "example": 7,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#updateSite (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+              },
+              "examples": {
+                "replace": {
+                  "summary": "New address",
+                  "value": {
+                    "name": "Demo Hospital Lab",
+                    "instituteName": "Demo University",
+                    "code": "DHL",
+                    "type": "Laboratory",
+                    "address": "2 Example Street",
+                    "coordinators": [
+                      {
+                        "id": 12
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 7,
+                      "name": "Demo Hospital Lab",
+                      "instituteName": "Demo University",
+                      "code": "DHL",
+                      "type": "Laboratory",
+                      "activityStatus": "Active",
+                      "cpCount": 0,
+                      "opComments": null,
+                      "coordinators": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "address": "2 Example Street",
+                      "extensionDetail": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted site ID",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#getSite(siteId, name)",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "notInstAdmin": {
+                    "summary": "Caller is neither an administrator nor an administrator of the site's institute",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDeleteSiteRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SITE_NAME_REQUIRED",
+                        "message": "Site name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (site_name_required)"
+                    ]
+                  },
+                  "instituteRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "SITE_INSTITUTE_REQUIRED",
+                        "message": "Institute is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (site_institute_required)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Demo College does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown coordinator",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badCoordinator": {
+                    "summary": "Coordinator of another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_COORDINATOR",
+                        "message": "Coordinator John Roe does not belong to the institute Demo University."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_coordinator)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`type` missing",
+                    "value": [
+                      {
+                        "code": "SITE_TYPE_REQUIRED",
+                        "message": "Site type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (site_type_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` not a site type PV",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_TYPE",
+                        "message": "Site type is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_type)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "SITE_DUP_NAME",
+                        "message": "Site with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (site_dup_name)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "Code in use",
+                    "value": [
+                      {
+                        "code": "SITE_DUP_CODE",
+                        "message": "Site with same code already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (site_dup_code)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Disabling a site that records refer to",
+                    "value": [
+                      {
+                        "code": "SITE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the site: Demo Hospital Lab."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Site.java#ensureFreeOfDependencies",
+                      "WEB-INF/resources/errors/messages.properties (site_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#updateSite",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#updateSite(detail, partial)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#createSite(detail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Site.java#update,updateActivityStatus,delete"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Sites"
+        ],
+        "operationId": "patchSite",
+        "summary": "Update some properties of a site",
+        "description": "Changes only the properties present in the body (an `id` in the body is ignored) and returns the site. When the institute changes without `coordinators`, the current coordinators must belong to the new institute (SITE_INVALID_COORDINATOR). Changing `activityStatus` to `Disabled` deletes the site as DELETE does; to `Closed` closes it.\n\nChecks, in order: the site exists (SITE_NOT_FOUND); the caller is an administrator or an administrator of the site's current institute (RBAC_INST_ADMIN_RIGHTS_REQ); the input (SITE_NAME_REQUIRED, SITE_INSTITUTE_REQUIRED, INSTITUTE_NOT_FOUND, USER_NOT_FOUND, SITE_INVALID_COORDINATOR, SITE_TYPE_REQUIRED, SITE_INVALID_TYPE, ACTIVITY_STATUS_INVALID); the caller's rights on the new institute (RBAC_INST_ADMIN_RIGHTS_REQ); unique name and code; for `Disabled`, nothing refers to the site (SITE_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Site ID.",
+            "example": 7,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#patchSite (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+              },
+              "examples": {
+                "close": {
+                  "summary": "Close the site",
+                  "value": {
+                    "activityStatus": "Closed"
+                  }
+                },
+                "code": {
+                  "summary": "Change the code",
+                  "value": {
+                    "code": "DHL-2"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+                },
+                "examples": {
+                  "closed": {
+                    "summary": "Closed",
+                    "value": {
+                      "id": 7,
+                      "name": "Demo Hospital Lab",
+                      "instituteName": "Demo University",
+                      "code": "DHL",
+                      "type": "Laboratory",
+                      "activityStatus": "Closed",
+                      "cpCount": 0,
+                      "opComments": null,
+                      "coordinators": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "address": "1 Example Street",
+                      "extensionDetail": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted site ID",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#getSite(siteId, name)",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "notInstAdmin": {
+                    "summary": "Caller is neither an administrator nor an administrator of the site's institute",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDeleteSiteRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SITE_NAME_REQUIRED",
+                        "message": "Site name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (site_name_required)"
+                    ]
+                  },
+                  "instituteRequired": {
+                    "summary": "`instituteName` missing",
+                    "value": [
+                      {
+                        "code": "SITE_INSTITUTE_REQUIRED",
+                        "message": "Institute is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (site_institute_required)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " Institute  Demo College does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown coordinator",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "badCoordinator": {
+                    "summary": "Coordinator of another institute",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_COORDINATOR",
+                        "message": "Coordinator John Roe does not belong to the institute Demo University."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setCoordinators",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_coordinator)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`type` missing",
+                    "value": [
+                      {
+                        "code": "SITE_TYPE_REQUIRED",
+                        "message": "Site type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (site_type_required)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "`type` not a site type PV",
+                    "value": [
+                      {
+                        "code": "SITE_INVALID_TYPE",
+                        "message": "Site type is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setType",
+                      "WEB-INF/resources/errors/messages.properties (site_invalid_type)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use",
+                    "value": [
+                      {
+                        "code": "SITE_DUP_NAME",
+                        "message": "Site with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (site_dup_name)"
+                    ]
+                  },
+                  "dupCode": {
+                    "summary": "Code in use",
+                    "value": [
+                      {
+                        "code": "SITE_DUP_CODE",
+                        "message": "Site with same code already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#ensureUniqueConstraint",
+                      "WEB-INF/resources/errors/messages.properties (site_dup_code)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Disabling a site that records refer to",
+                    "value": [
+                      {
+                        "code": "SITE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the site: Demo Hospital Lab."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Site.java#ensureFreeOfDependencies",
+                      "WEB-INF/resources/errors/messages.properties (site_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#patchSite",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#patchSite,updateSite(detail, partial)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#createSite(existing, detail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/ListenAttributeChangesInterceptor.java (records which setters the JSON called)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Site.java#update"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Sites"
+        ],
+        "operationId": "deleteSite",
+        "summary": "Delete or close a site",
+        "description": "Administrators, or administrators of the site's institute. Without `close`, deletes the site: no visits, containers, CPs, participants, CP events or distribution orders may refer to it; its status becomes `Disabled` and its name and code get a `_<epoch milliseconds>` suffix. With `close` `true`, sets the status to `Closed`. Either way the coordinators lose their `Administrator` role on the site. Returns the site.\n\nChecks, in order: the site exists (SITE_NOT_FOUND); the caller's rights (RBAC_INST_ADMIN_RIGHTS_REQ); without `close`, nothing refers to the site (SITE_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Site ID.",
+            "example": 7,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#deleteSite (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "close",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Close instead of delete.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#deleteSite"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted or closed site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/SiteDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 7,
+                      "name": "Demo Hospital Lab_1765275300000",
+                      "instituteName": "Demo University",
+                      "code": "DHL_1765275300000",
+                      "type": "Laboratory",
+                      "activityStatus": "Disabled",
+                      "cpCount": 0,
+                      "opComments": null,
+                      "coordinators": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "address": "1 Example Street",
+                      "extensionDetail": null
+                    }
+                  },
+                  "closed": {
+                    "summary": "Closed",
+                    "value": {
+                      "id": 7,
+                      "name": "Demo Hospital Lab",
+                      "instituteName": "Demo University",
+                      "code": "DHL",
+                      "type": "Laboratory",
+                      "activityStatus": "Closed",
+                      "cpCount": 0,
+                      "opComments": null,
+                      "coordinators": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "address": "1 Example Street",
+                      "extensionDetail": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown or deleted site ID",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#deleteSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "notInstAdmin": {
+                    "summary": "Caller is neither an administrator nor an administrator of the site's institute",
+                    "value": [
+                      {
+                        "code": "RBAC_INST_ADMIN_RIGHTS_REQ",
+                        "message": "Admin or institute (Demo University) admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateUpdateDeleteSiteRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_inst_admin_rights_req)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Records refer to the site",
+                    "value": [
+                      {
+                        "code": "SITE_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the site: Demo Hospital Lab."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Site.java#ensureFreeOfDependencies",
+                      "WEB-INF/resources/errors/messages.properties (site_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "close is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"close\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SitesController.java#deleteSite",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/SiteServiceImpl.java#deleteSite,removeDefaultCoordinatorRoles",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/Site.java#delete,getDependentEntities",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SiteSummary": {
+        "type": "object",
+        "description": "A site in a list. All properties are present; unset ones are `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Site ID.",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "description": "Name; unique. Input: required.",
+            "example": "Demo Hospital Lab"
+          },
+          "instituteName": {
+            "type": "string",
+            "description": "Name of the institute. Input: required.",
+            "example": "Demo University"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code; unique when given. Trimmed on input.",
+            "example": "DHL"
+          },
+          "type": {
+            "type": "string",
+            "description": "Site type. Input: required. Permissible value (PV) of attribute `site_type`. Validate via `GET /permissible-values?attribute=site_type`.",
+            "example": "Collection Site"
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "Status; case-sensitive. `Disabled` means deleted."
+          },
+          "cpCount": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Number of CPs at the site; 0 unless the site list is asked for statistics."
+          },
+          "opComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Not used by the site operations."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SiteSummary.java (no @JsonInclude; cpCount is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SiteSummary.java#copy",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/AttributeModifiedSupport.java (opComments)"
+        ]
+      }
+    }
+  }
+}

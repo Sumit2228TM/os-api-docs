@@ -7,7 +7,7 @@
   "tags": [
     {
       "name": "Permissible Values",
-      "description": "Controlled vocabularies (dropdown values) such as specimen types and anatomic sites.",
+      "description": "Controlled vocabularies (dropdown values) such as specimen types and anatomic sites: list, read, create, update and delete values.",
       "x-source": [
         "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java"
       ]
@@ -259,6 +259,669 @@
           "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#getPermissibleValues (no access check)",
           "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/PermissibleValueDaoImpl.java#getPvs,getPvQuery"
         ]
+      },
+      "post": {
+        "tags": [
+          "Permissible Values"
+        ],
+        "operationId": "createPermissibleValue",
+        "summary": "Create a permissible value",
+        "description": "Adds a value to an attribute (vocabulary) and returns it. For example, a specimen biohazard is a value of the attribute `specimen_biohazard`. Only `attribute`, `value`, `conceptCode` and `activityStatus` are saved; `props` and a parent cannot be set here.\n\nChecks, in order:\n\n1. Rights: an administrator is required (RBAC_ADMIN_RIGHTS_REQUIRED), except for a form-scoped attribute, which needs form-management rights (RBAC_ACCESS_DENIED).\n2. `attribute` is required (PV_ATTR_NAME_REQUIRED).\n3. `value` is required (PV_VALUE_REQUIRED).\n4. The value must not already exist in the attribute (PV_DUP_VALUE).\n\nA new attribute name creates a new vocabulary.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/PermissibleValueDetails"
+              },
+              "examples": {
+                "biohazard": {
+                  "summary": "Specimen biohazard value",
+                  "value": {
+                    "attribute": "specimen_biohazard",
+                    "value": "Radioactive"
+                  }
+                },
+                "withConceptCode": {
+                  "summary": "Specimen type with concept code",
+                  "value": {
+                    "attribute": "specimen_type",
+                    "value": "Buffy Coat",
+                    "conceptCode": "C-0001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The created value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/PermissibleValueDetails"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 401,
+                      "attribute": "specimen_biohazard",
+                      "value": "Radioactive",
+                      "activityStatus": "Active",
+                      "props": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator (attribute is not form-scoped)",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPermissibleValue,ensureAttrEditRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Form-scoped attribute and the caller cannot manage forms (400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureFormUpdateRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPermissibleValue,ensureAttrEditRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "attributeRequired": {
+                    "summary": "`attribute` missing or blank",
+                    "value": [
+                      {
+                        "code": "PV_ATTR_NAME_REQUIRED",
+                        "message": "Permissible value attribute name not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPv",
+                      "WEB-INF/resources/errors/messages.properties (pv_attr_name_required)"
+                    ]
+                  },
+                  "valueRequired": {
+                    "summary": "`value` missing or blank",
+                    "value": [
+                      {
+                        "code": "PV_VALUE_REQUIRED",
+                        "message": "Permissible value not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPv,updatePermissibleValue",
+                      "WEB-INF/resources/errors/messages.properties (pv_value_required)"
+                    ]
+                  },
+                  "duplicate": {
+                    "summary": "Value already exists in the attribute",
+                    "value": [
+                      {
+                        "code": "PV_DUP_VALUE",
+                        "message": "Permissible value with the same value Radioactive already exists in specimen_biohazard."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPv",
+                      "WEB-INF/resources/errors/messages.properties (pv_dup_value)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#createPermissibleValue",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPermissibleValue,ensureAttrEditRights,createPv"
+        ]
+      }
+    },
+    "/permissible-values/{id}": {
+      "put": {
+        "tags": [
+          "Permissible Values"
+        ],
+        "operationId": "updatePermissibleValue",
+        "summary": "Update a permissible value",
+        "description": "Replaces the value, concept code, properties and status of a permissible value; the ID comes from the path. This is not a partial update: an omitted `conceptCode` is cleared, an omitted `props` (or `propMap`) removes all properties, and an omitted `activityStatus` sets `Active`. `attribute` and the parent cannot be changed.\n\nChecks, in order:\n\n1. `value` is required (PV_VALUE_REQUIRED).\n2. The ID must exist (PV_NOT_FOUND; the message shows `null` instead of the ID).\n3. Rights: an administrator is required (RBAC_ADMIN_RIGHTS_REQUIRED), except for a form-scoped attribute, which needs form-management rights (RBAC_ACCESS_DENIED).\n4. No other value of the same attribute may have the new value (PV_DUP_VALUE).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Permissible value ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#updatePermissibleValue (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/PermissibleValueDetails"
+              },
+              "examples": {
+                "rename": {
+                  "summary": "Rename and set a property",
+                  "value": {
+                    "value": "Radioactive Material",
+                    "props": {
+                      "colour": "yellow"
+                    }
+                  }
+                },
+                "propMap": {
+                  "summary": "Properties as name/value pairs",
+                  "value": {
+                    "value": "Radioactive Material",
+                    "propMap": [
+                      {
+                        "name": "colour",
+                        "value": "yellow"
+                      }
+                    ]
+                  }
+                },
+                "disable": {
+                  "summary": "Retire a value",
+                  "value": {
+                    "value": "Radioactive",
+                    "activityStatus": "Disabled"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The value after the update.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/PermissibleValueDetails"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 401,
+                      "attribute": "specimen_biohazard",
+                      "value": "Radioactive Material",
+                      "activityStatus": "Active",
+                      "props": {
+                        "colour": "yellow"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "valueRequired": {
+                    "summary": "`value` missing or blank",
+                    "value": [
+                      {
+                        "code": "PV_VALUE_REQUIRED",
+                        "message": "Permissible value not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#createPv,updatePermissibleValue",
+                      "WEB-INF/resources/errors/messages.properties (pv_value_required)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown ID (the message always says \"null\")",
+                    "value": [
+                      {
+                        "code": "PV_NOT_FOUND",
+                        "message": "Permissible value null does not exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#updatePermissibleValue,ensurePvEditRights",
+                      "WEB-INF/resources/errors/messages.properties (pv_not_found)"
+                    ]
+                  },
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator (attribute is not form-scoped)",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#ensurePvEditRights,ensureAttrEditRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Form-scoped attribute and the caller cannot manage forms (400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureFormUpdateRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#ensurePvEditRights,ensureAttrEditRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "duplicate": {
+                    "summary": "Another value of the attribute already has this value",
+                    "value": [
+                      {
+                        "code": "PV_DUP_VALUE",
+                        "message": "Permissible value with the same value Biohazard already exists in specimen_biohazard."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#updatePermissibleValue",
+                      "WEB-INF/resources/errors/messages.properties (pv_dup_value)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#updatePermissibleValue",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#updatePermissibleValue,ensurePvEditRights,ensureAttrEditRights"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Permissible Values"
+        ],
+        "operationId": "deletePermissibleValue",
+        "summary": "Delete a permissible value",
+        "description": "Deletes a permissible value and its properties, and returns the value as it was before deletion (with `props` always `{}`).\n\nChecks, in order:\n\n1. The ID must exist (PV_NOT_FOUND; the message shows `null` instead of the ID).\n2. Rights: an administrator is required (RBAC_ADMIN_RIGHTS_REQUIRED), except for a form-scoped attribute, which needs form-management rights (RBAC_ACCESS_DENIED).\n3. A value still used by records cannot be deleted (PV_IN_USE). The message ends with an error reference that the administrator can find in the server log. To retire a value that is in use, set its `activityStatus` to `Disabled` with PUT /permissible-values/{id}.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Permissible value ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#deletePermissibleValue (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/PermissibleValueDetails"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 401,
+                      "attribute": "specimen_biohazard",
+                      "value": "Radioactive",
+                      "activityStatus": "Active",
+                      "props": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown ID (the message always says \"null\")",
+                    "value": [
+                      {
+                        "code": "PV_NOT_FOUND",
+                        "message": "Permissible value null does not exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#deletePermissibleValue,ensurePvEditRights",
+                      "WEB-INF/resources/errors/messages.properties (pv_not_found)"
+                    ]
+                  },
+                  "adminRequired": {
+                    "summary": "Caller is not an administrator (attribute is not form-scoped)",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#ensurePvEditRights,ensureAttrEditRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Form-scoped attribute and the caller cannot manage forms (400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureFormUpdateRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#ensurePvEditRights,ensureAttrEditRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "inUse": {
+                    "summary": "Value is referenced by records",
+                    "value": [
+                      {
+                        "code": "PV_IN_USE",
+                        "message": "Permissible value Radioactive cannot be deleted, as it is used by one or more records. Error reference: 3f2b9c1e-0000-0000-0000-000000000000."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#deletePermissibleValue (ConstraintViolationException)",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/ErrorMessageUtil.java#getMessages,isDiagnostic,getApiMessage",
+                      "WEB-INF/resources/errors/messages.properties (pv_in_use_api, internal_error_reference)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#deletePermissibleValue",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#deletePermissibleValue,ensurePvEditRights"
+        ]
+      }
+    },
+    "/permissible-values/v/{id}": {
+      "get": {
+        "tags": [
+          "Permissible Values"
+        ],
+        "operationId": "getPermissibleValue",
+        "summary": "Get one permissible value by ID or by value",
+        "description": "Returns one permissible value. The path segment is read as follows:\n\n* A whole number of 0 or more: the value with that ID.\n* Anything else (text, or a negative number): the value itself, looked up in the attribute given by the `attribute` query parameter. Without `attribute` the call fails with PV_VALUE_REQUIRED. URL-encode values that contain spaces or slashes.\n\nWith `includeProps=true` the response also carries `parentId`/`parentValue` (when the value has a parent) and `props`. Unknown values fail with PV_NOT_FOUND. Any signed-in user can call it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Permissible value ID (a non-negative integer), or the value itself together with `attribute`.",
+            "examples": {
+              "byId": {
+                "summary": "By ID",
+                "value": "101"
+              },
+              "byValue": {
+                "summary": "By value (with attribute=specimen_type)",
+                "value": "Whole Blood"
+              }
+            },
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValue (@PathVariable(\"id\") Object; NumberUtils.toLong(pv, -999) < 0 means a value)"
+          },
+          {
+            "name": "attribute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Attribute to look the value up in. Required when the path holds a value; ignored for an ID.",
+            "example": "specimen_type",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValue"
+          },
+          {
+            "name": "includeProps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Include the parent (`parentId`, `parentValue`) and `props`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValue"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The permissible value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PvDetail"
+                },
+                "examples": {
+                  "basic": {
+                    "summary": "GET /permissible-values/v/101",
+                    "value": {
+                      "id": 101,
+                      "value": "Whole Blood",
+                      "attribute": "specimen_type",
+                      "activityStatus": "Active"
+                    }
+                  },
+                  "withProps": {
+                    "summary": "GET /permissible-values/v/Whole%20Blood?attribute=specimen_type&includeProps=true",
+                    "value": {
+                      "id": 101,
+                      "value": "Whole Blood",
+                      "parentId": 100,
+                      "parentValue": "Fluid",
+                      "attribute": "specimen_type",
+                      "activityStatus": "Active",
+                      "props": {
+                        "abbreviation": "WB"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFoundById": {
+                    "summary": "Unknown ID",
+                    "value": [
+                      {
+                        "code": "PV_NOT_FOUND",
+                        "message": "Permissible value 999,999 does not exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#getPermissibleValue",
+                      "WEB-INF/resources/errors/messages.properties (pv_not_found)"
+                    ]
+                  },
+                  "notFoundByValue": {
+                    "summary": "Value not found in the attribute (key shown as \"attribute: value\")",
+                    "value": [
+                      {
+                        "code": "PV_NOT_FOUND",
+                        "message": "Permissible value specimen_type: Unknown Fluid does not exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#getPermissibleValue",
+                      "WEB-INF/resources/errors/messages.properties (pv_not_found)"
+                    ]
+                  },
+                  "attributeMissing": {
+                    "summary": "A value was given without `attribute`",
+                    "value": [
+                      {
+                        "code": "PV_VALUE_REQUIRED",
+                        "message": "Permissible value not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#getPermissibleValue",
+                      "WEB-INF/resources/errors/messages.properties (pv_value_required)"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "includeProps is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeProps\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PermissibleValueController.java#getPermissibleValue",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PermissibleValueServiceImpl.java#getPermissibleValue (no access check)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PvDetail.java#from(pv, includeParent, includeProps)"
+        ]
       }
     }
   },
@@ -296,12 +959,12 @@
           "parentId": {
             "type": "integer",
             "format": "int64",
-            "description": "Parent value ID. Only with `includeParentValue=true` and when the value has a parent.",
+            "description": "Parent value ID, when the value has a parent. Returned only when asked for: `includeParentValue=true` on GET /permissible-values, `includeProps=true` on GET /permissible-values/v/{id}.",
             "example": 100
           },
           "parentValue": {
             "type": "string",
-            "description": "Parent value (for `specimen_type`, the specimen class). Only with `includeParentValue=true` and when the value has a parent.",
+            "description": "Parent value (for `specimen_type`, the specimen class), when the value has a parent. Returned only when asked for: `includeParentValue=true` on GET /permissible-values, `includeProps=true` on GET /permissible-values/v/{id}.",
             "example": "Fluid"
           },
           "props": {

@@ -1,0 +1,2865 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Distribution Orders module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Distribution Orders",
+      "description": "Distribution orders: specimens distributed under a distribution protocol.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/distribution-orders": {
+      "get": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "getDistributionOrders",
+        "summary": "List distribution orders",
+        "description": "Returns orders, newest first, one page at a time, limited to the orders whose DP the caller can read at the caller's sites. Text filters are case-insensitive substrings. Each order has the DP's `id` and `shortTitle` only, the requester's `id`, names and e-mail, and `instituteName` `null`.\n\n**Access:** read rights on distribution orders (RBAC_ACCESS_DENIED). An unknown `status` fails with DIST_ORDER_INVALID_STATUS.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Order name contains.",
+            "example": "ORDER",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "dpShortTitle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "DP short title contains (when `dpId` is not given).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "dpId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "DP ID.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "requestor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Requester first or last name contains (when `requestorId` is not given).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "requestorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Requester user ID.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "requestId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen request ID.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "executionDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Orders executed on this day (`yyyy-MM-dd`).",
+            "example": "2026-12-01",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders (@DateTimeFormat(pattern=\"yyyy-MM-dd\"))"
+          },
+          {
+            "name": "receivingSite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Receiving site name contains.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "receivingInstitute",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Receiving institute name contains.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "",
+                "PENDING",
+                "EXECUTED"
+              ],
+              "default": ""
+            },
+            "description": "Order status.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Fill `specimenCnt` (number of items); otherwise it is 0.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DistributionOrderSummary"
+                  }
+                },
+                "examples": {
+                  "orders": {
+                    "summary": "One order",
+                    "value": [
+                      {
+                        "id": 401,
+                        "name": "DEMO-ORDER-1",
+                        "distributionProtocol": {
+                          "id": 3,
+                          "shortTitle": "DEMO-DP",
+                          "distributedSpecimensCount": 0,
+                          "distributingSites": {}
+                        },
+                        "instituteName": null,
+                        "siteId": 3,
+                        "siteName": "Demo Hospital",
+                        "requester": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "creationDate": 1733650200000,
+                        "executionDate": 1733650200000,
+                        "status": "EXECUTED",
+                        "specimenCnt": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#addOrderListCriteria",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "Unknown `status`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_STATUS",
+                        "message": "Order status SHIPPED is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/DistributionOrderDaoImpl.java#addStatusRestriction",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_status)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "dpId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"dpId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "includeStats is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeStats\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badDate": {
+                    "summary": "`executionDate` not yyyy-MM-dd",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"executionDate\" has an invalid value."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistributionOrders",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrders,addOrderListCriteria",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/DistributionOrderDaoImpl.java#getOrders,getDoSummary,addNameRestriction,addDpRestriction,addRequestorRestriction"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "createDistribution",
+        "summary": "Create a distribution order",
+        "description": "Creates an order (an `id` in the body is ignored) and returns it without items.\n\n**What is distributed:** the specimens of `specimenList` (by `id`), else all specimens reserved for the DP (`allReservedSpmns` `true`), else `orderItems`. Each item names a specimen (`id`, else `cpShortTitle` with `label` or `barcode`), a `quantity` (required when the specimen has an available quantity, unless `distributeAvailableQty` is `true`), an optional `cost` and a `status` (see the item schema). An item with a `holdingLocation` name is stored in that container and closed. A specimen may appear once.\n\n**Other input:** `name` (unique), `distributionProtocol` (`id`, else `shortTitle`; taken from `request` when the approved request has a DP; must be neither closed nor expired), `requester` (`id`, else `emailAddress`, else `loginName` with `domain`; required) and the receiving site (`siteId`, else `siteName`; same institute as the requester). `creationDate` (not in the future) and `executionDate` default to now; `distributor` defaults to the caller. With `clearListId` and `clearListMode` (`ALL`, `DISTRIBUTED`, `NONE`) a specimen list is cleared after distribution. Input errors are returned together.\n\n**Status:** `PENDING` saves the order; `EXECUTED` also distributes it (quantities are deducted, the specimens' status changes, labels are printed and the request is closed when fulfilled).\n\n**Specimens** (errors returned together): the caller must be able to read them, they must be active, not reserved for another DP and at the DP's distributing sites, and pass the distribution checks (such as consents).\n\n**Waiting:** with `async` `true` the call waits up to 5 seconds; if the work is not done by then it returns an order with only `completed` `false` (and defaults), and the work goes on (errors are then e-mailed). Otherwise it waits for the result.\n\nChecks, in order: input (DIST_ORDER_NAME_REQUIRED, SPMN_REQ_NOT_FOUND, SPMN_REQ_NOT_APPROVED, SPECIMEN_LIST_NOT_FOUND, DIST_ORDER_DP_REQUIRED, DP_NOT_FOUND, DP_CLOSED, DP_EXPIRED, DIST_ORDER_REQUESTER_REQ, DIST_ORDER_REQUESTER_NOT_FOUND, SITE_NOT_FOUND, DIST_ORDER_INVALID_REQUESTER_RECV_SITE_INST, DIST_ORDER_INVALID_CREATION_DATE, DIST_ORDER_DISTRIBUTOR_NOT_FOUND, SPECIMEN_NOT_FOUND, DIST_ORDER_SPECIMEN_NOT_IN_REQ, DIST_ORDER_ITEM_QTY_REQ, DIST_ORDER_ITEM_INVALID_QTY, DIST_ORDER_INVALID_COST, DIST_ORDER_ITEM_STATUS_REQ, DIST_ORDER_INVALID_SPECIMEN_STATUS, DIST_ORDER_DUPLICATE_SPECIMENS, DIST_ORDER_NO_SPECIMENS_TO_DIST, DIST_ORDER_STATUS_REQ, DIST_ORDER_INVALID_STATUS, ACTIVITY_STATUS_INVALID); rights to create orders for the DP (RBAC_ACCESS_DENIED); a unique name (DIST_ORDER_DUP_NAME); access to the specimen list (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); the request is not closed (SPMN_REQ_CLOSED); read rights on some specimens (RBAC_ACCESS_DENIED); the specimens (DIST_ORDER_SPECIMEN_DOES_NOT_EXIST, DIST_ORDER_CLOSED_SPECIMENS, DIST_ORDER_SPMN_RESV_FOR_OTH_DPS, DIST_ORDER_INVALID_SPECIMENS_FOR_DP, DIST_ORDER_SPMNS_DENIED, DIST_ORDER_NO_SPMNS_IN_LIST, DIST_ORDER_NO_SPMNS_RESV_FOR_DP).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionOrderDetail"
+              },
+              "examples": {
+                "execute": {
+                  "summary": "Distribute one specimen now",
+                  "value": {
+                    "name": "DEMO-ORDER-1",
+                    "distributionProtocol": {
+                      "shortTitle": "DEMO-DP"
+                    },
+                    "requester": {
+                      "id": 12
+                    },
+                    "siteName": "Demo Hospital",
+                    "status": "EXECUTED",
+                    "comments": "Pilot shipment",
+                    "orderItems": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB"
+                        },
+                        "quantity": 1.5,
+                        "status": "DISTRIBUTED"
+                      }
+                    ]
+                  }
+                },
+                "reserved": {
+                  "summary": "Pending order for all reserved specimens",
+                  "value": {
+                    "name": "DEMO-ORDER-2",
+                    "distributionProtocol": {
+                      "shortTitle": "DEMO-DP"
+                    },
+                    "requester": {
+                      "emailAddress": "jane.doe@example.org"
+                    },
+                    "allReservedSpmns": true,
+                    "status": "PENDING"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionOrderDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Distributed",
+                    "value": {
+                      "id": 401,
+                      "name": "DEMO-ORDER-1",
+                      "distributionProtocol": {
+                        "id": 3,
+                        "title": "Demo Distribution Protocol",
+                        "shortTitle": "DEMO-DP",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "instituteName": "Demo Institute",
+                        "defReceivingSiteName": "Demo Hospital",
+                        "distributedSpecimensCount": 0,
+                        "coordinators": [],
+                        "irbId": "DP-IRB-01",
+                        "activityStatus": "Active",
+                        "distributingSites": {
+                          "Demo Institute": [
+                            "Demo Hospital"
+                          ]
+                        }
+                      },
+                      "instituteName": "Demo Institute",
+                      "siteId": 3,
+                      "siteName": "Demo Hospital",
+                      "requester": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "creationDate": 1733650200000,
+                      "executionDate": 1733650200000,
+                      "status": "EXECUTED",
+                      "specimenCnt": 0,
+                      "distributor": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "trackingUrl": null,
+                      "comments": "Pilot shipment",
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": "Active",
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": true,
+                      "checkout": false
+                    }
+                  },
+                  "stillRunning": {
+                    "summary": "async=true and not done in 5 seconds",
+                    "value": {
+                      "id": null,
+                      "name": null,
+                      "distributionProtocol": null,
+                      "instituteName": null,
+                      "siteId": null,
+                      "siteName": null,
+                      "requester": null,
+                      "creationDate": null,
+                      "executionDate": null,
+                      "status": null,
+                      "specimenCnt": 0,
+                      "distributor": null,
+                      "trackingUrl": null,
+                      "comments": null,
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": null,
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": false,
+                      "checkout": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NAME_REQUIRED",
+                        "message": "Order name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_name_required)"
+                    ]
+                  },
+                  "requestNotFound": {
+                    "summary": "Unknown `request.id`",
+                    "value": [
+                      {
+                        "code": "SPMN_REQ_NOT_FOUND",
+                        "message": "Specimen request 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequest",
+                      "WEB-INF/resources/errors/messages.properties (spmn_req_not_found)"
+                    ]
+                  },
+                  "requestNotApproved": {
+                    "summary": "The request is not approved",
+                    "value": [
+                      {
+                        "code": "SPMN_REQ_NOT_APPROVED",
+                        "message": "Specimen request 999 is not approved."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequest",
+                      "WEB-INF/resources/errors/messages.properties (spmn_req_not_approved)"
+                    ]
+                  },
+                  "listNotFound": {
+                    "summary": "Unknown `specimenList.id`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "dpRequired": {
+                    "summary": "`distributionProtocol` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DP_REQUIRED",
+                        "message": "Distribution protocol is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setDistributionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_dp_required)"
+                    ]
+                  },
+                  "dpNotFound": {
+                    "summary": "Unknown DP short title",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "Distribution protocol UNKNOWN-DP does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setDistributionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "dpClosed": {
+                    "summary": "The DP is closed",
+                    "value": [
+                      {
+                        "code": "DP_CLOSED",
+                        "message": "Distribution protocol DEMO-DP has been closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#ensureValidDp",
+                      "WEB-INF/resources/errors/messages.properties (dp_closed)"
+                    ]
+                  },
+                  "dpExpired": {
+                    "summary": "The DP end date has passed",
+                    "value": [
+                      {
+                        "code": "DP_EXPIRED",
+                        "message": "Distribution protocol DEMO-DP has expired, please contact administrator."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#ensureValidDp",
+                      "WEB-INF/resources/errors/messages.properties (dp_expired)"
+                    ]
+                  },
+                  "requesterRequired": {
+                    "summary": "`requester` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_REQUESTER_REQ",
+                        "message": "Order requester not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequesterAndReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_requester_req)"
+                    ]
+                  },
+                  "requesterNotFound": {
+                    "summary": "Unknown requester e-mail",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_REQUESTER_NOT_FOUND",
+                        "message": "Requester nobody@example.org does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_requester_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown receiving site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequesterAndReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteOfOtherInstitute": {
+                    "summary": "Receiving site of another institute",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_REQUESTER_RECV_SITE_INST",
+                        "message": "Requester Jane Doe does not belong to the same institute as the receiving site Partner Clinic."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequesterAndReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_requester_recv_site_inst)"
+                    ]
+                  },
+                  "futureDate": {
+                    "summary": "`creationDate` in the future or before the request date",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_CREATION_DATE",
+                        "message": "Order creation date is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setDistributionDate",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_creation_date)"
+                    ]
+                  },
+                  "distributorNotFound": {
+                    "summary": "Unknown distributor e-mail",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DISTRIBUTOR_NOT_FOUND",
+                        "message": "Distributor nobody@example.org does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_distributor_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "Unknown item specimen",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen DEMO-9999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "notInRequest": {
+                    "summary": "Item specimen not in the request",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPECIMEN_NOT_IN_REQ",
+                        "message": "Specimen DEMO-0001-WB does not exist in the request #999."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_specimen_not_in_req)"
+                    ]
+                  },
+                  "qtyRequired": {
+                    "summary": "Item without `quantity` (specimen has a quantity)",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_ITEM_QTY_REQ",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution quantity is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_item_qty_req)"
+                    ]
+                  },
+                  "badQty": {
+                    "summary": "Negative `quantity`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_ITEM_INVALID_QTY",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution quantity is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_item_invalid_qty)"
+                    ]
+                  },
+                  "badCost": {
+                    "summary": "Negative `cost`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_COST",
+                        "message": "Specimen (order item) DEMO-0001-WB cost -5 is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_cost)"
+                    ]
+                  },
+                  "itemStatusRequired": {
+                    "summary": "Item without `status`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_ITEM_STATUS_REQ",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution status is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItemStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_item_status_req)"
+                    ]
+                  },
+                  "badItemStatus": {
+                    "summary": "Item `status` not DISTRIBUTED or DISTRIBUTED_AND_CLOSED",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_SPECIMEN_STATUS",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution status RETURNED is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItemStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_specimen_status)"
+                    ]
+                  },
+                  "duplicates": {
+                    "summary": "A specimen listed twice (labels in brackets)",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DUPLICATE_SPECIMENS",
+                        "message": "The order has duplicate specimens [DEMO-0001-WB]."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItems",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_duplicate_specimens)"
+                    ]
+                  },
+                  "noItems": {
+                    "summary": "No items, list or reserved specimens",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NO_SPECIMENS_TO_DIST",
+                        "message": "No specimens in the order to distribute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItems",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_no_specimens_to_dist)"
+                    ]
+                  },
+                  "statusRequired": {
+                    "summary": "`status` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_STATUS_REQ",
+                        "message": "Order status not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_status_req)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`status` not PENDING or EXECUTED",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_STATUS",
+                        "message": "Order status SHIPPED is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_status)"
+                    ]
+                  },
+                  "badActivityStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "`name` in use",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DUP_NAME",
+                        "message": "A order DEMO-ORDER-1 with the same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_dup_name)"
+                    ]
+                  },
+                  "listDenied": {
+                    "summary": "The caller cannot use the specimen list",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "notAccessible": {
+                    "summary": "Specimens the caller cannot read",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPECIMEN_DOES_NOT_EXIST",
+                        "message": "Specimens DEMO-0002-WB are either not accessible or do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureSpecimensAccessibility",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_specimen_does_not_exist)"
+                    ]
+                  },
+                  "closed": {
+                    "summary": "Closed specimen",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_CLOSED_SPECIMENS",
+                        "message": "Specimen DEMO-0001-WB cannot be distributed since it is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(specimens)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_closed_specimens)"
+                    ]
+                  },
+                  "otherDp": {
+                    "summary": "Reserved for another DP",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPMN_RESV_FOR_OTH_DPS",
+                        "message": "Specimen DEMO-0001-WB is reserved for distribution to other distribution protocols."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_spmn_resv_for_oth_dps)"
+                    ]
+                  },
+                  "notAtSites": {
+                    "summary": "Specimen not at a distributing site",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_SPECIMENS_FOR_DP",
+                        "message": "Specimens DEMO-0001-WB do not belong to the distributing sites of the protocol DEMO-DP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_specimens_for_dp)"
+                    ]
+                  },
+                  "denied": {
+                    "summary": "Caller may not distribute from the specimen's site",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPMNS_DENIED",
+                        "message": "You do not have sufficient rights to distribute the specimens DEMO-0001-WB."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_spmns_denied)"
+                    ]
+                  },
+                  "emptyList": {
+                    "summary": "The specimen list is empty",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NO_SPMNS_IN_LIST",
+                        "message": "The specimen cart Pilot study cart is either empty or none of the specimens in the cart are accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(order)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_no_spmns_in_list)"
+                    ]
+                  },
+                  "noReserved": {
+                    "summary": "No specimens reserved for the DP",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NO_SPMNS_RESV_FOR_DP",
+                        "message": "Either no specimens are reserved for distribution to the protocol DEMO-DP or the reserved specimens are not accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(order)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_no_spmns_resv_for_dp)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateDistributionOrderRights,ensureUpdateDistributionOrderRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getReadAccessSpecimenSiteCps",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "requestClosed": {
+                    "summary": "The request is closed",
+                    "value": [
+                      {
+                        "code": "SPMN_REQ_CLOSED",
+                        "message": "Specimen request 999 is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#createOrder",
+                      "WEB-INF/resources/errors/messages.properties (spmn_req_closed)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#createDistribution",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#createOrder,saveOrUpdateOrder,unwrap,distributeOrder,ensureValidSpecimens(order)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#createDistributionOrder",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionOrder.java#distribute"
+        ]
+      }
+    },
+    "/distribution-orders/{id}": {
+      "get": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "getDistribution",
+        "summary": "Get a distribution order",
+        "description": "Returns an order with its DP, requester, distributor and custom fields; `orderItems` is empty (use GET /distribution-orders/{id}/items).\n\nChecks, in order: the order exists (DIST_ORDER_NOT_FOUND); read rights on the order (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Order ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistribution (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionOrderDetail"
+                },
+                "examples": {
+                  "order": {
+                    "summary": "DEMO-ORDER-1",
+                    "value": {
+                      "id": 401,
+                      "name": "DEMO-ORDER-1",
+                      "distributionProtocol": {
+                        "id": 3,
+                        "title": "Demo Distribution Protocol",
+                        "shortTitle": "DEMO-DP",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "instituteName": "Demo Institute",
+                        "defReceivingSiteName": "Demo Hospital",
+                        "distributedSpecimensCount": 0,
+                        "coordinators": [],
+                        "irbId": "DP-IRB-01",
+                        "activityStatus": "Active",
+                        "distributingSites": {
+                          "Demo Institute": [
+                            "Demo Hospital"
+                          ]
+                        }
+                      },
+                      "instituteName": "Demo Institute",
+                      "siteId": 3,
+                      "siteName": "Demo Hospital",
+                      "requester": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "creationDate": 1733650200000,
+                      "executionDate": 1733650200000,
+                      "status": "EXECUTED",
+                      "specimenCnt": 0,
+                      "distributor": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "trackingUrl": null,
+                      "comments": "Pilot shipment",
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": "Active",
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": true,
+                      "checkout": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown order ID",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NOT_FOUND",
+                        "message": "Order specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrder(orderId, orderName)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadDistributionOrderRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getDistribution",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrder,getOrder(orderId, orderName)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderDetail.java#from"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "updateDistribution",
+        "summary": "Update a distribution order",
+        "description": "Replaces the order's properties with the request body and returns the order; the path `{id}` identifies it. The body is validated like a new order. Changing `status` from `PENDING` to `EXECUTED` distributes the order. With `copyItemsFromExistingOrder` `true` the stored items are kept instead of `orderItems`.\n\nAn order that is already `EXECUTED` keeps its items, DP and distribution; only the other properties (such as `name`, requester, site, dates, comments, custom fields) change.\n\n**What is distributed:** the specimens of `specimenList` (by `id`), else all specimens reserved for the DP (`allReservedSpmns` `true`), else `orderItems`. Each item names a specimen (`id`, else `cpShortTitle` with `label` or `barcode`), a `quantity` (required when the specimen has an available quantity, unless `distributeAvailableQty` is `true`), an optional `cost` and a `status` (see the item schema). An item with a `holdingLocation` name is stored in that container and closed. A specimen may appear once.\n\n**Other input:** `name` (unique), `distributionProtocol` (`id`, else `shortTitle`; taken from `request` when the approved request has a DP; must be neither closed nor expired), `requester` (`id`, else `emailAddress`, else `loginName` with `domain`; required) and the receiving site (`siteId`, else `siteName`; same institute as the requester). `creationDate` (not in the future) and `executionDate` default to now; `distributor` defaults to the caller. With `clearListId` and `clearListMode` (`ALL`, `DISTRIBUTED`, `NONE`) a specimen list is cleared after distribution. Input errors are returned together.\n\n**Status:** `PENDING` saves the order; `EXECUTED` also distributes it (quantities are deducted, the specimens' status changes, labels are printed and the request is closed when fulfilled).\n\n**Specimens** (errors returned together): the caller must be able to read them, they must be active, not reserved for another DP and at the DP's distributing sites, and pass the distribution checks (such as consents).\n\n**Waiting:** with `async` `true` the call waits up to 5 seconds; if the work is not done by then it returns an order with only `completed` `false` (and defaults), and the work goes on (errors are then e-mailed). Otherwise it waits for the result.\n\nChecks, in order: the order exists (DIST_ORDER_NOT_FOUND); update rights on the order as stored and as sent (RBAC_ACCESS_DENIED); input as on create; a unique name (DIST_ORDER_DUP_NAME); access to the specimen list (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); read rights on some specimens (RBAC_ACCESS_DENIED); for an order not yet executed, the specimens as on create.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Order ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#updateDistribution (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DistributionOrderDetail"
+              },
+              "examples": {
+                "execute": {
+                  "summary": "Execute a pending order (status change)",
+                  "value": {
+                    "name": "DEMO-ORDER-1",
+                    "distributionProtocol": {
+                      "shortTitle": "DEMO-DP"
+                    },
+                    "requester": {
+                      "id": 12
+                    },
+                    "siteName": "Demo Hospital",
+                    "status": "EXECUTED",
+                    "comments": "Pilot shipment",
+                    "orderItems": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB"
+                        },
+                        "quantity": 1.5,
+                        "status": "DISTRIBUTED"
+                      }
+                    ]
+                  }
+                },
+                "comments": {
+                  "summary": "Change the comments of an executed order",
+                  "value": {
+                    "name": "DEMO-ORDER-1",
+                    "distributionProtocol": {
+                      "shortTitle": "DEMO-DP"
+                    },
+                    "requester": {
+                      "id": 12
+                    },
+                    "siteName": "Demo Hospital",
+                    "status": "EXECUTED",
+                    "comments": "Received in good condition",
+                    "orderItems": [
+                      {
+                        "specimen": {
+                          "cpShortTitle": "DEMO-CP",
+                          "label": "DEMO-0001-WB"
+                        },
+                        "quantity": 1.5,
+                        "status": "DISTRIBUTED"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionOrderDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Executed",
+                    "value": {
+                      "id": 401,
+                      "name": "DEMO-ORDER-1",
+                      "distributionProtocol": {
+                        "id": 3,
+                        "title": "Demo Distribution Protocol",
+                        "shortTitle": "DEMO-DP",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "instituteName": "Demo Institute",
+                        "defReceivingSiteName": "Demo Hospital",
+                        "distributedSpecimensCount": 0,
+                        "coordinators": [],
+                        "irbId": "DP-IRB-01",
+                        "activityStatus": "Active",
+                        "distributingSites": {
+                          "Demo Institute": [
+                            "Demo Hospital"
+                          ]
+                        }
+                      },
+                      "instituteName": "Demo Institute",
+                      "siteId": 3,
+                      "siteName": "Demo Hospital",
+                      "requester": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "creationDate": 1733650200000,
+                      "executionDate": 1733650200000,
+                      "status": "EXECUTED",
+                      "specimenCnt": 0,
+                      "distributor": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "trackingUrl": null,
+                      "comments": "Pilot shipment",
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": "Active",
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": true,
+                      "checkout": false
+                    }
+                  },
+                  "stillRunning": {
+                    "summary": "async=true and not done in 5 seconds",
+                    "value": {
+                      "id": null,
+                      "name": null,
+                      "distributionProtocol": null,
+                      "instituteName": null,
+                      "siteId": null,
+                      "siteName": null,
+                      "requester": null,
+                      "creationDate": null,
+                      "executionDate": null,
+                      "status": null,
+                      "specimenCnt": 0,
+                      "distributor": null,
+                      "trackingUrl": null,
+                      "comments": null,
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": null,
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": false,
+                      "checkout": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown order ID",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NOT_FOUND",
+                        "message": "Order specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrder(orderId, orderName)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_not_found)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NAME_REQUIRED",
+                        "message": "Order name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_name_required)"
+                    ]
+                  },
+                  "requestNotFound": {
+                    "summary": "Unknown `request.id`",
+                    "value": [
+                      {
+                        "code": "SPMN_REQ_NOT_FOUND",
+                        "message": "Specimen request 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequest",
+                      "WEB-INF/resources/errors/messages.properties (spmn_req_not_found)"
+                    ]
+                  },
+                  "requestNotApproved": {
+                    "summary": "The request is not approved",
+                    "value": [
+                      {
+                        "code": "SPMN_REQ_NOT_APPROVED",
+                        "message": "Specimen request 999 is not approved."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequest",
+                      "WEB-INF/resources/errors/messages.properties (spmn_req_not_approved)"
+                    ]
+                  },
+                  "listNotFound": {
+                    "summary": "Unknown `specimenList.id`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "dpRequired": {
+                    "summary": "`distributionProtocol` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DP_REQUIRED",
+                        "message": "Distribution protocol is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setDistributionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_dp_required)"
+                    ]
+                  },
+                  "dpNotFound": {
+                    "summary": "Unknown DP short title",
+                    "value": [
+                      {
+                        "code": "DP_NOT_FOUND",
+                        "message": "Distribution protocol UNKNOWN-DP does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setDistributionProtocol",
+                      "WEB-INF/resources/errors/messages.properties (dp_not_found)"
+                    ]
+                  },
+                  "dpClosed": {
+                    "summary": "The DP is closed",
+                    "value": [
+                      {
+                        "code": "DP_CLOSED",
+                        "message": "Distribution protocol DEMO-DP has been closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#ensureValidDp",
+                      "WEB-INF/resources/errors/messages.properties (dp_closed)"
+                    ]
+                  },
+                  "dpExpired": {
+                    "summary": "The DP end date has passed",
+                    "value": [
+                      {
+                        "code": "DP_EXPIRED",
+                        "message": "Distribution protocol DEMO-DP has expired, please contact administrator."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#ensureValidDp",
+                      "WEB-INF/resources/errors/messages.properties (dp_expired)"
+                    ]
+                  },
+                  "requesterRequired": {
+                    "summary": "`requester` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_REQUESTER_REQ",
+                        "message": "Order requester not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequesterAndReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_requester_req)"
+                    ]
+                  },
+                  "requesterNotFound": {
+                    "summary": "Unknown requester e-mail",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_REQUESTER_NOT_FOUND",
+                        "message": "Requester nobody@example.org does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_requester_not_found)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown receiving site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequesterAndReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "siteOfOtherInstitute": {
+                    "summary": "Receiving site of another institute",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_REQUESTER_RECV_SITE_INST",
+                        "message": "Requester Jane Doe does not belong to the same institute as the receiving site Partner Clinic."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setRequesterAndReceivingSite",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_requester_recv_site_inst)"
+                    ]
+                  },
+                  "futureDate": {
+                    "summary": "`creationDate` in the future or before the request date",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_CREATION_DATE",
+                        "message": "Order creation date is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setDistributionDate",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_creation_date)"
+                    ]
+                  },
+                  "distributorNotFound": {
+                    "summary": "Unknown distributor e-mail",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DISTRIBUTOR_NOT_FOUND",
+                        "message": "Distributor nobody@example.org does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getUser",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_distributor_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "Unknown item specimen",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen DEMO-9999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "notInRequest": {
+                    "summary": "Item specimen not in the request",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPECIMEN_NOT_IN_REQ",
+                        "message": "Specimen DEMO-0001-WB does not exist in the request #999."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_specimen_not_in_req)"
+                    ]
+                  },
+                  "qtyRequired": {
+                    "summary": "Item without `quantity` (specimen has a quantity)",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_ITEM_QTY_REQ",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution quantity is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_item_qty_req)"
+                    ]
+                  },
+                  "badQty": {
+                    "summary": "Negative `quantity`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_ITEM_INVALID_QTY",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution quantity is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_item_invalid_qty)"
+                    ]
+                  },
+                  "badCost": {
+                    "summary": "Negative `cost`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_COST",
+                        "message": "Specimen (order item) DEMO-0001-WB cost -5 is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#getOrderItem",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_cost)"
+                    ]
+                  },
+                  "itemStatusRequired": {
+                    "summary": "Item without `status`",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_ITEM_STATUS_REQ",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution status is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItemStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_item_status_req)"
+                    ]
+                  },
+                  "badItemStatus": {
+                    "summary": "Item `status` not DISTRIBUTED or DISTRIBUTED_AND_CLOSED",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_SPECIMEN_STATUS",
+                        "message": "Specimen (order item) DEMO-0001-WB distribution status RETURNED is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItemStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_specimen_status)"
+                    ]
+                  },
+                  "duplicates": {
+                    "summary": "A specimen listed twice (labels in brackets)",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DUPLICATE_SPECIMENS",
+                        "message": "The order has duplicate specimens [DEMO-0001-WB]."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItems",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_duplicate_specimens)"
+                    ]
+                  },
+                  "noItems": {
+                    "summary": "No items, list or reserved specimens",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NO_SPECIMENS_TO_DIST",
+                        "message": "No specimens in the order to distribute."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setOrderItems",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_no_specimens_to_dist)"
+                    ]
+                  },
+                  "statusRequired": {
+                    "summary": "`status` missing",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_STATUS_REQ",
+                        "message": "Order status not specified."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_status_req)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`status` not PENDING or EXECUTED",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_STATUS",
+                        "message": "Order status SHIPPED is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setStatus",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_status)"
+                    ]
+                  },
+                  "badActivityStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "`name` in use",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_DUP_NAME",
+                        "message": "A order DEMO-ORDER-1 with the same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureUniqueConstraints",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_dup_name)"
+                    ]
+                  },
+                  "listDenied": {
+                    "summary": "The caller cannot use the specimen list",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "notAccessible": {
+                    "summary": "Specimens the caller cannot read",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPECIMEN_DOES_NOT_EXIST",
+                        "message": "Specimens DEMO-0002-WB are either not accessible or do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureSpecimensAccessibility",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_specimen_does_not_exist)"
+                    ]
+                  },
+                  "closed": {
+                    "summary": "Closed specimen",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_CLOSED_SPECIMENS",
+                        "message": "Specimen DEMO-0001-WB cannot be distributed since it is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(specimens)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_closed_specimens)"
+                    ]
+                  },
+                  "otherDp": {
+                    "summary": "Reserved for another DP",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPMN_RESV_FOR_OTH_DPS",
+                        "message": "Specimen DEMO-0001-WB is reserved for distribution to other distribution protocols."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_spmn_resv_for_oth_dps)"
+                    ]
+                  },
+                  "notAtSites": {
+                    "summary": "Specimen not at a distributing site",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_INVALID_SPECIMENS_FOR_DP",
+                        "message": "Specimens DEMO-0001-WB do not belong to the distributing sites of the protocol DEMO-DP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_invalid_specimens_for_dp)"
+                    ]
+                  },
+                  "denied": {
+                    "summary": "Caller may not distribute from the specimen's site",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_SPMNS_DENIED",
+                        "message": "You do not have sufficient rights to distribute the specimens DEMO-0001-WB."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureDpValidity",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_spmns_denied)"
+                    ]
+                  },
+                  "emptyList": {
+                    "summary": "The specimen list is empty",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NO_SPMNS_IN_LIST",
+                        "message": "The specimen cart Pilot study cart is either empty or none of the specimens in the cart are accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(order)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_no_spmns_in_list)"
+                    ]
+                  },
+                  "noReserved": {
+                    "summary": "No specimens reserved for the DP",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NO_SPMNS_RESV_FOR_DP",
+                        "message": "Either no specimens are reserved for distribution to the protocol DEMO-DP or the reserved specimens are not accessible."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#ensureValidSpecimens(order)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_no_spmns_resv_for_dp)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateDistributionOrderRights,ensureUpdateDistributionOrderRights",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getReadAccessSpecimenSiteCps",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#updateDistribution",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#updateOrder,saveOrUpdateOrder,unwrap,distributeOrder",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionOrderFactoryImpl.java#createDistributionOrder",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionOrder.java#update,distribute"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "deleteOrder",
+        "summary": "Delete a distribution order",
+        "description": "Deletes an order and returns it as deleted: `activityStatus` is `Disabled` and `name` gets the suffix `_` plus the deletion time in epoch milliseconds. Distributed items are undone (the specimens get their distributed quantity back) and a fulfilled request is reopened. The call waits up to 5 seconds; if the work is not done by then it returns an order with only `completed` `false`, and the work goes on (errors are then e-mailed).\n\nChecks, in order: the order exists (DIST_ORDER_NOT_FOUND); delete rights on the order (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Order ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#deleteOrder (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistributionOrderDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 401,
+                      "name": "DEMO-ORDER-1_1736000000000",
+                      "distributionProtocol": {
+                        "id": 3,
+                        "title": "Demo Distribution Protocol",
+                        "shortTitle": "DEMO-DP",
+                        "principalInvestigator": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "startDate": 1733650200000,
+                        "instituteName": "Demo Institute",
+                        "defReceivingSiteName": "Demo Hospital",
+                        "distributedSpecimensCount": 0,
+                        "coordinators": [],
+                        "irbId": "DP-IRB-01",
+                        "activityStatus": "Active",
+                        "distributingSites": {
+                          "Demo Institute": [
+                            "Demo Hospital"
+                          ]
+                        }
+                      },
+                      "instituteName": "Demo Institute",
+                      "siteId": 3,
+                      "siteName": "Demo Hospital",
+                      "requester": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "creationDate": 1733650200000,
+                      "executionDate": 1733650200000,
+                      "status": "EXECUTED",
+                      "specimenCnt": 0,
+                      "distributor": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "trackingUrl": null,
+                      "comments": "Pilot shipment",
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": "Disabled",
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": true,
+                      "checkout": false
+                    }
+                  },
+                  "stillRunning": {
+                    "summary": "Not done in 5 seconds",
+                    "value": {
+                      "id": null,
+                      "name": null,
+                      "distributionProtocol": null,
+                      "instituteName": null,
+                      "siteId": null,
+                      "siteName": null,
+                      "requester": null,
+                      "creationDate": null,
+                      "executionDate": null,
+                      "status": null,
+                      "specimenCnt": 0,
+                      "distributor": null,
+                      "trackingUrl": null,
+                      "comments": null,
+                      "request": null,
+                      "specimenList": null,
+                      "allReservedSpmns": null,
+                      "clearListId": null,
+                      "clearListMode": null,
+                      "orderItems": [],
+                      "activityStatus": null,
+                      "extraAttrs": null,
+                      "extensionDetail": null,
+                      "orderItem": null,
+                      "async": false,
+                      "completed": false,
+                      "checkout": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown order ID",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NOT_FOUND",
+                        "message": "Order specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrder(orderId, orderName)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteDistributionOrderRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#deleteOrder",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#deleteOrder,deleteOrder(orderId),unwrap",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionOrder.java#delete",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    },
+    "/distribution-orders/{id}/report": {
+      "get": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "exportDistributionReport",
+        "summary": "Export the distribution report of an order",
+        "description": "Runs the DP's report query (else the query of the `distribution_report_query` setting) for the order's specimens and writes a CSV file with the order details as header lines. The call waits up to 30 seconds. Download the file with GET /query/export?fileId=<dataFile>.\n\nChecks, in order: the order exists (DIST_ORDER_NOT_FOUND); read rights on the order (RBAC_ACCESS_DENIED); a report query is configured (DIST_ORDER_RPT_TMPL_NOT_CONFIGURED); read rights on queries (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Order ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#exportDistributionReport (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Export result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/QueryDataExportResult"
+                },
+                "examples": {
+                  "done": {
+                    "summary": "Done",
+                    "value": {
+                      "dataFile": "order_401_3f2b9c1e-0000-0000-0000-000000000000",
+                      "completed": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown order ID",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NOT_FOUND",
+                        "message": "Order specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#exportReport",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadDistributionOrderRights,ensureReadQueryRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noReport": {
+                    "summary": "No report query",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_RPT_TMPL_NOT_CONFIGURED",
+                        "message": "Order report is not configured in the distribution protocol DEMO-DP or system settings."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#exportReport",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_rpt_tmpl_not_configured)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#exportDistributionReport",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#exportReport,getReportQuery,exportReport(order, report, waitForCompletion)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#exportQueryData,exportData"
+        ]
+      }
+    },
+    "/distribution-orders/{id}/items": {
+      "get": {
+        "tags": [
+          "Distribution Orders"
+        ],
+        "operationId": "getOrderItems",
+        "summary": "List the items of a distribution order",
+        "description": "Returns the order's items in ID order, one page at a time, each with its specimen.\n\nChecks, in order: the order exists (DIST_ORDER_NOT_FOUND); read rights on the order (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Order ID.",
+            "example": 401,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getOrderItems (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "storedInDistributionContainer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only items stored in a distribution container.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getOrderItems"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getOrderItems"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getOrderItems"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DistributionOrderItemDetail"
+                  }
+                },
+                "examples": {
+                  "items": {
+                    "summary": "One item (specimen left out here)",
+                    "value": [
+                      {
+                        "id": 451,
+                        "orderId": 401,
+                        "orderName": "DEMO-ORDER-1",
+                        "specimen": null,
+                        "specimenLocation": null,
+                        "quantity": 1.5,
+                        "cost": null,
+                        "label": null,
+                        "holdingLocation": null,
+                        "printLabel": false,
+                        "status": "DISTRIBUTED"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown order ID",
+                    "value": [
+                      {
+                        "code": "DIST_ORDER_NOT_FOUND",
+                        "message": "Order specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrder(orderId, orderName)",
+                      "WEB-INF/resources/errors/messages.properties (dist_order_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadDistributionOrderRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "storedInDistributionContainer is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"storedInDistributionContainer\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/DistributionOrderController.java#getOrderItems",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/DistributionOrderServiceImpl.java#getOrderItems",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/DistributionOrderDaoImpl.java#getOrderItems",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderItemDetail.java#from"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DistributionOrderSummary": {
+        "type": "object",
+        "description": "Distribution order summary. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Order ID. Ignored on create; replaced by the path on update.",
+            "format": "int64",
+            "example": 401
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Order name, unique. Required on input.",
+            "example": "DEMO-ORDER-1"
+          },
+          "distributionProtocol": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/DistributionProtocolDetail"
+              }
+            ],
+            "nullable": true,
+            "description": "DP. Input: `id`, else `shortTitle`."
+          },
+          "instituteName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Receiving institute (of the requester).",
+            "readOnly": true
+          },
+          "siteId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Receiving site ID. Input: identifies the site.",
+            "format": "int64"
+          },
+          "siteName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Receiving site name. Input: identifies the site when `siteId` is not given."
+          },
+          "requester": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Requester. Required on input."
+          },
+          "creationDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Creation date; default now, not in the future. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true
+          },
+          "executionDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Execution date; default now. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "description": "Order status. Required on input.",
+            "enum": [
+              "PENDING",
+              "EXECUTED",
+              null
+            ]
+          },
+          "specimenCnt": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Number of items in the list with `includeStats=true`; otherwise 0."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderSummary.java (no @JsonInclude: nulls are serialised)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderSummary.java#fromTo",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/DistributionOrderDaoImpl.java#getDoSummary"
+        ]
+      },
+      "DistributionOrderDetail": {
+        "description": "Distribution order: all DistributionOrderSummary properties plus the ones below. Properties without a value are returned as `null`.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DistributionOrderSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "distributor": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                  }
+                ],
+                "nullable": true,
+                "description": "Distributor; default the caller."
+              },
+              "trackingUrl": {
+                "type": "string",
+                "nullable": true,
+                "description": "Shipment tracking URL."
+              },
+              "comments": {
+                "type": "string",
+                "nullable": true,
+                "description": "Comments."
+              },
+              "request": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SpecimenRequestSummary"
+                  }
+                ],
+                "nullable": true,
+                "description": "Approved specimen request the order fulfils. Input: `id`."
+              },
+              "specimenList": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/SpecimenListSummary"
+                  }
+                ],
+                "nullable": true,
+                "description": "Specimen list to distribute. Input: `id`."
+              },
+              "allReservedSpmns": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "Distribute all specimens reserved for the DP."
+              },
+              "clearListId": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Specimen list to clear after distribution.",
+                "format": "int64"
+              },
+              "clearListMode": {
+                "type": "string",
+                "nullable": true,
+                "description": "What to clear from `clearListId`.",
+                "enum": [
+                  "ALL",
+                  "DISTRIBUTED",
+                  "NONE",
+                  null
+                ],
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionOrder.java#ClearListMode"
+              },
+              "orderItems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DistributionOrderItemDetail"
+                },
+                "description": "Items. Input: the specimens to distribute. Always empty in responses."
+              },
+              "activityStatus": {
+                "type": "string",
+                "nullable": true,
+                "description": "Status; default `Active`.",
+                "enum": [
+                  "Active",
+                  "Closed",
+                  "Disabled",
+                  null
+                ]
+              },
+              "extraAttrs": {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": true,
+                "readOnly": true,
+                "description": "Extra attributes set by plugins; otherwise `null`."
+              },
+              "extensionDetail": {
+                "allOf": [
+                  {
+                    "$ref": "openapi-core.json#/components/schemas/ExtensionDetail"
+                  }
+                ],
+                "nullable": true,
+                "description": "Custom fields of the order."
+              },
+              "orderItem": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/DistributionOrderItemDetail"
+                  }
+                ],
+                "nullable": true,
+                "readOnly": true,
+                "description": "Used by bulk import; `null`."
+              },
+              "async": {
+                "type": "boolean",
+                "default": false,
+                "description": "Input: wait at most 5 seconds for the result."
+              },
+              "completed": {
+                "type": "boolean",
+                "readOnly": true,
+                "description": "`false` when the work was still running when the call returned."
+              },
+              "copyItemsFromExistingOrder": {
+                "type": "boolean",
+                "default": false,
+                "writeOnly": true,
+                "description": "Update: keep the stored items."
+              },
+              "distributeAvailableQty": {
+                "type": "boolean",
+                "default": false,
+                "writeOnly": true,
+                "description": "Use the available quantity for items without `quantity`."
+              },
+              "checkout": {
+                "type": "boolean",
+                "default": false,
+                "description": "Check the specimens out."
+              }
+            }
+          }
+        ],
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderDetail.java (no @JsonInclude; async, completed, checkout are primitives; copyItemsFromExistingOrder and distributeAvailableQty are WRITE_ONLY)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderDetail.java#from(order, includeOrderItems)"
+        ]
+      },
+      "DistributionOrderItemDetail": {
+        "type": "object",
+        "description": "Distribution order item. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Item ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "orderId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Order ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "orderName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Order name.",
+            "readOnly": true
+          },
+          "specimen": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/SpecimenDetail"
+              }
+            ],
+            "nullable": true,
+            "description": "Specimen. Input: `id`, else `cpShortTitle` with `label` or `barcode`."
+          },
+          "specimenLocation": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where the specimen was when distributed.",
+            "readOnly": true
+          },
+          "quantity": {
+            "type": "number",
+            "nullable": true,
+            "description": "Quantity distributed."
+          },
+          "cost": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cost; not negative."
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "description": "Item label.",
+            "readOnly": true
+          },
+          "holdingLocation": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/StorageLocationSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Input: container (by `name`) to store the distributed specimen in; the item status becomes DISTRIBUTED_AND_CLOSED. Always `null` in responses."
+          },
+          "printLabel": {
+            "type": "boolean",
+            "default": false,
+            "description": "Print a label for the item."
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "description": "Item status. Input: `DISTRIBUTED` or `DISTRIBUTED_AND_CLOSED`, required.",
+            "enum": [
+              "DISTRIBUTED",
+              "DISTRIBUTED_AND_CLOSED",
+              "RETURNED",
+              null
+            ],
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionOrderItem.java#Status,isValidDistributionStatus"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderItemDetail.java (no @JsonInclude; printLabel is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionOrderItemDetail.java#from"
+        ]
+      },
+      "SpecimenRequestSummary": {
+        "type": "object",
+        "description": "Specimen request summary. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Request ID. Input: identifies the request.",
+            "format": "int64",
+            "example": 999
+          },
+          "catalogId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Catalog ID.",
+            "readOnly": true,
+            "format": "int64"
+          },
+          "catalogTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "Catalog title.",
+            "readOnly": true
+          },
+          "rmgId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Request manager group ID.",
+            "readOnly": true,
+            "format": "int64"
+          },
+          "rmgName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Request manager group.",
+            "readOnly": true
+          },
+          "requestorEmailId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Requester e-mail.",
+            "readOnly": true
+          },
+          "irbId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ethics ID.",
+            "readOnly": true
+          },
+          "dpId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "DP ID.",
+            "readOnly": true,
+            "format": "int64"
+          },
+          "dpShortTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "DP short title.",
+            "readOnly": true
+          },
+          "cpId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "CP ID.",
+            "readOnly": true,
+            "format": "int64"
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "nullable": true,
+            "description": "CP short title.",
+            "readOnly": true
+          },
+          "screeningStatus": {
+            "type": "string",
+            "nullable": true,
+            "description": "Screening status.",
+            "readOnly": true
+          },
+          "screeningComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Screening comments.",
+            "readOnly": true
+          },
+          "activityStatus": {
+            "type": "string",
+            "nullable": true,
+            "description": "Status.",
+            "readOnly": true
+          },
+          "requestor": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Requester."
+          },
+          "dateOfRequest": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Request date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true,
+            "readOnly": true
+          },
+          "dateOfScreening": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Screening date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true,
+            "readOnly": true
+          },
+          "screenedBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Screened by."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SpecimenRequestSummary.java (no @JsonInclude)"
+        ]
+      }
+    }
+  }
+}

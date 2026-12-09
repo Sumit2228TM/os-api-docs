@@ -1,0 +1,572 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Configuration module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Configuration",
+      "description": "Read and change system configuration settings, and read application properties.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ConfigurationController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/config-settings": {
+      "get": {
+        "tags": [
+          "Configuration"
+        ],
+        "operationId": "getConfigSettings",
+        "summary": "List configuration settings",
+        "description": "Returns the current configuration settings. With `module` and `property` both given, returns a list with that one setting; an unknown module or property gives a list with one object that has only `secured` (`false`). With only `module`, returns the settings of that module (an empty list for an unknown module). Without `module`, returns all settings. The values of secured settings are masked as `********`. Any signed-in user can call this.",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Module name.",
+            "example": "common",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ConfigurationController.java#getConfigSettings (@RequestParam(\"module\"))"
+          },
+          {
+            "name": "property",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Setting name; read only together with `module`.",
+            "example": "toast_disp_time",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ConfigurationController.java#getConfigSettings (@RequestParam(\"property\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigSettingDetail"
+                  }
+                },
+                "examples": {
+                  "one": {
+                    "summary": "module=common&property=toast_disp_time",
+                    "value": [
+                      {
+                        "module": "common",
+                        "name": "toast_disp_time",
+                        "value": "5",
+                        "type": "INT",
+                        "allowedValues": [],
+                        "displayNameCode": "common_toast_disp_time",
+                        "descCode": "common_toast_disp_time_desc",
+                        "activationDate": 1733650200000,
+                        "secured": false
+                      }
+                    ]
+                  },
+                  "module": {
+                    "summary": "module=common",
+                    "value": [
+                      {
+                        "module": "common",
+                        "name": "deploy_env",
+                        "value": "Test",
+                        "type": "STRING",
+                        "allowedValues": [],
+                        "displayNameCode": "common_deploy_env",
+                        "descCode": "common_deploy_env_desc",
+                        "activationDate": 1733650200000,
+                        "secured": false
+                      },
+                      {
+                        "module": "common",
+                        "name": "toast_disp_time",
+                        "value": "5",
+                        "type": "INT",
+                        "allowedValues": [],
+                        "displayNameCode": "common_toast_disp_time",
+                        "descCode": "common_toast_disp_time_desc",
+                        "activationDate": 1733650200000,
+                        "secured": false
+                      }
+                    ]
+                  },
+                  "unknown": {
+                    "summary": "Unknown module or property, with both given",
+                    "value": [
+                      {
+                        "secured": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ConfigurationController.java#getConfigSettings",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#getSettings,getSetting",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/ConfigSettingDetail.java#from"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Configuration"
+        ],
+        "operationId": "saveConfigSetting",
+        "summary": "Change a configuration setting",
+        "description": "Administrators only. Sets the value of an existing setting (identified by `module` and `name`) and returns the setting; other properties of the body are ignored. The previous value is kept in the setting history. An empty value is accepted (except for the log level). A non-empty value must be one of the setting's `allowedValues` when it has some, a number for `INT` and `FLOAT` settings, and for `FILE` settings the name of a file in the settings folder (or a `classpath:` resource). For the allowed HTML link origins setting the value is a list of origins, one per line.\n\nChecks, in order: the caller is an administrator (RBAC_ADMIN_RIGHTS_REQUIRED); the module has settings (CFG_MODULE_NOT_FOUND); the setting exists (CFG_SETTING_NOT_FOUND); the value (CFG_INVALID_SETTING_VALUE).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigSettingDetail"
+              },
+              "examples": {
+                "set": {
+                  "summary": "Show messages for 8 seconds",
+                  "value": {
+                    "module": "common",
+                    "name": "toast_disp_time",
+                    "value": "8"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The setting with its new value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigSettingDetail"
+                },
+                "examples": {
+                  "saved": {
+                    "summary": "Saved",
+                    "value": {
+                      "module": "common",
+                      "name": "toast_disp_time",
+                      "value": "8",
+                      "type": "INT",
+                      "allowedValues": [],
+                      "displayNameCode": "common_toast_disp_time",
+                      "descCode": "common_toast_disp_time_desc",
+                      "activationDate": 1736000000000,
+                      "secured": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: insufficient rights, or an unknown setting or invalid value. Branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notAdmin": {
+                    "summary": "Caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "RBAC_ADMIN_RIGHTS_REQUIRED",
+                        "message": "Admin rights required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserIsAdmin",
+                      "WEB-INF/resources/errors/messages.properties (rbac_admin_rights_required)"
+                    ]
+                  },
+                  "moduleNotFound": {
+                    "summary": "Unknown module",
+                    "value": [
+                      {
+                        "code": "CFG_MODULE_NOT_FOUND",
+                        "message": "Settings for module do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#saveSetting",
+                      "WEB-INF/resources/errors/messages.properties (cfg_module_not_found)"
+                    ]
+                  },
+                  "settingNotFound": {
+                    "summary": "Unknown setting name",
+                    "value": [
+                      {
+                        "code": "CFG_SETTING_NOT_FOUND",
+                        "message": "Setting does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#saveSetting",
+                      "WEB-INF/resources/errors/messages.properties (cfg_setting_not_found)"
+                    ]
+                  },
+                  "invalidValue": {
+                    "summary": "Not a number for an INT setting",
+                    "value": [
+                      {
+                        "code": "CFG_INVALID_SETTING_VALUE",
+                        "message": "Setting value eight is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#saveSetting,isValidSetting",
+                      "WEB-INF/resources/errors/messages.properties (cfg_invalid_setting_value)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ConfigurationController.java#saveConfigSetting",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#saveSetting,isValidSetting,createSetting"
+        ]
+      }
+    },
+    "/config-settings/app-props": {
+      "get": {
+        "tags": [
+          "Configuration"
+        ],
+        "operationId": "getAppProps",
+        "summary": "Get application properties (About)",
+        "description": "Returns the build version and date, installed plugins and the settings the user interface needs before and after sign-in. No sign-in is needed. The application version is `build_version`.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Application properties.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppProps"
+                },
+                "examples": {
+                  "about": {
+                    "summary": "About",
+                    "value": {
+                      "plugins": [
+                        "demo-plugin"
+                      ],
+                      "pluginsDetail": [
+                        {
+                          "os-plugin-name": "demo-plugin",
+                          "built-on": "2026-10-30",
+                          "commit": "abc1234",
+                          "version": "1.0"
+                        }
+                      ],
+                      "build_version": "v12.0",
+                      "build_date": "2026-10-30",
+                      "build_commit_revision": "c196570",
+                      "cp_coding_enabled": false,
+                      "auto_empi_enabled": false,
+                      "uid_mandatory": false,
+                      "feedback_enabled": true,
+                      "mrn_restriction_enabled": false,
+                      "deploy_env": "Test",
+                      "user_sign_up": true,
+                      "forgot_password": true,
+                      "toast_disp_time": 5,
+                      "default_domain": "openspecimen",
+                      "not_specified": "Not Specified",
+                      "queryDiagnosticsEnabled": true,
+                      "searchDelay": 1000,
+                      "allowHtmlMarkup": true,
+                      "allowedHtmlLinkOrigins": [],
+                      "auditEnabled": "true",
+                      "localAccountSignups": true,
+                      "caseInsensitiveSearch": false,
+                      "osDomainApiOnly": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ConfigurationController.java#getAppProps",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#getAppProps",
+          "WEB-INF/applicationContext.xml (GET /config-settings/app-props needs no authentication)"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ConfigSettingDetail": {
+        "type": "object",
+        "description": "A configuration setting. Null properties are omitted.",
+        "properties": {
+          "module": {
+            "type": "string",
+            "description": "Module name. Input: required.",
+            "example": "common"
+          },
+          "name": {
+            "type": "string",
+            "description": "Setting name. Input: required.",
+            "example": "toast_disp_time"
+          },
+          "value": {
+            "type": "string",
+            "description": "Current value, as text; `********` for secured settings. Input: the new value.",
+            "example": "5"
+          },
+          "type": {
+            "type": "string",
+            "readOnly": true,
+            "enum": [
+              "INT",
+              "FLOAT",
+              "STRING",
+              "BOOLEAN",
+              "CHAR",
+              "FILE"
+            ],
+            "description": "Data type.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/ConfigProperty.java#DataType"
+          },
+          "uiType": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Input widget used by the user interface."
+          },
+          "allowedValues": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed values; empty when any value of the type is allowed."
+          },
+          "displayNameCode": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Message key of the display name."
+          },
+          "descCode": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Message key of the description."
+          },
+          "activationDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the value was set. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "activatedBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Not returned by these operations.",
+            "readOnly": true
+          },
+          "secured": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "The value is masked. Always present."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/ConfigSettingDetail.java (@JsonInclude(NON_ABSENT); secured is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/ConfigSettingDetail.java#from(setting, includeActivatedBy)"
+        ]
+      },
+      "AppProps": {
+        "type": "object",
+        "description": "Application properties. Settings that are not set are `null`.",
+        "properties": {
+          "plugins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the installed plugins."
+          },
+          "pluginsDetail": {
+            "type": "array",
+            "description": "Installed plugins.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/PluginManager.java#addPlugin",
+            "items": {
+              "type": "object",
+              "description": "Plugin; a missing attribute is `unknown`.",
+              "properties": {
+                "os-plugin-name": {
+                  "type": "string"
+                },
+                "built-on": {
+                  "type": "string"
+                },
+                "commit": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "build_version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Application version."
+          },
+          "build_date": {
+            "type": "string",
+            "nullable": true,
+            "description": "Build date."
+          },
+          "build_commit_revision": {
+            "type": "string",
+            "nullable": true,
+            "description": "Source revision of the build."
+          },
+          "cp_coding_enabled": {
+            "type": "boolean",
+            "description": "CP codes are enabled."
+          },
+          "auto_empi_enabled": {
+            "type": "boolean",
+            "description": "eMPI numbers are generated (an eMPI format or generator is set)."
+          },
+          "uid_mandatory": {
+            "type": "boolean",
+            "description": "Participant UID is required."
+          },
+          "feedback_enabled": {
+            "type": "boolean",
+            "description": "Feedback is enabled."
+          },
+          "mrn_restriction_enabled": {
+            "type": "boolean",
+            "description": "MRN site restriction is enabled."
+          },
+          "deploy_env": {
+            "type": "string",
+            "nullable": true,
+            "description": "Deployment environment label."
+          },
+          "user_sign_up": {
+            "type": "boolean",
+            "description": "Users can sign up."
+          },
+          "forgot_password": {
+            "type": "boolean",
+            "description": "Users can reset a forgotten password."
+          },
+          "toast_disp_time": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Seconds a message is shown."
+          },
+          "default_domain": {
+            "type": "string",
+            "nullable": true,
+            "description": "Default authentication domain."
+          },
+          "not_specified": {
+            "type": "string",
+            "nullable": true,
+            "description": "Text used for \"not specified\" values."
+          },
+          "queryDiagnosticsEnabled": {
+            "type": "boolean",
+            "description": "Query diagnostics are available (MySQL database)."
+          },
+          "searchDelay": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Delay before a search runs, in milliseconds."
+          },
+          "allowHtmlMarkup": {
+            "type": "boolean",
+            "description": "HTML markup is allowed in forms."
+          },
+          "allowedHtmlLinkOrigins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Origins HTML links may point to; empty when the setting is invalid."
+          },
+          "auditEnabled": {
+            "type": "string",
+            "nullable": true,
+            "description": "Auditing is enabled (`true` or `false`, as text)."
+          },
+          "localAccountSignups": {
+            "type": "boolean",
+            "description": "Sign-ups to the local domain are allowed."
+          },
+          "caseInsensitiveSearch": {
+            "type": "boolean",
+            "description": "Searches ignore case (not MySQL)."
+          },
+          "osDomainApiOnly": {
+            "type": "boolean",
+            "description": "Value of the auth module setting `opsmn_domain_api_only` (default `false`)."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/ConfigurationServiceImpl.java#getAppProps,isAutoEmpiEnabled",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/AuthUtil.java#isOpenSpecimenDomainApiOnly"
+        ]
+      }
+    }
+  }
+}

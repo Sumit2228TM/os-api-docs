@@ -1,0 +1,832 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Bulk Import module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Bulk Import",
+      "description": "Import records from CSV files: upload a file, start a job, follow its status and download the result.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/import-jobs/input-file": {
+      "post": {
+        "tags": [
+          "Bulk Import"
+        ],
+        "operationId": "uploadJobInputFile",
+        "summary": "Upload a CSV (or ZIP) file for an import job",
+        "description": "Step 1 of a bulk import. Uploads the input file as multipart form data (part `file`) and returns a `fileId` to pass to POST /import-jobs. The file can be a CSV file or a ZIP file that contains one. The `fileId` can only be used by the user who uploaded it.\n\n**Access:** bulk import rights (RBAC_ACCESS_DENIED). A missing `file` part fails with an `application/problem+json` body.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "CSV file, or ZIP file containing a CSV file."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportFileUpload"
+                },
+                "examples": {
+                  "uploaded": {
+                    "summary": "Uploaded",
+                    "value": {
+                      "fileId": "12-6f1c2a9e-4b7d-4c1e-9a3f-2d5e8b7c1a04",
+                      "filename": "specimens.csv"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#uploadImportJobFile (isBulkImportAllowed)",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "missingPart": {
+                    "summary": "file part not sent",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "Required part 'file' is not present.",
+                      "instance": "/openspecimen/rest/ng/import-jobs/input-file"
+                    },
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleExceptionInternal (MissingServletRequestPartException: Spring default ProblemDetail body)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#uploadJobInputFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#uploadImportJobFile (fileId = <user id>-<UUID>)"
+        ]
+      }
+    },
+    "/import-jobs": {
+      "post": {
+        "tags": [
+          "Bulk Import"
+        ],
+        "operationId": "createImportJob",
+        "summary": "Start an import job",
+        "description": "Step 2 of a bulk import. Creates a job that imports the uploaded file (`inputFileId` from POST /import-jobs/input-file) as records of `objectType`, and queues it. The job runs in the background: follow it with GET /import-jobs/{id} and download the per-row result with GET /import-jobs/{id}/output.\n\n`objectType` is the name of an import template, e.g. `participant`, `cpr`, `visit`, `specimen`, `user`, `site`. See ImportDetail for `importType`, `csvType` and the format defaults.\n\n**The job is not always created.** When the file's columns do not match the template (with `validateColumns: true`), or the file has more rows than allowed (online limit: setting `online_import_job_size_limit`, default 1000, unless `offlineQueue` is set; one transaction: setting `import_max_records_per_txn`, default 5000, when `atomic` is set), the response is HTTP 200 without `id`: `status` says why and `totalRecords` or `unmatchedColumns` gives the detail (see ImportJobDetail.status).\n\nChecks, in order: the file ID (COMMON_INVALID_INPUT; IMPORT_JOB_ACCESS_DENIED when another user uploaded it), the template when `validateColumns` is set (IMPORT_JOB_OBJ_SCHEMA_NOT_FOUND), CSV parsing (IMPORT_JOB_RECORD_PARSE_ERROR), then the formats (IMPORT_JOB_INVALID_DATE_FORMAT, IMPORT_JOB_INVALID_TIME_FORMAT). An `importType` or `csvType` outside the values above, or a ZIP without a CSV file, fails with HTTP 500.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportDetail"
+              },
+              "examples": {
+                "specimens": {
+                  "summary": "Create specimens from a CSV file",
+                  "value": {
+                    "objectType": "specimen",
+                    "inputFileId": "12-6f1c2a9e-4b7d-4c1e-9a3f-2d5e8b7c1a04"
+                  }
+                },
+                "atomicUpsert": {
+                  "summary": "All-or-nothing upsert with column check",
+                  "value": {
+                    "objectType": "participant",
+                    "importType": "UPSERT",
+                    "inputFileId": "12-6f1c2a9e-4b7d-4c1e-9a3f-2d5e8b7c1a04",
+                    "atomic": true,
+                    "validateColumns": true,
+                    "dateFormat": "yyyy-MM-dd"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The queued job, or a status explaining why no job was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJobDetail"
+                },
+                "examples": {
+                  "queued": {
+                    "summary": "Job queued",
+                    "value": {
+                      "id": 301,
+                      "name": "specimen",
+                      "type": "CREATE",
+                      "status": "QUEUED",
+                      "totalRecords": null,
+                      "failedRecords": null,
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "creationTime": 1733650200000,
+                      "endTime": null,
+                      "params": {},
+                      "displayName": null,
+                      "dateFormat": "MM/dd/yyyy",
+                      "timeFormat": "HH:mm",
+                      "fieldSeparator": null,
+                      "unmatchedColumns": null
+                    }
+                  },
+                  "tooLarge": {
+                    "summary": "More rows than the online limit",
+                    "value": {
+                      "id": null,
+                      "name": null,
+                      "type": null,
+                      "status": "TOO_LARGE",
+                      "totalRecords": 2500,
+                      "failedRecords": null,
+                      "createdBy": null,
+                      "creationTime": null,
+                      "endTime": null,
+                      "params": null,
+                      "displayName": null,
+                      "dateFormat": null,
+                      "timeFormat": null,
+                      "fieldSeparator": null,
+                      "unmatchedColumns": null
+                    }
+                  },
+                  "columnsMismatch": {
+                    "summary": "Columns do not match the template",
+                    "value": {
+                      "id": null,
+                      "name": null,
+                      "type": null,
+                      "status": "CSV_COLUMNS_MISMATCH",
+                      "totalRecords": null,
+                      "failedRecords": null,
+                      "createdBy": null,
+                      "creationTime": null,
+                      "endTime": null,
+                      "params": null,
+                      "displayName": null,
+                      "dateFormat": null,
+                      "timeFormat": null,
+                      "fieldSeparator": null,
+                      "unmatchedColumns": [
+                        "Specimen Colour"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "fileIdInvalid": {
+                    "summary": "`inputFileId` missing or malformed",
+                    "value": [
+                      {
+                        "code": "COMMON_INVALID_INPUT",
+                        "message": "Invalid input. Error: Invalid file ID."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getFilePath",
+                      "WEB-INF/resources/errors/messages.properties (common_invalid_input)"
+                    ]
+                  },
+                  "fileOfOtherUser": {
+                    "summary": "File uploaded by another user",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_ACCESS_DENIED",
+                        "message": "Access denied"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getFilePath",
+                      "WEB-INF/resources/errors/messages.properties (import_job_access_denied)"
+                    ]
+                  },
+                  "schemaNotFound": {
+                    "summary": "Unknown objectType with validateColumns=true",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_OBJ_SCHEMA_NOT_FOUND",
+                        "message": "Schema definition for objects of type sample not found."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getUnmatchedColumns",
+                      "WEB-INF/resources/errors/messages.properties (import_job_obj_schema_not_found)"
+                    ]
+                  },
+                  "parseError": {
+                    "summary": "The CSV cannot be parsed (the root cause text comes from the CSV reader)",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_RECORD_PARSE_ERROR",
+                        "message": "Error parsing CSV record to object. Root cause: Unterminated quoted field at line 3"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#importObjects (CsvException)",
+                      "WEB-INF/resources/errors/messages.properties (import_job_record_parse_error)"
+                    ]
+                  },
+                  "badDateFormat": {
+                    "summary": "`dateFormat` is not a valid date pattern",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_INVALID_DATE_FORMAT",
+                        "message": "Invalid date format dd/QQ/yyyy."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#setDateAndTimeFormat",
+                      "WEB-INF/resources/errors/messages.properties (import_job_invalid_date_format)"
+                    ]
+                  },
+                  "badTimeFormat": {
+                    "summary": "`timeFormat` is not a valid time pattern",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_INVALID_TIME_FORMAT",
+                        "message": "Invalid time format HH:qq."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#setDateAndTimeFormat",
+                      "WEB-INF/resources/errors/messages.properties (import_job_invalid_time_format)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#createImportJob",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#importObjects,getFilePath,createImportJob,setImportType,setCsvType,setDateAndTimeFormat"
+        ]
+      }
+    },
+    "/import-jobs/{id}": {
+      "get": {
+        "tags": [
+          "Bulk Import"
+        ],
+        "operationId": "getImportJob",
+        "summary": "Get an import job",
+        "description": "Returns the job and its progress (see ImportJobDetail.status for the life cycle). `totalRecords` and `failedRecords` are filled in as the job runs.\n\n**Access:** the user who created the job, or an administrator (IMPORT_JOB_ACCESS_DENIED). An unknown ID fails with IMPORT_JOB_NOT_FOUND.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Import job ID.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#getImportJob (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportJobDetail"
+                },
+                "examples": {
+                  "completed": {
+                    "summary": "Completed job",
+                    "value": {
+                      "id": 301,
+                      "name": "specimen",
+                      "type": "CREATE",
+                      "status": "COMPLETED",
+                      "totalRecords": 120,
+                      "failedRecords": 0,
+                      "createdBy": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "creationTime": 1733650200000,
+                      "endTime": 1733650260000,
+                      "params": {},
+                      "displayName": null,
+                      "dateFormat": "MM/dd/yyyy",
+                      "timeFormat": "HH:mm",
+                      "fieldSeparator": null,
+                      "unmatchedColumns": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown job ID",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_NOT_FOUND",
+                        "message": "Import job 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getImportJob",
+                      "WEB-INF/resources/errors/messages.properties (import_job_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Job created by another user and the caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_ACCESS_DENIED",
+                        "message": "Access denied"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#ensureAccess",
+                      "WEB-INF/resources/errors/messages.properties (import_job_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#getImportJob",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getImportJob,ensureAccess"
+        ]
+      }
+    },
+    "/import-jobs/{id}/output": {
+      "get": {
+        "tags": [
+          "Bulk Import"
+        ],
+        "operationId": "getImportJobOutputFile",
+        "summary": "Download the result file of an import job",
+        "description": "Downloads the job's result: the input rows with the outcome of each row added, as CSV (`Content-Disposition: attachment;filename=BulkImportJob_<id>.csv`). The file exists once the job has run; before that the call fails with IMPORT_JOB_OUTPUT_FILE_NOT_CREATED.\n\n**Access:** the user who created the job, or an administrator (IMPORT_JOB_ACCESS_DENIED). An unknown ID fails with IMPORT_JOB_NOT_FOUND.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Import job ID.",
+            "example": 301,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#getImportJobOutputFile (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result CSV file.",
+            "content": {
+              "application/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#getImportJobOutputFile (setContentType(\"application/csv\"))"
+            ]
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown job ID",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_NOT_FOUND",
+                        "message": "Import job 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getImportJob",
+                      "WEB-INF/resources/errors/messages.properties (import_job_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Job created by another user and the caller is not an administrator",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_ACCESS_DENIED",
+                        "message": "Access denied"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#ensureAccess",
+                      "WEB-INF/resources/errors/messages.properties (import_job_access_denied)"
+                    ]
+                  },
+                  "notCreated": {
+                    "summary": "The job has not produced its result file yet",
+                    "value": [
+                      {
+                        "code": "IMPORT_JOB_OUTPUT_FILE_NOT_CREATED",
+                        "message": "Import job output file is not created or does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getImportJobFile",
+                      "WEB-INF/resources/errors/messages.properties (import_job_output_file_not_created)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#getImportJobOutputFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#getImportJobFile,getImportJob,ensureAccess"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ImportFileUpload": {
+        "type": "object",
+        "description": "Stored upload.",
+        "required": [
+          "fileId",
+          "filename"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "description": "ID of the stored file; send as `inputFileId` to POST /import-jobs.",
+            "example": "12-6f1c2a9e-4b7d-4c1e-9a3f-2d5e8b7c1a04"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Name of the uploaded file.",
+            "example": "specimens.csv"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/BulkObjectImportController.java#uploadJobInputFile"
+        ]
+      },
+      "ImportDetail": {
+        "type": "object",
+        "description": "Import job to start.",
+        "required": [
+          "objectType",
+          "inputFileId"
+        ],
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Import template name, e.g. `specimen`.",
+            "example": "specimen"
+          },
+          "importType": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "UPSERT"
+            ],
+            "default": "CREATE",
+            "description": "What to do with each row."
+          },
+          "csvType": {
+            "type": "string",
+            "enum": [
+              "SINGLE_ROW_PER_OBJ",
+              "MULTIPLE_ROWS_PER_OBJ"
+            ],
+            "default": "SINGLE_ROW_PER_OBJ",
+            "description": "One row per record, or several rows per record."
+          },
+          "dateFormat": {
+            "type": "string",
+            "description": "Java date pattern of the date columns. Default: system date format.",
+            "example": "MM/dd/yyyy"
+          },
+          "timeFormat": {
+            "type": "string",
+            "description": "Java time pattern of the time columns. Default: system time format.",
+            "example": "HH:mm"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Time zone ID of the dates and times. Default: the caller's time zone.",
+            "example": "America/New_York"
+          },
+          "fieldSeparator": {
+            "type": "string",
+            "description": "Column separator. Default: comma."
+          },
+          "inputFileId": {
+            "type": "string",
+            "description": "`fileId` from POST /import-jobs/input-file.",
+            "example": "12-6f1c2a9e-4b7d-4c1e-9a3f-2d5e8b7c1a04"
+          },
+          "objectParams": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Template parameters (name to value), e.g. the form of an extension import."
+          },
+          "atomic": {
+            "type": "boolean",
+            "default": false,
+            "description": "Import all rows in one transaction: any failed row rolls back all."
+          },
+          "offlineQueue": {
+            "type": "boolean",
+            "default": false,
+            "description": "Queue as an offline job (status `OFFLINE_QUEUED`); lifts the online row limit."
+          },
+          "validateColumns": {
+            "type": "boolean",
+            "default": false,
+            "description": "Check the CSV columns against the template before creating the job."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/events/ImportDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/services/impl/ImportServiceImpl.java#importObjects,createImportJob"
+        ]
+      },
+      "ImportJobDetail": {
+        "type": "object",
+        "description": "Import job. Null properties are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Job ID. `null` when no job was created.",
+            "example": 301
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Object type (template name) of the job.",
+            "example": "specimen"
+          },
+          "type": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "UPSERT",
+              null
+            ],
+            "description": "Import type."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "FAILED",
+              "QUEUED",
+              "OFFLINE_QUEUED",
+              "IN_PROGRESS",
+              "STOPPED",
+              "TXN_SIZE_EXCEEDED",
+              "TOO_LARGE",
+              "LARGE_TXN_N_JOB",
+              "CSV_COLUMNS_MISMATCH"
+            ],
+            "description": "Job status. A created job moves from `QUEUED` (or `OFFLINE_QUEUED`) to `IN_PROGRESS` and ends as `COMPLETED`, `FAILED` or `STOPPED`. Without a job (no `id`): `CSV_COLUMNS_MISMATCH` (see `unmatchedColumns`), `TOO_LARGE` (more rows than the online limit), `TXN_SIZE_EXCEEDED` (more rows than one transaction allows with `atomic`) or `LARGE_TXN_N_JOB` (both)."
+          },
+          "totalRecords": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Rows in the file."
+          },
+          "failedRecords": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Rows that failed."
+          },
+          "createdBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User who created the job.",
+            "nullable": true
+          },
+          "creationTime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the job was created. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "endTime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the job finished. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "params": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Template parameters of the job."
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Display name of the job."
+          },
+          "dateFormat": {
+            "type": "string",
+            "nullable": true,
+            "description": "Date pattern used."
+          },
+          "timeFormat": {
+            "type": "string",
+            "nullable": true,
+            "description": "Time pattern used."
+          },
+          "fieldSeparator": {
+            "type": "string",
+            "nullable": true,
+            "description": "Column separator used."
+          },
+          "unmatchedColumns": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "With status `CSV_COLUMNS_MISMATCH`: columns not in the template."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/events/ImportJobDetail.java (no @JsonInclude)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/events/ImportJobDetail.java#from,status,columnsMismatch",
+          "WEB-INF/src/com/krishagni/catissueplus/core/importer/domain/ImportJob.java (Status, Type)"
+        ]
+      }
+    }
+  }
+}

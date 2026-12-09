@@ -1,0 +1,409 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Export Jobs module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Export Jobs",
+      "description": "Export records of a type to a CSV file and download it.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExportJobsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/export-jobs": {
+      "post": {
+        "tags": [
+          "Export Jobs"
+        ],
+        "operationId": "createExportJob",
+        "summary": "Start an export job",
+        "description": "Starts a job that exports the records of `objectType` to a CSV file in a ZIP file, and returns the job. The call waits up to 30 seconds (with `synchronous` `true`, until the job ends); a job still running then goes on in the background. The creator gets an email with the job status unless `disableNotifs` is `true`. Which records are exported and which `params` apply depend on the object type; records are read with the creator's rights. For example, the specimen export reads `cpId` (`-1` for all CPs) and `specimenLabels` (comma-separated), and leaves out specimens the creator cannot read. Errors while exporting do not fail the call; the job ends with status `FAILED`. Download the output with GET /export-jobs/{id}/output.\n\nChecks, in order: the object type has a schema (EXPORT_INVALID_OBJECT_TYPE); the object type has a records generator (EXPORT_NO_GEN_FOR_OBJECT_TYPE).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportDetail"
+              },
+              "examples": {
+                "specimens": {
+                  "summary": "Two specimens of one CP",
+                  "value": {
+                    "objectType": "specimen",
+                    "params": {
+                      "cpId": "21",
+                      "specimenLabels": "DEMO-0001-WB-01,DEMO-0002-WB-01"
+                    }
+                  }
+                },
+                "allSites": {
+                  "summary": "All sites, wait until done, no email",
+                  "value": {
+                    "objectType": "site",
+                    "synchronous": true,
+                    "disableNotifs": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The export job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportJobDetail"
+                },
+                "examples": {
+                  "completed": {
+                    "summary": "Done",
+                    "value": {
+                      "id": 501,
+                      "name": "specimen",
+                      "status": "COMPLETED",
+                      "totalRecords": null,
+                      "createdBy": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "creationTime": 1765275300000,
+                      "endTime": 1765275302000,
+                      "params": {
+                        "cpId": "21",
+                        "specimenLabels": "DEMO-0001-WB-01,DEMO-0002-WB-01",
+                        "timeZone": "America/Chicago"
+                      }
+                    }
+                  },
+                  "running": {
+                    "summary": "Not done in 30 seconds",
+                    "value": {
+                      "id": 501,
+                      "name": "specimen",
+                      "status": "IN_PROGRESS",
+                      "totalRecords": null,
+                      "createdBy": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "creationTime": 1765275300000,
+                      "endTime": null,
+                      "params": {
+                        "cpId": "21",
+                        "specimenLabels": "DEMO-0001-WB-01,DEMO-0002-WB-01",
+                        "timeZone": "America/Chicago"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "badType": {
+                    "summary": "Unknown object type",
+                    "value": [
+                      {
+                        "code": "EXPORT_INVALID_OBJECT_TYPE",
+                        "message": "Schema definition for objects of type sample not found."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/exporter/services/impl/ExportServiceImpl.java#createJob",
+                      "WEB-INF/resources/errors/messages.properties (export_invalid_object_type)"
+                    ]
+                  },
+                  "noGenerator": {
+                    "summary": "Object type with a schema but no records generator",
+                    "value": [
+                      {
+                        "code": "EXPORT_NO_GEN_FOR_OBJECT_TYPE",
+                        "message": "No generator registered for objects of type participant."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/exporter/services/impl/ExportServiceImpl.java#createJob",
+                      "WEB-INF/resources/errors/messages.properties (export_no_gen_for_object_type)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExportJobsController.java#createExportJob",
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/services/impl/ExportServiceImpl.java#exportObjects,createJob,ONLINE_EXPORT_TIMEOUT_SECS (30)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/events/ExportJobDetail.java#from",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#getSpecimensGenerator (specimen params)"
+        ]
+      }
+    },
+    "/export-jobs/{id}/output": {
+      "get": {
+        "tags": [
+          "Export Jobs"
+        ],
+        "operationId": "getExportJobOutputFile",
+        "summary": "Download the output of an export job",
+        "description": "Downloads the output of a job as `ExportJob_<id>.zip` (content type `application/zip`). Administrators, the job's creator and users listed by the job can download it. Before the job completes the ZIP file does not exist; the call then sends the CSV file being written (`application/csv`), or fails with a 500 error when there is none.\n\nChecks, in order: the job exists (EXPORT_JOB_NOT_FOUND); the caller may read its output (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Export job ID.",
+            "example": 501,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExportJobsController.java#getExportJobOutputFile (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The output file.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "attachment;filename=ExportJob_<id>.<zip|csv>",
+                "example": "attachment;filename=ExportJob_501.zip"
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExportJobsController.java#getExportJobOutputFile"
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "No such job",
+                    "value": [
+                      {
+                        "code": "EXPORT_JOB_NOT_FOUND",
+                        "message": "Export job 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/exporter/services/impl/ExportServiceImpl.java#getExportFile",
+                      "WEB-INF/resources/errors/messages.properties (export_job_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/exporter/domain/ExportJob.java#isOutputAccessibleBy",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExportJobsController.java#getExportJobOutputFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/services/impl/ExportServiceImpl.java#getExportFile,getOutputFile,generateOutputZip",
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/domain/ExportJob.java#isOutputAccessibleBy"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ExportDetail": {
+        "type": "object",
+        "required": [
+          "objectType"
+        ],
+        "description": "Export job input.",
+        "properties": {
+          "objectType": {
+            "type": "string",
+            "description": "Type of the records to export. Types registered by the core: `consent`, `containerActivityLog`, `containerPrintRule`, `cp`, `cpe`, `cpr`, `distributionProtocol`, `extensions`, `institute`, `orderItemPrintRule`, `shipment`, `site`, `specimen`, `specimenPrintRule`, `specimenTypeUnit`, `sr`, `storageContainer`, `storageContainerType`, `user`, `userExtensions`, `userRoles`, `userRolesDetailed`, `visit`, `visitPrintRule`. Plugins can add more.",
+            "example": "specimen"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Parameters of the export; which apply depends on the object type. A `$$users` entry is removed."
+          },
+          "recordIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "IDs of the records to export, for object types that read them."
+          },
+          "synchronous": {
+            "type": "boolean",
+            "default": false,
+            "description": "Wait until the job ends."
+          },
+          "disableNotifs": {
+            "type": "boolean",
+            "default": false,
+            "description": "Do not email the job status."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/events/ExportDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ExportJobsController.java#createExportJob (removes $$users)",
+          "registerObjectsGenerator calls in the core services"
+        ]
+      },
+      "ExportJobDetail": {
+        "type": "object",
+        "description": "An export job. All properties are present; unset ones are `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Job ID.",
+            "example": 501
+          },
+          "name": {
+            "type": "string",
+            "description": "The object type.",
+            "example": "specimen"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "FAILED",
+              "IN_PROGRESS",
+              "STOPPED"
+            ],
+            "description": "Job status.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/exporter/domain/ExportJob.java#Status"
+          },
+          "totalRecords": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Always `null` in these responses."
+          },
+          "createdBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Creator."
+          },
+          "creationTime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start time. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "endTime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "End time; `null` while running. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Parameters, with the creator's `timeZone` added."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/events/ExportJobDetail.java (no @JsonInclude)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/events/ExportJobDetail.java#from (totalRecords not copied)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/exporter/services/impl/ExportServiceImpl.java#createJob"
+        ]
+      }
+    }
+  }
+}

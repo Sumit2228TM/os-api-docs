@@ -1,0 +1,2636 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Visits module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Visits",
+      "description": "Create and read visits, and collect a visit with its specimens in one call.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/visits": {
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "listVisits",
+        "summary": "List the visits of a registration",
+        "description": "Returns the visits of one registration: the visits that exist, with custom fields, and one anticipated visit for each open event of the CP that has no visit yet (no `id`; `anticipatedVisitDate` is the registration date plus the event point). Sorted by event order, or by date with `sortByDates=true`. Without PHI access, `surgicalPathologyNumber` and PHI custom fields are masked.\n\n`cprId` is required: without it the response is an `application/problem+json` document. An unknown registration fails with CPR_M_NOT_FOUND.\n\n**Access:** read rights on visits of the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "cprId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Registration ID.",
+            "example": 801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getVisits (@RequestParam(value = \"cprId\"))"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Fill the specimen count properties.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getVisits"
+          },
+          {
+            "name": "sortByDates",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Sort by visit or anticipated date instead of event order.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getVisits"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visits and anticipated visits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VisitDetail"
+                  }
+                },
+                "examples": {
+                  "visits": {
+                    "summary": "One visit and one anticipated visit",
+                    "value": [
+                      {
+                        "id": 1001,
+                        "cprId": 801,
+                        "ppid": "DEMO-0001",
+                        "cpId": 10,
+                        "cpTitle": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "eventId": 21,
+                        "eventCode": "V1",
+                        "eventLabel": "Baseline",
+                        "eventPoint": 0,
+                        "eventPointUnit": "DAYS",
+                        "name": "VIS-0001",
+                        "status": "Complete",
+                        "visitDate": 1733650200000,
+                        "site": "Demo Hospital",
+                        "clinicalDiagnoses": [
+                          "Not Specified"
+                        ],
+                        "diagnosisList": [
+                          {
+                            "id": 401,
+                            "attribute": "clinical_diagnosis",
+                            "value": "Not Specified",
+                            "activityStatus": "Active",
+                            "props": {}
+                          }
+                        ],
+                        "clinicalStatus": "Not Specified",
+                        "activityStatus": "Active",
+                        "sprLocked": false,
+                        "description": "T0D: Baseline (V1)",
+                        "forceDelete": false,
+                        "totalPendingSpmns": 0,
+                        "pendingPrimarySpmns": 0,
+                        "plannedPrimarySpmnsColl": 0,
+                        "uncollectedPrimarySpmns": 0,
+                        "unplannedPrimarySpmnsColl": 0,
+                        "storedSpecimens": 0,
+                        "notStoredSpecimens": 0,
+                        "distributedSpecimens": 0,
+                        "closedSpecimens": 0
+                      },
+                      {
+                        "cprId": 801,
+                        "ppid": "DEMO-0001",
+                        "cpId": 10,
+                        "cpTitle": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "eventId": 22,
+                        "eventCode": "V2",
+                        "eventLabel": "Month 3",
+                        "eventPoint": 3,
+                        "eventPointUnit": "MONTHS",
+                        "anticipatedVisitDate": 1741426200000,
+                        "code": "V2",
+                        "sprLocked": false,
+                        "description": "T3M: Month 3 (V2)",
+                        "forceDelete": false,
+                        "totalPendingSpmns": 0,
+                        "pendingPrimarySpmns": 0,
+                        "plannedPrimarySpmnsColl": 0,
+                        "uncollectedPrimarySpmns": 0,
+                        "unplannedPrimarySpmnsColl": 0,
+                        "storedSpecimens": 0,
+                        "notStoredSpecimens": 0,
+                        "distributedSpecimens": 0,
+                        "closedSpecimens": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`. A missing `cprId` is reported as an `application/problem+json` document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cprNotFound": {
+                    "summary": "Unknown cprId",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "cprId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"cprId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "includeStats is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeStats\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getVisits",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "missingParam": {
+                    "summary": "cprId not sent",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "Required parameter 'cprId' is not present.",
+                      "instance": "/openspecimen/rest/ng/visits"
+                    },
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleExceptionInternal (MissingServletRequestParameterException is not mapped to ErrorResponse; Spring default ProblemDetail body)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getVisits",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/CollectionProtocolRegistrationServiceImpl.java#getVisits,getCpr"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "createVisit",
+        "summary": "Create a visit",
+        "description": "Creates a visit for a registered participant and returns it.\n\n**Registration (required):** `cprId`, or `ppid` with `cpId`, `cpTitle` or `cpShortTitle`. Without `cprId` and `ppid` the error is CPR_PPID_REQUIRED; with `ppid` but no CP it is CPR_CP_REQUIRED; an unknown registration is CPR_M_NOT_FOUND.\n\n**Event (optional):** `eventId`, or `eventLabel` with the CP (CPE_NOT_FOUND). Without both the visit is unplanned. The event must belong to the registration's CP (CPR_INVALID_CPE) and must not be closed (CPE_CLOSED).\n\n**Defaults:** `status` `Complete` (allowed: `Complete`, `Pending`, `Missed Collection`, `Not Collected`; otherwise VISIT_INVALID_STATUS); `visitDate` now; `name` from the CP visit name format; `site` the event's default site, else the participant's latest visit site, else the site of the first MRN (SITE_NOT_FOUND for an unknown name). A visit created as `Missed Collection` or `Not Collected` also creates the planned specimens of the event with that status. The visit name must be unique (VISIT_DUP_NAME).\n\n`clinicalDiagnoses` and `clinicalStatus` must be permissible values (VISIT_INVALID_CLINICAL_DIAGNOSIS, VISIT_INVALID_CLINICAL_STATUS). A visit cannot be created as `Disabled` (VISIT_CREATE_DISABLED_NA) or in a specimen-centric CP (CP_OP_NOT_ALLOWED_SC).\n\n**Access:** create rights on visits of the CP (RBAC_ACCESS_DENIED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitDetail"
+              },
+              "examples": {
+                "minimal": {
+                  "summary": "Unplanned visit, required fields only",
+                  "value": {
+                    "cprId": 801
+                  }
+                },
+                "planned": {
+                  "summary": "Visit for an event, by PPID",
+                  "value": {
+                    "cpShortTitle": "DEMO-CP",
+                    "ppid": "DEMO-0001",
+                    "eventLabel": "Baseline",
+                    "visitDate": 1733650200000,
+                    "site": "Demo Hospital",
+                    "clinicalDiagnoses": [
+                      "Not Specified"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Visit created (HTTP 200, not 201).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "VIS-0001",
+                    "value": {
+                      "id": 1001,
+                      "cprId": 801,
+                      "ppid": "DEMO-0001",
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "eventCode": "V1",
+                      "eventLabel": "Baseline",
+                      "eventPoint": 0,
+                      "eventPointUnit": "DAYS",
+                      "name": "VIS-0001",
+                      "status": "Complete",
+                      "visitDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "clinicalDiagnoses": [
+                        "Not Specified"
+                      ],
+                      "diagnosisList": [
+                        {
+                          "id": 401,
+                          "attribute": "clinical_diagnosis",
+                          "value": "Not Specified",
+                          "activityStatus": "Active",
+                          "props": {}
+                        }
+                      ],
+                      "clinicalStatus": "Not Specified",
+                      "activityStatus": "Active",
+                      "sprLocked": false,
+                      "description": "T0D: Baseline (V1)",
+                      "forceDelete": false,
+                      "totalPendingSpmns": 0,
+                      "pendingPrimarySpmns": 0,
+                      "plannedPrimarySpmnsColl": 0,
+                      "uncollectedPrimarySpmns": 0,
+                      "unplannedPrimarySpmnsColl": 0,
+                      "storedSpecimens": 0,
+                      "notStoredSpecimens": 0,
+                      "distributedSpecimens": 0,
+                      "closedSpecimens": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cprMissing": {
+                    "summary": "No cprId and no ppid",
+                    "value": [
+                      {
+                        "code": "CPR_PPID_REQUIRED",
+                        "message": "PPID is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_ppid_required)"
+                    ]
+                  },
+                  "cpMissing": {
+                    "summary": "ppid without cpId, cpTitle or cpShortTitle",
+                    "value": [
+                      {
+                        "code": "CPR_CP_REQUIRED",
+                        "message": "Collection protocol is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_cp_required)"
+                    ]
+                  },
+                  "cprNotFound": {
+                    "summary": "No registration for cpShortTitle + ppid",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant DEMO-CP:DEMO-9999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "eventNotFound": {
+                    "summary": "Unknown eventLabel (message text as the server renders it)",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  Baseline does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "eventOfOtherCp": {
+                    "summary": "Event does not belong to the registration's CP",
+                    "value": [
+                      {
+                        "code": "CPR_INVALID_CPE",
+                        "message": "Collection protocol event is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#validateCprAndCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpr_invalid_cpe)"
+                    ]
+                  },
+                  "invalidStatus": {
+                    "summary": "Unknown status",
+                    "value": [
+                      {
+                        "code": "VISIT_INVALID_STATUS",
+                        "message": "Visit status Done is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setVisitStatus",
+                      "WEB-INF/resources/errors/messages.properties (visit_invalid_status)"
+                    ]
+                  },
+                  "invalidDiagnosis": {
+                    "summary": "clinicalDiagnoses value is not a PV",
+                    "value": [
+                      {
+                        "code": "VISIT_INVALID_CLINICAL_DIAGNOSIS",
+                        "message": "Clinical diagnosis is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setClinicalDiagnosis",
+                      "WEB-INF/resources/errors/messages.properties (visit_invalid_clinical_diagnosis)"
+                    ]
+                  },
+                  "invalidClinicalStatus": {
+                    "summary": "clinicalStatus is not a PV",
+                    "value": [
+                      {
+                        "code": "VISIT_INVALID_CLINICAL_STATUS",
+                        "message": "Clinical status is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setClinicalStatus",
+                      "WEB-INF/resources/errors/messages.properties (visit_invalid_clinical_status)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Visit name already used",
+                    "value": [
+                      {
+                        "code": "VISIT_DUP_NAME",
+                        "message": "A visit with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#ensureValidAndUniqueVisitName",
+                      "WEB-INF/resources/errors/messages.properties (visit_dup_name)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "Specimen-centric CP",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "disabled": {
+                    "summary": "activityStatus Disabled on create",
+                    "value": [
+                      {
+                        "code": "VISIT_CREATE_DISABLED_NA",
+                        "message": "Creation of disabled visits is not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#saveOrUpdateVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_create_disabled_na)"
+                    ]
+                  },
+                  "eventClosed": {
+                    "summary": "Event is closed",
+                    "value": [
+                      {
+                        "code": "CPE_CLOSED",
+                        "message": "Event Baseline is closed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#saveOrUpdateVisit",
+                      "WEB-INF/resources/errors/messages.properties (cpe_closed)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#saveOrUpdateVisit",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#addVisit",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#addVisit,saveOrUpdateVisit,ensureValidAndUniqueVisitName",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#createVisit,setCpr,setCpe,validateCprAndCpe,setVisitDate,setVisitStatus,setClinicalDiagnosis,setClinicalStatus,setSite"
+        ]
+      }
+    },
+    "/visits/{id}": {
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "getVisit",
+        "summary": "Get a visit by ID",
+        "description": "Returns the visit with its custom fields. Without PHI access, `surgicalPathologyNumber` and PHI custom fields are masked.\n\nAn unknown ID fails with VISIT_NOT_FOUND.\n\n**Access:** read rights on visits of the CP (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getVisit (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The visit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDetail"
+                },
+                "examples": {
+                  "visit": {
+                    "summary": "VIS-0001",
+                    "value": {
+                      "id": 1001,
+                      "cprId": 801,
+                      "ppid": "DEMO-0001",
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "eventCode": "V1",
+                      "eventLabel": "Baseline",
+                      "eventPoint": 0,
+                      "eventPointUnit": "DAYS",
+                      "name": "VIS-0001",
+                      "status": "Complete",
+                      "visitDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "clinicalDiagnoses": [
+                        "Not Specified"
+                      ],
+                      "diagnosisList": [
+                        {
+                          "id": 401,
+                          "attribute": "clinical_diagnosis",
+                          "value": "Not Specified",
+                          "activityStatus": "Active",
+                          "props": {}
+                        }
+                      ],
+                      "clinicalStatus": "Not Specified",
+                      "activityStatus": "Active",
+                      "sprLocked": false,
+                      "description": "T0D: Baseline (V1)",
+                      "forceDelete": false,
+                      "totalPendingSpmns": 0,
+                      "pendingPrimarySpmns": 0,
+                      "plannedPrimarySpmnsColl": 0,
+                      "uncollectedPrimarySpmns": 0,
+                      "unplannedPrimarySpmnsColl": 0,
+                      "storedSpecimens": 0,
+                      "notStoredSpecimens": 0,
+                      "distributedSpecimens": 0,
+                      "closedSpecimens": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getVisit",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "updateVisit",
+        "summary": "Update a visit",
+        "description": "Replaces the visit's properties with the request body and returns the visit. The path `{id}` identifies the visit; `id` in the body is overwritten. The body is validated like a new visit (see POST /visits): send every property you want to keep. Properties left out are reset, for example `visitDate` to now and `status` to `Complete`. The visit name must stay unique.\n\nSetting `activityStatus` to `Disabled` deletes the visit as DELETE /visits/{id} without `forceDelete` does: it needs delete rights and fails while the visit has collected specimens. Other properties are then not changed.\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); update rights on the visit as stored (RBAC_ACCESS_DENIED); input as on create (the errors are returned together); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); update rights on the visit as sent (RBAC_ACCESS_DENIED); a unique name (VISIT_DUP_NAME); for `Disabled`, delete rights (RBAC_ACCESS_DENIED) and no collected specimens (SPECIMEN_REF_ENTITY_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#updateVisit (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Full visit with comments added",
+                  "value": {
+                    "cprId": 801,
+                    "eventId": 21,
+                    "name": "VIS-0001",
+                    "status": "Complete",
+                    "visitDate": 1733650200000,
+                    "site": "Demo Hospital",
+                    "clinicalDiagnoses": [
+                      "Not Specified"
+                    ],
+                    "clinicalStatus": "Not Specified",
+                    "comments": "Sample drawn late",
+                    "activityStatus": "Active"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated visit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 1001,
+                      "cprId": 801,
+                      "ppid": "DEMO-0001",
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "eventCode": "V1",
+                      "eventLabel": "Baseline",
+                      "eventPoint": 0,
+                      "eventPointUnit": "DAYS",
+                      "name": "VIS-0001",
+                      "status": "Complete",
+                      "visitDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "clinicalDiagnoses": [
+                        "Not Specified"
+                      ],
+                      "diagnosisList": [
+                        {
+                          "id": 401,
+                          "attribute": "clinical_diagnosis",
+                          "value": "Not Specified",
+                          "activityStatus": "Active",
+                          "props": {}
+                        }
+                      ],
+                      "clinicalStatus": "Not Specified",
+                      "activityStatus": "Active",
+                      "sprLocked": false,
+                      "description": "T0D: Baseline (V1)",
+                      "forceDelete": false,
+                      "totalPendingSpmns": 0,
+                      "pendingPrimarySpmns": 0,
+                      "plannedPrimarySpmnsColl": 0,
+                      "uncollectedPrimarySpmns": 0,
+                      "unplannedPrimarySpmnsColl": 0,
+                      "storedSpecimens": 0,
+                      "notStoredSpecimens": 0,
+                      "distributedSpecimens": 0,
+                      "closedSpecimens": 0,
+                      "comments": "Sample drawn late"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "cprMissing": {
+                    "summary": "No cprId and no ppid",
+                    "value": [
+                      {
+                        "code": "CPR_PPID_REQUIRED",
+                        "message": "PPID is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_ppid_required)"
+                    ]
+                  },
+                  "cpMissing": {
+                    "summary": "ppid without cpId, cpTitle or cpShortTitle",
+                    "value": [
+                      {
+                        "code": "CPR_CP_REQUIRED",
+                        "message": "Collection protocol is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_cp_required)"
+                    ]
+                  },
+                  "cprNotFound": {
+                    "summary": "No registration for cpShortTitle + ppid",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant DEMO-CP:DEMO-9999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "eventNotFound": {
+                    "summary": "Unknown eventLabel (message text as the server renders it)",
+                    "value": [
+                      {
+                        "code": "CPE_NOT_FOUND",
+                        "message": "Event  Baseline does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpe_not_found)"
+                    ]
+                  },
+                  "eventOfOtherCp": {
+                    "summary": "Event does not belong to the registration's CP",
+                    "value": [
+                      {
+                        "code": "CPR_INVALID_CPE",
+                        "message": "Collection protocol event is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#validateCprAndCpe",
+                      "WEB-INF/resources/errors/messages.properties (cpr_invalid_cpe)"
+                    ]
+                  },
+                  "invalidStatus": {
+                    "summary": "Unknown status",
+                    "value": [
+                      {
+                        "code": "VISIT_INVALID_STATUS",
+                        "message": "Visit status Done is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setVisitStatus",
+                      "WEB-INF/resources/errors/messages.properties (visit_invalid_status)"
+                    ]
+                  },
+                  "invalidDiagnosis": {
+                    "summary": "clinicalDiagnoses value is not a PV",
+                    "value": [
+                      {
+                        "code": "VISIT_INVALID_CLINICAL_DIAGNOSIS",
+                        "message": "Clinical diagnosis is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setClinicalDiagnosis",
+                      "WEB-INF/resources/errors/messages.properties (visit_invalid_clinical_diagnosis)"
+                    ]
+                  },
+                  "invalidClinicalStatus": {
+                    "summary": "clinicalStatus is not a PV",
+                    "value": [
+                      {
+                        "code": "VISIT_INVALID_CLINICAL_STATUS",
+                        "message": "Clinical status is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setClinicalStatus",
+                      "WEB-INF/resources/errors/messages.properties (visit_invalid_clinical_status)"
+                    ]
+                  },
+                  "siteNotFound": {
+                    "summary": "Unknown site",
+                    "value": [
+                      {
+                        "code": "SITE_NOT_FOUND",
+                        "message": "Site specified does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setSite",
+                      "WEB-INF/resources/errors/messages.properties (site_not_found)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Visit name already used",
+                    "value": [
+                      {
+                        "code": "VISIT_DUP_NAME",
+                        "message": "A visit with same name already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#ensureValidAndUniqueVisitName",
+                      "WEB-INF/resources/errors/messages.properties (visit_dup_name)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "Specimen-centric CP",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateOrUpdateVisitRights,ensureDeleteVisitRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasSpecimens": {
+                    "summary": "`activityStatus` Disabled while collected specimens exist",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the specimen."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Visit.java#updateActivityStatus,delete,ensureNoActiveChildObjects",
+                      "WEB-INF/resources/errors/messages.properties (specimen_ref_entity_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#updateVisit",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#updateVisit,saveOrUpdateVisit",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#createVisit(VisitDetail)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Visit.java#update,updateActivityStatus"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "deleteVisit",
+        "summary": "Delete a visit",
+        "description": "Deletes a visit and returns it as deleted: `activityStatus` is `Disabled` and `name` and `surgicalPathologyNumber` get the suffix `_` plus the deletion time in epoch milliseconds. The visit's custom-field records are deleted. `reason` is recorded in the delete log.\n\nWithout `forceDelete` the visit must have no collected, active or closed specimens (SPECIMEN_REF_ENTITY_FOUND); its other specimens are deleted. With `forceDelete=true` all its specimens are deleted; this needs delete rights on them (RBAC_ACCESS_DENIED) and fails for specimens that cannot be deleted, for example reserved ones (SPECIMEN_RESV_EDIT_NOT_ALLOWED).\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); delete rights on the visit (RBAC_ACCESS_DENIED); then the rule above.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#deleteVisit (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "forceDelete",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also delete collected specimens.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#deleteVisit"
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            },
+            "description": "Reason recorded in the delete log.",
+            "example": "Entered in error",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#deleteVisit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted visit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 1001,
+                      "cprId": 801,
+                      "ppid": "DEMO-0001",
+                      "cpId": 10,
+                      "cpTitle": "Demo Collection Protocol",
+                      "cpShortTitle": "DEMO-CP",
+                      "eventId": 21,
+                      "eventCode": "V1",
+                      "eventLabel": "Baseline",
+                      "eventPoint": 0,
+                      "eventPointUnit": "DAYS",
+                      "name": "VIS-0001_1736000000000",
+                      "status": "Complete",
+                      "visitDate": 1733650200000,
+                      "site": "Demo Hospital",
+                      "clinicalDiagnoses": [
+                        "Not Specified"
+                      ],
+                      "diagnosisList": [
+                        {
+                          "id": 401,
+                          "attribute": "clinical_diagnosis",
+                          "value": "Not Specified",
+                          "activityStatus": "Active",
+                          "props": {}
+                        }
+                      ],
+                      "clinicalStatus": "Not Specified",
+                      "activityStatus": "Disabled",
+                      "sprLocked": false,
+                      "description": "T0D: Baseline (V1)",
+                      "forceDelete": false,
+                      "totalPendingSpmns": 0,
+                      "pendingPrimarySpmns": 0,
+                      "plannedPrimarySpmnsColl": 0,
+                      "uncollectedPrimarySpmns": 0,
+                      "unplannedPrimarySpmnsColl": 0,
+                      "storedSpecimens": 0,
+                      "notStoredSpecimens": 0,
+                      "distributedSpecimens": 0,
+                      "closedSpecimens": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteVisitRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "hasSpecimens": {
+                    "summary": "Collected specimens exist and forceDelete=false",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_REF_ENTITY_FOUND",
+                        "message": "One or more entities refer to the specimen."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Visit.java#ensureNoActiveChildObjects",
+                      "WEB-INF/resources/errors/messages.properties (specimen_ref_entity_found)"
+                    ]
+                  },
+                  "reserved": {
+                    "summary": "forceDelete=true and a specimen is reserved",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_RESV_EDIT_NOT_ALLOWED",
+                        "message": "Editing or processing of the reserved specimen DEMO-0001-WB is not permitted."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#disable",
+                      "WEB-INF/resources/errors/messages.properties (specimen_resv_edit_not_allowed)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "flagNotBoolean": {
+                    "summary": "forceDelete is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"forceDelete\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#deleteVisit",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#deleteVisit,getVisit,raiseErrorIfSpecimenCentric",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Visit.java#delete(checkDependency),ensureNoActiveChildObjects",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getDisabledValue"
+        ]
+      }
+    },
+    "/visits/collect": {
+      "post": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "collectVisitAndSpecimens",
+        "summary": "Save a visit and collect its specimens",
+        "description": "In one transaction, saves the visit and collects its specimens, then returns both.\n\n**Visit:** without `visit.id` the visit is created as by POST /visits; with `visit.id` that visit is replaced by the request (properties not sent take their create defaults).\n\n**Specimens:** each entry of `specimens` and, recursively, its `children` is created as by POST /specimens (same required fields and errors) with `visitId` set to the saved visit. A specimen with `reqId` and no `id` takes the ID of the specimen already created for that requirement in the visit (for example by a Missed Collection visit). A specimen that is already collected is changed only when it has `update: true`. A parent can have at most `biospecimen.max_child_specimens_limit` children (default 100; SPECIMEN_CHILDREN_LIMIT_MAXED). Children without `createdOn` take the parent's. `closeAfterChildrenCreation: true` closes a specimen once its children are created. Labels are queued for printing per the CP print rules.\n\nErrors are those of POST /visits and POST /specimens, for example CPR_PPID_REQUIRED or SPECIMEN_SPECIMEN_TYPE_REQUIRED.\n\n**Access:** rights to create or update visits and specimens of the CP (RBAC_ACCESS_DENIED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitSpecimenDetail"
+              },
+              "examples": {
+                "minimal": {
+                  "summary": "New visit with one primary specimen",
+                  "value": {
+                    "visit": {
+                      "cprId": 801
+                    },
+                    "specimens": [
+                      {
+                        "type": "Whole Blood",
+                        "initialQty": 5
+                      }
+                    ]
+                  }
+                },
+                "tree": {
+                  "summary": "Planned specimen with a derivative and an aliquot",
+                  "value": {
+                    "visit": {
+                      "cprId": 801,
+                      "eventId": 21,
+                      "visitDate": 1733650200000
+                    },
+                    "specimens": [
+                      {
+                        "reqId": 55,
+                        "initialQty": 5,
+                        "children": [
+                          {
+                            "lineage": "Derived",
+                            "type": "Plasma",
+                            "initialQty": 2,
+                            "children": [
+                              {
+                                "lineage": "Aliquot",
+                                "initialQty": 1
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved visit and the collected specimens (top level only; children are nested).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitSpecimenDetail"
+                },
+                "examples": {
+                  "collected": {
+                    "summary": "Visit VIS-0001 with one specimen",
+                    "value": {
+                      "visit": {
+                        "id": 1001,
+                        "cprId": 801,
+                        "ppid": "DEMO-0001",
+                        "cpId": 10,
+                        "cpTitle": "Demo Collection Protocol",
+                        "cpShortTitle": "DEMO-CP",
+                        "eventId": 21,
+                        "eventCode": "V1",
+                        "eventLabel": "Baseline",
+                        "eventPoint": 0,
+                        "eventPointUnit": "DAYS",
+                        "name": "VIS-0001",
+                        "status": "Complete",
+                        "visitDate": 1733650200000,
+                        "site": "Demo Hospital",
+                        "clinicalDiagnoses": [
+                          "Not Specified"
+                        ],
+                        "diagnosisList": [
+                          {
+                            "id": 401,
+                            "attribute": "clinical_diagnosis",
+                            "value": "Not Specified",
+                            "activityStatus": "Active",
+                            "props": {}
+                          }
+                        ],
+                        "clinicalStatus": "Not Specified",
+                        "activityStatus": "Active",
+                        "sprLocked": false,
+                        "description": "T0D: Baseline (V1)",
+                        "forceDelete": false,
+                        "totalPendingSpmns": 0,
+                        "pendingPrimarySpmns": 0,
+                        "plannedPrimarySpmnsColl": 0,
+                        "uncollectedPrimarySpmns": 0,
+                        "unplannedPrimarySpmnsColl": 0,
+                        "storedSpecimens": 0,
+                        "notStoredSpecimens": 0,
+                        "distributedSpecimens": 0,
+                        "closedSpecimens": 0
+                      },
+                      "specimens": [
+                        {
+                          "id": 5001,
+                          "eventId": 21,
+                          "eventCode": "V1",
+                          "eventLabel": "Baseline",
+                          "label": "DEMO-0001-WB",
+                          "type": "Whole Blood",
+                          "specimenClass": "Fluid",
+                          "lineage": "New",
+                          "anatomicSite": "Not Specified",
+                          "laterality": "Not Specified",
+                          "status": "Collected",
+                          "pathology": "Not Specified",
+                          "initialQty": 5,
+                          "availableQty": 5,
+                          "storageLocation": {
+                            "id": -1
+                          },
+                          "activityStatus": "Active",
+                          "availabilityStatus": "Available",
+                          "createdOn": 1733650200000,
+                          "visitId": 1001,
+                          "visitName": "VIS-0001",
+                          "visitStatus": "Complete",
+                          "visitDate": 1733650200000,
+                          "cprId": 801,
+                          "ppid": "DEMO-0001",
+                          "cpId": 10,
+                          "cpShortTitle": "DEMO-CP",
+                          "externalIds": [],
+                          "collector": {
+                            "id": 12,
+                            "type": "NONE",
+                            "firstName": "Jane",
+                            "lastName": "Doe",
+                            "loginName": "jdoe",
+                            "domain": "openspecimen",
+                            "emailAddress": "jane.doe@example.org"
+                          },
+                          "collectionContainer": "Not Specified",
+                          "collectionDate": 1733650200000,
+                          "receiver": {
+                            "id": 12,
+                            "type": "NONE",
+                            "firstName": "Jane",
+                            "lastName": "Doe",
+                            "loginName": "jdoe",
+                            "domain": "openspecimen",
+                            "emailAddress": "jane.doe@example.org"
+                          },
+                          "preBarcodedTube": false,
+                          "collectionEvent": {
+                            "id": null,
+                            "time": 1733650200000,
+                            "user": {
+                              "id": 12,
+                              "type": "NONE",
+                              "firstName": "Jane",
+                              "lastName": "Doe",
+                              "loginName": "jdoe",
+                              "domain": "openspecimen",
+                              "emailAddress": "jane.doe@example.org"
+                            },
+                            "comments": null,
+                            "specimenLabel": null,
+                            "specimenId": null,
+                            "reason": null,
+                            "opComments": null,
+                            "procedure": "Not Specified",
+                            "container": "Not Specified"
+                          },
+                          "receivedEvent": {
+                            "id": null,
+                            "time": 1733650200000,
+                            "user": {
+                              "id": 12,
+                              "type": "NONE",
+                              "firstName": "Jane",
+                              "lastName": "Doe",
+                              "loginName": "jdoe",
+                              "domain": "openspecimen",
+                              "emailAddress": "jane.doe@example.org"
+                            },
+                            "comments": null,
+                            "specimenLabel": null,
+                            "specimenId": null,
+                            "reason": null,
+                            "opComments": null,
+                            "receivedQuality": "Acceptable",
+                            "newLabel": null
+                          },
+                          "children": [],
+                          "biohazards": [],
+                          "reserved": false,
+                          "checkedOut": false,
+                          "update": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "cprMissing": {
+                    "summary": "No cprId and no ppid",
+                    "value": [
+                      {
+                        "code": "CPR_PPID_REQUIRED",
+                        "message": "PPID is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#setCpr",
+                      "WEB-INF/resources/errors/messages.properties (cpr_ppid_required)"
+                    ]
+                  },
+                  "typeMissing": {
+                    "summary": "Primary specimen without type or requirement",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_SPECIMEN_TYPE_REQUIRED",
+                        "message": "Specimen type is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#createSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_specimen_type_required)"
+                    ]
+                  },
+                  "childLimit": {
+                    "summary": "Too many children",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_CHILDREN_LIMIT_MAXED",
+                        "message": "Specimen DEMO-0001-WB cannot have more than the allowed limit of 100 child specimens."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#collectSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_children_limit_maxed)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#collectSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#collectVisitAndSpecimens",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#collectVisitAndSpecimens,setVisitId,setSpecimenIds",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#collectSpecimens,collectSpecimen"
+        ]
+      }
+    },
+    "/visits/{id}/spr-file": {
+      "post": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "uploadVisitSpr",
+        "summary": "Upload the pathology report of a visit",
+        "description": "The surgical pathology report (SPR) is one file stored per visit. Uploads it as multipart form data (part `file`) and returns the stored file name. A `text/*` file, or a PDF when text extraction is on for the CP (else the system setting), is stored as text: the text is read (and de-identified when a de-identifier is configured) and the returned name ends in `.txt`. Other files are stored as they are.\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); the visit is complete (VISIT_COMPL_VISIT_REQ); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); the report is not locked (VISIT_LOCKED_SPR); update rights on reports (RBAC_ACCESS_DENIED); for text, some text was found (VISIT_SPR_TEXT_NA). A missing `file` part fails with an `application/problem+json` body.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#uploadSprFile (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The report."
+                  }
+                }
+              },
+              "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#uploadSprFile (@RequestParam(\"file\") MultipartFile)"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored file name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "text": {
+                    "summary": "A PDF stored as text",
+                    "value": "spr-vis-0001.txt"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "notComplete": {
+                    "summary": "The visit is not complete",
+                    "value": [
+                      {
+                        "code": "VISIT_COMPL_VISIT_REQ",
+                        "message": "Visit should be in completed state."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#ensureCompletedVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_compl_visit_req)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "locked": {
+                    "summary": "The report is locked",
+                    "value": [
+                      {
+                        "code": "VISIT_LOCKED_SPR",
+                        "message": "Path report cannot be updated or deleted as it has been locked."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#ensureUpdateSprRights",
+                      "WEB-INF/resources/errors/messages.properties (visit_locked_spr)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreateOrUpdateSprRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noText": {
+                    "summary": "No text found in the file",
+                    "value": [
+                      {
+                        "code": "VISIT_SPR_TEXT_NA",
+                        "message": "The system could not find any readable text in your uploaded file. Usually, this happens when you upload images or other non-text files. To view the report, please upload a file that contains text."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#uploadSprFile",
+                      "WEB-INF/resources/errors/messages.properties (visit_spr_text_na)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              },
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "missingFile": {
+                    "summary": "`file` part not sent",
+                    "value": {
+                      "type": "about:blank",
+                      "title": "Bad Request",
+                      "status": 400,
+                      "detail": "Required part 'file' is not present.",
+                      "instance": "/openspecimen/rest/ng/visits/1001/spr-file"
+                    },
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#uploadSprFile",
+                      "Spring MissingServletRequestPartException (default ProblemDetail body)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#uploadSprFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#uploadSprFile,ensureSprCanBeUploaded,ensureCompletedVisit,ensureUpdateSprRights,isExtractSprTextEnabled,getTextFromReq",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SprDetail.java#isTextContent,isPdfContent",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getString"
+        ]
+      },
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "downloadVisitSpr",
+        "summary": "Download the pathology report of a visit",
+        "description": "The surgical pathology report (SPR) is one file stored per visit. Downloads it as an attachment named after the visit name (with unsafe characters replaced) and the stored file's extension. With `type=pdf`, a text or PDF report is rendered into a new PDF document and the file name ends in `.pdf`. A report whose stored file is missing is a server error (500).\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); read rights on reports (RBAC_ACCESS_DENIED); a report was uploaded (VISIT_NO_SPR_UPLOADED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#downloadSpr (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "text"
+            },
+            "description": "`pdf` to get the report as a PDF; any other value returns the stored file.",
+            "example": "pdf",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#downloadSpr"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment;filename=\"<visit name><extension>\"`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadSprRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noSpr": {
+                    "summary": "No report uploaded",
+                    "value": [
+                      {
+                        "code": "VISIT_NO_SPR_UPLOADED",
+                        "message": "Path report is not uploaded."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getSpr",
+                      "WEB-INF/resources/errors/messages.properties (visit_no_spr_uploaded)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#downloadSpr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getSpr,getSprFile,isPdfType,isTextFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#sendToClient,sanitizeFilename"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "deleteVisitSpr",
+        "summary": "Delete the pathology report of a visit",
+        "description": "The surgical pathology report (SPR) is one file stored per visit. Deletes it. Returns `true` when the file was deleted and `false` when it could not be removed (the report name is then kept). A report whose stored file is missing is a server error (500).\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); delete rights on reports (RBAC_ACCESS_DENIED); the report is not locked (VISIT_LOCKED_SPR); a report was uploaded (VISIT_NO_SPR_UPLOADED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#deleteSprFile (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the file was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeleteSprRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "locked": {
+                    "summary": "The report is locked",
+                    "value": [
+                      {
+                        "code": "VISIT_LOCKED_SPR",
+                        "message": "Path report cannot be updated or deleted as it has been locked."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#deleteSprFile",
+                      "WEB-INF/resources/errors/messages.properties (visit_locked_spr)"
+                    ]
+                  },
+                  "noSpr": {
+                    "summary": "No report uploaded",
+                    "value": [
+                      {
+                        "code": "VISIT_NO_SPR_UPLOADED",
+                        "message": "Path report is not uploaded."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#deleteSprFile",
+                      "WEB-INF/resources/errors/messages.properties (visit_no_spr_uploaded)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#deleteSprFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#deleteSprFile"
+        ]
+      }
+    },
+    "/visits/{id}/spr-text": {
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "getVisitSprText",
+        "summary": "Get the text of the pathology report of a visit",
+        "description": "The surgical pathology report (SPR) is one file stored per visit. Returns the stored report's text as a JSON string when the stored file is a text file; for other files (for example a PDF stored as it is) the response body is empty. A report whose stored file is missing is a server error (500).\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); read rights on reports (RBAC_ACCESS_DENIED); a report was uploaded (VISIT_NO_SPR_UPLOADED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getSprText (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report text; empty body for a non-text report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "text": {
+                    "summary": "Text report",
+                    "value": "FINAL DIAGNOSIS: Synthetic example text."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadSprRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noSpr": {
+                    "summary": "No report uploaded",
+                    "value": [
+                      {
+                        "code": "VISIT_NO_SPR_UPLOADED",
+                        "message": "Path report is not uploaded."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getSpr",
+                      "WEB-INF/resources/errors/messages.properties (visit_no_spr_uploaded)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#getSprText",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getSpr",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#getContentType,getFileText"
+        ]
+      }
+    },
+    "/visits/{id}/spr-lock": {
+      "put": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "updateVisitSprLock",
+        "summary": "Lock or unlock the pathology report of a visit",
+        "description": "The surgical pathology report (SPR) is one file stored per visit. Sets whether the report is locked; a locked report cannot be replaced or deleted. Returns the request body with `visitId` set from the path. Only text and PDF reports can be locked or unlocked.\n\nChecks, in order: the visit exists (VISIT_NOT_FOUND); the CP is not specimen-centric (CP_OP_NOT_ALLOWED_SC); lock or unlock rights on reports (RBAC_ACCESS_DENIED); a report file exists (VISIT_NO_SPR_UPLOADED); it is a text or PDF file (VISIT_NON_TEXT_SPR).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Visit ID.",
+            "example": 1001,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#updateSprLockStatus (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprLockDetail"
+              },
+              "examples": {
+                "lock": {
+                  "summary": "Lock",
+                  "value": {
+                    "locked": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprLockDetail"
+                },
+                "examples": {
+                  "locked": {
+                    "summary": "Locked",
+                    "value": {
+                      "visitId": 1001,
+                      "visitName": null,
+                      "locked": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown visit ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#getVisit",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "specimenCentric": {
+                    "summary": "The CP is specimen-centric",
+                    "value": [
+                      {
+                        "code": "CP_OP_NOT_ALLOWED_SC",
+                        "message": "Requested operation is not allowed on specimen centric CP: DEMO-SC."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#raiseErrorIfSpecimenCentric",
+                      "WEB-INF/resources/errors/messages.properties (cp_op_not_allowed_sc)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureLockSprRights,ensureUnlockSprRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "noSpr": {
+                    "summary": "No report uploaded",
+                    "value": [
+                      {
+                        "code": "VISIT_NO_SPR_UPLOADED",
+                        "message": "Path report is not uploaded."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#updateSprLockStatus",
+                      "WEB-INF/resources/errors/messages.properties (visit_no_spr_uploaded)"
+                    ]
+                  },
+                  "notText": {
+                    "summary": "The report is an image or other non-text file",
+                    "value": [
+                      {
+                        "code": "VISIT_NON_TEXT_SPR",
+                        "message": "This operation is not allowed on a non-textual path report (e.g. PDF, image, etc)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#updateSprLockStatus",
+                      "WEB-INF/resources/errors/messages.properties (visit_non_text_spr)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/VisitsController.java#updateSprLockStatus",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#updateSprLockStatus,getSprFile,isTextFile"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "VisitDetail": {
+        "type": "object",
+        "description": "Visit of a registered participant. Null properties are omitted in responses. GET /visits also returns anticipated visits: events of the CP that have no visit yet, without `id`, with `anticipatedVisitDate`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Visit ID. Absent for anticipated visits.",
+            "format": "int64",
+            "readOnly": true,
+            "example": 1001
+          },
+          "cprId": {
+            "type": "integer",
+            "description": "Registration ID. The registration is looked up by `cprId`, else `ppid` with `cpId`, `cpTitle` or `cpShortTitle`.",
+            "format": "int64",
+            "example": 801
+          },
+          "ppid": {
+            "type": "string",
+            "description": "Participant protocol ID (with `cpId`, `cpTitle` or `cpShortTitle`, instead of `cprId`).",
+            "example": "DEMO-0001"
+          },
+          "cpId": {
+            "type": "integer",
+            "description": "CP ID.",
+            "format": "int64",
+            "example": 10
+          },
+          "cpTitle": {
+            "type": "string",
+            "description": "CP title.",
+            "example": "Demo Collection Protocol"
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title.",
+            "example": "DEMO-CP"
+          },
+          "eventId": {
+            "type": "integer",
+            "description": "CP event ID. Optional: without `eventId` and `eventLabel` the visit is unplanned. The event must belong to the registration's CP.",
+            "format": "int64",
+            "example": 21
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "CP event label (with the CP, instead of `eventId`).",
+            "example": "Baseline"
+          },
+          "eventCode": {
+            "type": "string",
+            "description": "Event code.",
+            "readOnly": true
+          },
+          "eventPoint": {
+            "type": "integer",
+            "description": "Event point: offset from the registration date, in `eventPointUnit`.",
+            "format": "int32",
+            "readOnly": true
+          },
+          "eventPointUnit": {
+            "type": "string",
+            "description": "Unit of `eventPoint`.",
+            "enum": [
+              "DAYS",
+              "WEEKS",
+              "MONTHS",
+              "YEARS"
+            ],
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "description": "Visit name, unique. Generated from the CP visit name format when not sent.",
+            "example": "VIS-0001"
+          },
+          "status": {
+            "type": "string",
+            "description": "Visit status. Default `Complete`.",
+            "enum": [
+              "Complete",
+              "Pending",
+              "Missed Collection",
+              "Not Collected"
+            ],
+            "example": "Complete"
+          },
+          "visitDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Visit date. Default: now. Epoch milliseconds (UTC).",
+            "example": 1733650200000,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "anticipatedVisitDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Expected date of an anticipated visit (registration date plus event point). Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "site": {
+            "type": "string",
+            "description": "Visit site name; must be an existing site. Default: the event's default site, else the participant's latest visit site, else the site of the participant's first MRN. Not set for Missed Collection and Not Collected visits.",
+            "example": "Demo Hospital"
+          },
+          "clinicalDiagnoses": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Each item is a permissible value (PV) of attribute `clinical_diagnosis`. Validate via `GET /permissible-values?attribute=clinical_diagnosis`.",
+            "example": [
+              "Not Specified"
+            ]
+          },
+          "diagnosisList": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/PermissibleValueDetails"
+            },
+            "description": "Clinical diagnoses with their permissible-value details."
+          },
+          "clinicalStatus": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `clinical_status`. Validate via `GET /permissible-values?attribute=clinical_status`.",
+            "example": "Not Specified"
+          },
+          "cohort": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `cohort`. Validate via `GET /permissible-values?attribute=cohort`."
+          },
+          "missedReason": {
+            "type": "string",
+            "description": "Reason a visit was missed. Permissible value (PV) of attribute `missed_visit_reason`. Validate via `GET /permissible-values?attribute=missed_visit_reason`."
+          },
+          "missedBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User who recorded the missed visit."
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Activity status. A visit cannot be created as `Disabled`.",
+            "example": "Active"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Comments."
+          },
+          "surgicalPathologyNumber": {
+            "type": "string",
+            "description": "Surgical pathology number. Returned as `###` when the caller has no PHI access."
+          },
+          "sprName": {
+            "type": "string",
+            "description": "File name of the uploaded pathology report.",
+            "readOnly": true
+          },
+          "sprLocked": {
+            "type": "boolean",
+            "description": "Pathology report is locked.",
+            "readOnly": true,
+            "example": false
+          },
+          "code": {
+            "type": "string",
+            "description": "Event code (anticipated visits only).",
+            "readOnly": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Display text: `Unplanned Visit`, or the event point, label and code (e.g. `T0D: Baseline (V1)`).",
+            "readOnly": true,
+            "example": "T0D: Baseline (V1)"
+          },
+          "extensionDetail": {
+            "$ref": "openapi-core.json#/components/schemas/ExtensionDetail"
+          },
+          "forceDelete": {
+            "type": "boolean",
+            "description": "Always `false` in responses; not used by these operations.",
+            "readOnly": true,
+            "example": false
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Comments recorded in the audit trail.",
+            "writeOnly": true
+          },
+          "totalPendingSpmns": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "pendingPrimarySpmns": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "plannedPrimarySpmnsColl": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "uncollectedPrimarySpmns": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "unplannedPrimarySpmnsColl": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "storedSpecimens": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "notStoredSpecimens": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "distributedSpecimens": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          },
+          "closedSpecimens": {
+            "type": "integer",
+            "description": "Specimen count. Always returned; filled only by GET /visits with `includeStats=true`, otherwise `0`.",
+            "format": "int32",
+            "readOnly": true,
+            "example": 0
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/VisitDetail.java (@JsonInclude(NON_NULL), applies to inherited VisitSummary properties)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/VisitDetail.java (from(visit, partial, excludePhi), from(cpe), getDescription)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitFactoryImpl.java#createVisit,setCpr,setCpe,setVisitDate,setVisitStatus,setSite"
+        ]
+      },
+      "VisitSpecimenDetail": {
+        "type": "object",
+        "description": "A visit and the specimens collected in it.",
+        "required": [
+          "visit"
+        ],
+        "properties": {
+          "visit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VisitDetail"
+              }
+            ],
+            "description": "Visit: created when `id` is absent, otherwise the visit with that ID is updated (properties not sent take their create defaults)."
+          },
+          "specimens": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/SpecimenDetail"
+            },
+            "description": "Primary specimens to collect, each with optional nested `children`. `visitId` is set by the server."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/VisitSpecimenDetail.java (no @JsonInclude)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/VisitServiceImpl.java#collectVisitAndSpecimens"
+        ]
+      },
+      "SprLockDetail": {
+        "type": "object",
+        "description": "Lock state of a visit's pathology report. Properties without a value are returned as `null`.",
+        "properties": {
+          "visitId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Visit ID. Input: replaced by the path `{id}`.",
+            "example": 1001
+          },
+          "visitName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Visit name. Echoed as sent; not used to find the visit."
+          },
+          "locked": {
+            "type": "boolean",
+            "default": false,
+            "description": "`true` to lock, `false` to unlock. Always present."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SprLockDetail.java (no @JsonInclude; locked is a primitive)"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,804 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Scheduled Jobs module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Scheduled Jobs",
+      "description": "Run scheduled jobs on demand and read their runs and result files.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/scheduled-jobs/{id}/runs": {
+      "get": {
+        "tags": [
+          "Scheduled Jobs"
+        ],
+        "operationId": "getJobRuns",
+        "summary": "List the runs of a job",
+        "description": "Returns the runs of the job, newest first. An unknown job ID gives an empty list. Administrators see all runs; other users see only the runs they started, of jobs they created or that are shared with them.\n\n**Access:** read rights on scheduled jobs (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Job ID.",
+            "example": 15,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#getJobRuns (@PathVariable(\"jobId\"))"
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only runs started at or after this time: `yyyy-MM-dd HH:mm` or `yyyy-MM-ddTHH:mm:ss.SSSZ`.",
+            "example": "2026-12-01T00:00:00.000Z",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#getJobRuns (@DateTimeFormat)"
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only runs finished at or before this time; same formats.",
+            "example": "2026-12-09T23:59:59.000Z",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#getJobRuns (@DateTimeFormat)"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN_PROGRESS",
+                "SUCCEEDED",
+                "FAILED"
+              ]
+            },
+            "description": "Only runs with this status.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ScheduledJobRun.java#Status"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Maximum number of runs.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#getJobRuns"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledJobRunDetail"
+                  }
+                },
+                "examples": {
+                  "runs": {
+                    "summary": "One run",
+                    "value": [
+                      {
+                        "id": 8801,
+                        "jobId": 15,
+                        "jobName": "Weekly specimen report",
+                        "startedAt": 1765275300000,
+                        "finishedAt": 1765275305000,
+                        "status": "SUCCEEDED",
+                        "logFilePath": "/var/os/data/scheduled-jobs/15/8801.csv",
+                        "message": null,
+                        "runBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        },
+                        "rtArgs": null
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureScheduledJobRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "Unknown status",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"status\" has an invalid value."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badDate": {
+                    "summary": "Not a date-time in either format",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"fromDate\" has an invalid value."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#getJobRuns",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#getJobRuns",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/repository/impl/ScheduledJobDaoImpl.java#getJobRuns,getJobRunIdsQuery",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadScheduledJobRights,ensureScheduledJobRights"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Scheduled Jobs"
+        ],
+        "operationId": "executeJob",
+        "summary": "Run a job now",
+        "description": "Queues the job to run now as the caller, with the run-time arguments in `args`, and returns the job. The call does not wait for the run; list the runs to follow it. A job that is not active (`isActiveJob` `false`) is not queued, and no error is returned.\n\nChecks, in order: the job exists (SCHEDULED_JOB_NOT_FOUND); the caller has read rights on scheduled jobs (RBAC_ACCESS_DENIED); the caller is an administrator, created the job or has it shared with them (SCHEDULED_JOB_OP_NOT_ALLOWED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Job ID.",
+            "example": 15,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#executeJob (@PathVariable(\"jobId\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "args": {
+                    "type": "string",
+                    "description": "Run-time arguments; other properties are ignored."
+                  }
+                },
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#executeJob (Map<String, String> body; body.get(\"args\"))"
+              },
+              "examples": {
+                "noArgs": {
+                  "summary": "No arguments",
+                  "value": {}
+                },
+                "args": {
+                  "summary": "With arguments",
+                  "value": {
+                    "args": "cpId=21"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledJobDetail"
+                },
+                "examples": {
+                  "queued": {
+                    "summary": "Queued",
+                    "value": {
+                      "id": 15,
+                      "name": "Weekly specimen report",
+                      "createdBy": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "startDate": 1733650200000,
+                      "endDate": null,
+                      "scheduledHour": 6,
+                      "scheduledMinute": 30,
+                      "scheduledDayOfWeek": "MONDAY",
+                      "scheduledDayOfMonth": null,
+                      "hourlyInterval": null,
+                      "minutelyInterval": null,
+                      "nextRunOn": 1765779000000,
+                      "activityStatus": "Active",
+                      "repeatSchedule": "WEEKLY",
+                      "type": "QUERY",
+                      "taskImplFqn": null,
+                      "command": null,
+                      "fixedArgs": null,
+                      "savedQuery": {
+                        "id": 31,
+                        "title": "Whole blood by CP"
+                      },
+                      "runAs": null,
+                      "recipients": [
+                        {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        }
+                      ],
+                      "sharedWith": [],
+                      "isActiveJob": true,
+                      "lastRunOn": 1765275300000,
+                      "rtArgsProvided": false,
+                      "rtArgsHelpText": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown job",
+                    "value": [
+                      {
+                        "code": "SCHEDULED_JOB_NOT_FOUND",
+                        "message": "Job does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#executeJob",
+                      "WEB-INF/resources/errors/messages.properties (scheduled_job_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureScheduledJobRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notAllowed": {
+                    "summary": "Job neither created by nor shared with the caller",
+                    "value": [
+                      {
+                        "code": "SCHEDULED_JOB_OP_NOT_ALLOWED",
+                        "message": "You do not have sufficient rights to perform this action."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUserAccessibleJob",
+                      "WEB-INF/resources/errors/messages.properties (scheduled_job_op_not_allowed)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#executeJob",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#executeJob",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureRunJobRights,ensureUserAccessibleJob",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledTaskManagerImpl.java#run,runJob"
+        ]
+      }
+    },
+    "/scheduled-jobs/{id}/runs/{runId}/result-file": {
+      "get": {
+        "tags": [
+          "Scheduled Jobs"
+        ],
+        "operationId": "downloadExportDataFile",
+        "summary": "Download the result file of a job run",
+        "description": "Downloads the result file of the run as an attachment named after the file. The job ID in the path is not checked against the run. Administrators, the user who started the run and the job's recipients can download it.\n\nChecks, in order: the run exists (SCHEDULED_JOB_JOB_RUN_NOT_FOUND); the caller may download it (SCHEDULED_JOB_OP_NOT_ALLOWED); the run has a result file (SCHEDULED_JOB_RESULT_DATA_FILE_NOT_AVAILABLE); the file still exists (SCHEDULED_JOB_RESULT_DATA_FILE_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Job ID.",
+            "example": 15,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#downloadExportDataFile (@PathVariable(\"jobId\"))"
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Run ID.",
+            "example": 8801,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#downloadExportDataFile (@PathVariable(\"runId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result file; the content type follows the file.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "attachment;filename=\"8801.csv\""
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#sendToClient"
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "runNotFound": {
+                    "summary": "Unknown run",
+                    "value": [
+                      {
+                        "code": "SCHEDULED_JOB_JOB_RUN_NOT_FOUND",
+                        "message": "Job run does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#getJobResultFile",
+                      "WEB-INF/resources/errors/messages.properties (scheduled_job_job_run_not_found)"
+                    ]
+                  },
+                  "notAllowed": {
+                    "summary": "Neither the runner nor a recipient",
+                    "value": [
+                      {
+                        "code": "SCHEDULED_JOB_OP_NOT_ALLOWED",
+                        "message": "You do not have sufficient rights to perform this action."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#getJobResultFile",
+                      "WEB-INF/resources/errors/messages.properties (scheduled_job_op_not_allowed)"
+                    ]
+                  },
+                  "noFile": {
+                    "summary": "Run without a result file",
+                    "value": [
+                      {
+                        "code": "SCHEDULED_JOB_RESULT_DATA_FILE_NOT_AVAILABLE",
+                        "message": "Job run result data file is not generated."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#getJobResultFile",
+                      "WEB-INF/resources/errors/messages.properties (scheduled_job_result_data_file_not_available)"
+                    ]
+                  },
+                  "fileGone": {
+                    "summary": "Result file removed",
+                    "value": [
+                      {
+                        "code": "SCHEDULED_JOB_RESULT_DATA_FILE_NOT_FOUND",
+                        "message": "Job run result data file is damaged or replaced."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#getJobResultFile",
+                      "WEB-INF/resources/errors/messages.properties (scheduled_job_result_data_file_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "runId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"runId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ScheduledJobsController.java#downloadExportDataFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/services/impl/ScheduledJobServiceImpl.java#getJobResultFile",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/util/Utility.java#sendToClient"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ScheduledJobRunDetail": {
+        "type": "object",
+        "description": "A job run. All properties are present; unset ones are `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Run ID.",
+            "example": 8801
+          },
+          "jobId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Job ID."
+          },
+          "jobName": {
+            "type": "string",
+            "description": "Job name."
+          },
+          "startedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start time. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "finishedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "End time; `null` while running. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "SUCCEEDED",
+              "FAILED"
+            ],
+            "description": "Run status.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ScheduledJobRun.java#Status"
+          },
+          "logFilePath": {
+            "type": "string",
+            "nullable": true,
+            "description": "Server path of the result file."
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Message of the run, such as an error."
+          },
+          "runBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User who started the run."
+          },
+          "rtArgs": {
+            "type": "string",
+            "nullable": true,
+            "description": "Run-time arguments."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ScheduledJobRunDetail.java (no @JsonInclude)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ScheduledJobRunDetail.java#from"
+        ]
+      },
+      "ScheduledJobDetail": {
+        "type": "object",
+        "description": "A scheduled job. All properties are present; unset ones are `null`. The schedule properties are `null` for on-demand jobs.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Job ID.",
+            "example": 15
+          },
+          "name": {
+            "type": "string",
+            "description": "Name."
+          },
+          "createdBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Creator."
+          },
+          "startDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start of the schedule. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "endDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "End of the schedule. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "scheduledHour": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Hour of the run.",
+            "format": "int32"
+          },
+          "scheduledMinute": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Minute of the run.",
+            "format": "int32"
+          },
+          "scheduledDayOfWeek": {
+            "type": "string",
+            "nullable": true,
+            "description": "Day of the week, for weekly jobs, such as `MONDAY`."
+          },
+          "scheduledDayOfMonth": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Day of the month, for monthly jobs.",
+            "format": "int32"
+          },
+          "hourlyInterval": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Hours between runs, for hourly jobs.",
+            "format": "int32"
+          },
+          "minutelyInterval": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Minutes between runs, for minutely jobs.",
+            "format": "int32"
+          },
+          "nextRunOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Next scheduled run. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Status."
+          },
+          "repeatSchedule": {
+            "type": "string",
+            "enum": [
+              "MINUTELY",
+              "HOURLY",
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "ONDEMAND"
+            ],
+            "description": "Repeat schedule.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ScheduledJob.java#RepeatSchedule"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INTERNAL",
+              "EXTERNAL",
+              "QUERY"
+            ],
+            "description": "Job type.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/ScheduledJob.java#Type"
+          },
+          "taskImplFqn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Task implementation, for internal jobs."
+          },
+          "command": {
+            "type": "string",
+            "nullable": true,
+            "description": "Command, for external jobs."
+          },
+          "fixedArgs": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fixed arguments."
+          },
+          "savedQuery": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/SavedQuerySummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Saved query, for query jobs."
+          },
+          "runAs": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "User the job runs as when run by the system."
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/UserSummary"
+            },
+            "description": "Users notified of runs; they can download result files."
+          },
+          "sharedWith": {
+            "type": "array",
+            "items": {
+              "$ref": "openapi-core.json#/components/schemas/UserSummary"
+            },
+            "description": "Users the job is shared with; they can run it."
+          },
+          "isActiveJob": {
+            "type": "boolean",
+            "description": "The job can run."
+          },
+          "lastRunOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last run. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "rtArgsProvided": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "The job takes run-time arguments."
+          },
+          "rtArgsHelpText": {
+            "type": "string",
+            "nullable": true,
+            "description": "Help text for the run-time arguments."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ScheduledJobDetail.java (no @JsonInclude; getIsActiveJob gives isActiveJob)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/ScheduledJobDetail.java#from"
+        ]
+      }
+    }
+  }
+}

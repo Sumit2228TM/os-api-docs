@@ -6,8 +6,9 @@
 
 | File | Role |
 |---|---|
-| `openapi-core.json` | Merge base: `info`, `servers`, global `security`, security schemes, shared schemas (errors, user/location summaries, custom-field extension) and shared responses. |
-| `*.openapi.json` | One module per API area (e.g. `authentication.openapi.json`, `specimens.openapi.json`). Each holds its `paths`, `tags` and its own `components`. |
+| `openapi-core.json` | Merge base: `info`, `servers`, global `security`, security schemes, shared responses and every schema used by more than one module (errors, `ProblemDetail`, user/location summaries, custom-field extension, the specimen family `SpecimenInfo`/`SpecimenDetail`/events/pool items, and the participant family `ParticipantDetail`/`PmiDetail`/`CprSummary`/`ParticipantSummary`). |
+| `*.openapi.json` | One module per API area: `audit`, `authentication`, `bulk-import`, `collection-protocol-events`, `collection-protocol-groups`, `collection-protocol-registrations`, `collection-protocols`, `configuration`, `container-types`, `distribution-orders`, `distribution-protocols`, `export-jobs`, `external-app-messages`, `forms`, `institutes`, `participants`, `permissible-values`, `print-rules`, `query`, `query-audit-logs`, `rbac`, `scheduled-jobs`, `shipments`, `sites`, `specimen-lists`, `specimen-requirements`, `specimens`, `storage-containers`, `users`, `visits`. Each holds its `paths`, `tags` and the schemas only it uses. |
+| `api-conventions.md` | Companion to `info.description`: errors, PHI masking, null handling, lookups and the register → visit → collect workflow. |
 | `inventory-openapi.csv` | The checklist: every row (`openapi_path`, `http_method`, `operation_id`) must appear in the bundle with exactly that operationId, and every operation in the bundle must be listed. |
 | `bundle_openapi.py` | Merges core + modules into `openapi.json`, checks it against the inventory, then runs the audit. |
 | `test_bundle_openapi.py` | Unit tests for the bundler. |
@@ -19,7 +20,7 @@
 ## Editing
 
 1. Edit only `openapi-core.json` and the `*.openapi.json` modules, never `openapi.json`. To add an area, create a new `<area>.openapi.json`; modules are merged in sorted filename order.
-2. In a module, refer to a component of the core as `openapi-core.json#/components/...` and to a component of the same module as `#/components/...`. Core refs are rewritten to `#/...`; any other external `$ref` fails the bundle.
+2. In a module, refer to a component of the core as `openapi-core.json#/components/...` and to a component of the same module as `#/components/...`. Core refs are rewritten to `#/...`; any other external `$ref` fails the bundle. A module cannot refer to another module's components: move a schema that two modules need into the core.
 3. A path + method or an operationId may be defined only once across all files. A tag, a component, or a path-level field (`parameters`, `servers`, `summary`, `description`) repeated with identical JSON is accepted; a different definition fails.
 4. When you add or rename an operation, update `inventory-openapi.csv` in the same change.
 

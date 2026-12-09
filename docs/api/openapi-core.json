@@ -405,6 +405,1836 @@
         "x-source": [
           "WEB-INF/src/com/krishagni/catissueplus/core/de/events/ExtensionDetail.java (getAttrsMap is @JsonIgnore)"
         ]
+      },
+      "CollectionEventDetail": {
+        "type": "object",
+        "description": "Collection event (primary specimens only; ignored for aliquots/derivatives). Defaults when omitted: procedure/container from the specimen requirement, else `Not Specified`; user = current user; time = current time if the CP workflow `defCollectionDate` is `current_date`, else the visit date (non specimen-centric CP), else current time. Properties without a value are returned as `null`, not omitted.",
+        "properties": {
+          "procedure": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `collection_procedure`. Validate via `GET /permissible-values?attribute=collection_procedure`.",
+            "example": "Venipuncture",
+            "nullable": true
+          },
+          "container": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `collection_container`. Validate via `GET /permissible-values?attribute=collection_container`.",
+            "example": "EDTA Vacutainer",
+            "nullable": true
+          },
+          "time": {
+            "type": "integer",
+            "description": "Event time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Event user. Input: looked up by `id`, else `emailAddress` (USER_NOT_FOUND). Output: null when no event is recorded.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#getCollectionTime,getCollectionUser,getReceivedQuality,getReceivedTime,getReceivedUser (null without collection/receive record)"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Event comments.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Event ID (aliquots/derivatives only).",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenId": {
+            "type": "integer",
+            "description": "Not populated by this endpoint.",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenLabel": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionEventDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenEventDetail.java (no @JsonInclude NON_NULL)"
+        ]
+      },
+      "ReceivedEventDetail": {
+        "type": "object",
+        "description": "Received event (primary specimens only; ignored for aliquots/derivatives). Defaults when omitted: receivedQuality = CP workflow `defReceiveQuality`, else `Acceptable`; user = requirement's receiver, else current user; time = visit date (non specimen-centric CP), else current time. When receivedQuality is `To be Received`, user/time are not set. Properties without a value are returned as `null`, not omitted.",
+        "properties": {
+          "receivedQuality": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `receive_quality`. Validate via `GET /permissible-values?attribute=receive_quality`.",
+            "example": "Acceptable",
+            "nullable": true
+          },
+          "newLabel": {
+            "type": "string",
+            "description": "Input: new label to assign on receipt (primary specimens). Output: always null.",
+            "nullable": true,
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java (input.getNewLabel())",
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ReceivedEventDetail.java#from (never set)"
+            ]
+          },
+          "time": {
+            "type": "integer",
+            "description": "Event time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "x-source": "java.util.Date (Jackson default: epoch ms)",
+            "nullable": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "nullable": true,
+            "description": "Event user. Input: looked up by `id`, else `emailAddress` (USER_NOT_FOUND). Output: null when no event is recorded.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#getCollectionTime,getCollectionUser,getReceivedQuality,getReceivedTime,getReceivedUser (null without collection/receive record)"
+          },
+          "comments": {
+            "type": "string",
+            "description": "Event comments.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Event ID (aliquots/derivatives only).",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenId": {
+            "type": "integer",
+            "description": "Not populated by this endpoint.",
+            "format": "int64",
+            "nullable": true,
+            "readOnly": true
+          },
+          "specimenLabel": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Not populated by this endpoint.",
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ReceivedEventDetail.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenEventDetail.java (no @JsonInclude NON_NULL)"
+        ]
+      },
+      "SpecimenInfo": {
+        "type": "object",
+        "description": "Specimen summary. Null properties are omitted in responses. `storageLocation`: where to store the specimen (omit for virtual). `createdBy`: read on input only for aliquots/derivatives (by `id` or `emailAddress`).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Specimen ID, assigned by the server. Do not send on create: a value sent is not ignored but applied to the new specimen.",
+            "format": "int64",
+            "example": 5001,
+            "readOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#createSpecimen (specimen.setId(detail.getId()) when no existing specimen)"
+          },
+          "visitId": {
+            "type": "integer",
+            "description": "Visit ID. Visit resolution order: visitId, visitName, parent's visit, then (specimen-centric CP only) cpId/cpShortTitle.",
+            "format": "int64",
+            "example": 1001
+          },
+          "visitName": {
+            "type": "string",
+            "description": "Visit name (alternative to visitId).",
+            "example": "VIS-0001"
+          },
+          "cpId": {
+            "type": "integer",
+            "description": "Collection protocol ID. Used to locate the visit of a specimen-centric CP, and with reqCode to find the requirement.",
+            "format": "int64",
+            "example": 10
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title. Same use as cpId; also scopes parentLabel lookups.",
+            "example": "DEMO-CP"
+          },
+          "reqId": {
+            "type": "integer",
+            "description": "Specimen requirement ID (planned specimen). Must belong to the visit's event (SPECIMEN_INVALID_VISIT). When given, type/class/lineage and other defaults come from the requirement.",
+            "format": "int64",
+            "example": 55
+          },
+          "reqCode": {
+            "type": "string",
+            "description": "Requirement code; used with cpId or cpShortTitle and the visit's event instead of reqId."
+          },
+          "label": {
+            "type": "string",
+            "description": "Specimen label. Required only when the CP has no specimen label format or manual labels are enabled (SPECIMEN_LABEL_REQUIRED, checked for Collected specimens). If the CP auto-generates labels and manual input is disabled, sending a label fails (SPECIMEN_MANUAL_LABEL_NOT_ALLOWED). Unique per CP or globally, per configuration.",
+            "example": "DEMO-0001-WB"
+          },
+          "additionalLabel": {
+            "type": "string",
+            "description": "Secondary label; must be unique (per CP or globally)."
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Barcode; must be unique. Rejected when the CP auto-generates barcodes, unless the tube is pre-barcoded (SPECIMEN_MANUAL_BARCODE_NOT_ALLOWED)."
+          },
+          "imageId": {
+            "type": "string",
+            "description": "Image identifier."
+          },
+          "lineage": {
+            "type": "string",
+            "description": "Lineage. Default: requirement's lineage, else `New`. `Aliquot` and `Derived` need a parent (parentId/parentLabel, or derived from the requirement).",
+            "enum": [
+              "New",
+              "Derived",
+              "Aliquot"
+            ],
+            "example": "New",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#NEW,DERIVED,ALIQUOT (validated: SPECIMEN_INVALID_LINEAGE)"
+          },
+          "type": {
+            "type": "string",
+            "description": "Specimen type. Permissible value (PV) of attribute `specimen_type`. Validate via `GET /permissible-values?attribute=specimen_type`. Leaf values only; the class is the parent PV. Required for New and Derived specimens unless reqId/reqCode is given (SPECIMEN_SPECIMEN_TYPE_REQUIRED). Ignored for aliquots (copied from parent).",
+            "example": "Whole Blood"
+          },
+          "specimenClass": {
+            "type": "string",
+            "description": "Specimen class. Permissible value (PV) of attribute `specimen_type`. Validate via `GET /permissible-values?attribute=specimen_type`. (root values). Optional: derived from `type`, or from the requirement. Ignored for aliquots.",
+            "example": "Fluid"
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "Parent specimen ID (Aliquot/Derived).",
+            "format": "int64"
+          },
+          "parentLabel": {
+            "type": "string",
+            "description": "Parent specimen label (alternative to parentId; scoped by cpShortTitle when given)."
+          },
+          "anatomicSite": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `anatomic_site`. Validate via `GET /permissible-values?attribute=anatomic_site`. Leaf values only. Default: requirement value, else `Not Specified`. Aliquots (and derivatives without a value) inherit from the parent.",
+            "example": "Not Specified"
+          },
+          "laterality": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `laterality`. Validate via `GET /permissible-values?attribute=laterality`. Default: requirement value, else `Not Specified`. Aliquots inherit from the parent.",
+            "example": "Not Specified"
+          },
+          "pathology": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `pathology_status`. Validate via `GET /permissible-values?attribute=pathology_status`. Default: requirement value, else `Not Specified`. Aliquots inherit from the parent.",
+            "example": "Not Specified"
+          },
+          "status": {
+            "type": "string",
+            "description": "Collection status. Default `Collected`. Storage location is ignored unless Collected.",
+            "enum": [
+              "Collected",
+              "Pending",
+              "Missed Collection",
+              "Not Collected"
+            ],
+            "example": "Collected",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#COLLECTED,PENDING,MISSED_COLLECTION,NOT_COLLECTED (validated: SPECIMEN_INVALID_COLL_STATUS)"
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Activity status. Default `Active`.",
+            "example": "Active"
+          },
+          "initialQty": {
+            "type": "number",
+            "description": "Initial quantity (>= 0). For aliquots it is required (SPECIMEN_ALIQUOT_QTY_REQ) unless the requirement supplies one or setting biospecimen.mandatory_aliquot_qty is false.",
+            "example": 5
+          },
+          "availableQty": {
+            "type": "number",
+            "description": "Available quantity (>= 0, <= initialQty). Default: initialQty.",
+            "example": 5
+          },
+          "concentration": {
+            "type": "number",
+            "description": "Concentration. Aliquots without a value inherit the parent's."
+          },
+          "freezeThawCycles": {
+            "type": "integer",
+            "description": "Freeze/thaw count (>= 0).",
+            "format": "int32"
+          },
+          "storageLocation": {
+            "$ref": "#/components/schemas/StorageLocationSummary"
+          },
+          "createdOn": {
+            "type": "integer",
+            "description": "Creation time (Collected specimens only). Default: received-event time for primaries, else now. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "externalIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NameValuePair"
+            },
+            "description": "External identifiers."
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Operation comments; also used as transfer comments when transferComments is blank.",
+            "writeOnly": true
+          },
+          "printLabel": {
+            "type": "boolean",
+            "description": "Queue a label print job for this specimen.",
+            "default": false,
+            "writeOnly": true
+          },
+          "eventId": {
+            "type": "integer",
+            "description": "CP event ID of the visit.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "eventCode": {
+            "type": "string",
+            "description": "CP event code.",
+            "readOnly": true
+          },
+          "eventLabel": {
+            "type": "string",
+            "description": "CP event label.",
+            "readOnly": true
+          },
+          "visitStatus": {
+            "type": "string",
+            "description": "Visit status.",
+            "readOnly": true
+          },
+          "visitDate": {
+            "type": "integer",
+            "description": "Visit date. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "sprNo": {
+            "type": "string",
+            "description": "Surgical pathology number of the visit.",
+            "readOnly": true
+          },
+          "cprId": {
+            "type": "integer",
+            "description": "Registration (CPR) ID.",
+            "format": "int64",
+            "readOnly": true
+          },
+          "ppid": {
+            "type": "string",
+            "description": "Participant protocol ID.",
+            "readOnly": true
+          },
+          "reqLabel": {
+            "type": "string",
+            "description": "Requirement name.",
+            "readOnly": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Requirement sort order.",
+            "format": "int32",
+            "readOnly": true
+          },
+          "storageType": {
+            "type": "string",
+            "description": "Requirement storage type.",
+            "readOnly": true
+          },
+          "storageSite": {
+            "type": "string",
+            "description": "Site of the storage container.",
+            "readOnly": true
+          },
+          "availabilityStatus": {
+            "type": "string",
+            "description": "Derived from status: Available/Reserved when Collected, else the collection status; Disabled/Distributed/Disposed for those states.",
+            "readOnly": true
+          },
+          "labelAutoPrintMode": {
+            "type": "string",
+            "description": "Label auto-print mode in effect.",
+            "enum": [
+              "PRE_PRINT",
+              "ON_COLLECTION",
+              "ON_RECEIVE",
+              "NONE"
+            ],
+            "readOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/CollectionProtocol.java#SpecimenLabelAutoPrintMode (name())"
+          },
+          "collector": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Collector (from the collection event). Output only: to set it, send `collectionEvent.user`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java#from (setCollector); not read on create"
+          },
+          "collectionContainer": {
+            "type": "string",
+            "description": "Collection container value.",
+            "readOnly": true
+          },
+          "collectionDate": {
+            "type": "integer",
+            "description": "Collection time. Epoch milliseconds (UTC).",
+            "format": "int64",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "receiver": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Receiver (from the received event). Output only: to set it, send `receivedEvent.user`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java#from (setReceiver); not read on create"
+          },
+          "preBarcodedTube": {
+            "type": "boolean",
+            "description": "Pre-barcoded tube (from requirement).",
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java"
+        ]
+      },
+      "SpecimenPoolItem": {
+        "type": "object",
+        "description": "A source specimen in `specimensPool`. Input: looked up by `id`, else `label` or `barcode` (scoped by `cpShortTitle`); it must be Collected, not closed, and in the same CP as the new specimen. In responses the items carry the full SpecimenInfo properties.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Specimen ID.",
+            "format": "int64",
+            "example": 5003
+          },
+          "label": {
+            "type": "string",
+            "description": "Specimen label."
+          },
+          "barcode": {
+            "type": "string",
+            "description": "Specimen barcode."
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title scoping label/barcode lookups."
+          },
+          "closeAfterPooledCreation": {
+            "type": "boolean",
+            "description": "Close this source specimen after pooling. Omitted or `null` means `true`.",
+            "default": true,
+            "writeOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#saveOrUpdate (null -> true)"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenInfo.java (specimensPool items; getCloseAfterPooledCreation is @JsonIgnore)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/Specimen.java#addPoolSpecimen"
+        ]
+      },
+      "SpecimenDetail": {
+        "description": "Full specimen: all SpecimenInfo properties plus the ones below. Null properties are omitted in responses. Used as request and response by POST /specimens, GET /specimens/{id}, PUT /specimens/{id}, PUT /specimens/{id}/status, POST /visits/collect, PUT /specimens/status, POST /specimens/collect and POST /specimens/pooled; `readOnly` properties are ignored on input and `writeOnly` properties are never returned.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SpecimenInfo"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "collectionEvent": {
+                "$ref": "#/components/schemas/CollectionEventDetail"
+              },
+              "receivedEvent": {
+                "$ref": "#/components/schemas/ReceivedEventDetail"
+              },
+              "biohazards": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Permissible value (PV) of attribute `specimen_biohazard`. Validate via `GET /permissible-values?attribute=specimen_biohazard`. Aliquots copy the parent's.",
+                "example": []
+              },
+              "comments": {
+                "type": "string",
+                "description": "Free-text comments."
+              },
+              "extensionDetail": {
+                "$ref": "#/components/schemas/ExtensionDetail"
+              },
+              "uid": {
+                "type": "string",
+                "description": "Client-side unique ID (echoed back)."
+              },
+              "parentUid": {
+                "type": "string",
+                "description": "Client-side unique ID of the parent (echoed back)."
+              },
+              "dpId": {
+                "type": "integer",
+                "description": "Distribution protocol ID; required when holdingLocation.name is given (DP_REQUIRED).",
+                "format": "int64",
+                "writeOnly": true,
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setHoldingLocation (read only; SpecimenDetail.from never sets dpId)"
+              },
+              "holdingLocation": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StorageLocationSummary"
+                  }
+                ],
+                "writeOnly": true,
+                "description": "Distribution holding location; needs `dpId`. Used only when `holdingLocation.name` is given. Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getHoldingLocation (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setHoldingLocation"
+                ]
+              },
+              "containerLocation": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StorageLocationSummary"
+                  }
+                ],
+                "writeOnly": true,
+                "description": "Auto-create the storage container: where to place the new container. Used only when the container in `storageLocation` is given by `name` or `barcode` (no `id`) and does not exist; that name/barcode is given to the new container. Required for auto-creation (SPECIMEN_PARENT_CONTAINER_REQ). Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getContainerLocation,getContainerTypeId,getContainerTypeName (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition,getPosition,createContainer"
+                ]
+              },
+              "containerTypeId": {
+                "type": "integer",
+                "format": "int64",
+                "writeOnly": true,
+                "description": "Auto-create the storage container: container type ID (rows/columns come from the type). `containerTypeId` or `containerTypeName` is required for auto-creation (SPECIMEN_CONTAINER_TYPE_REQ). Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getContainerLocation,getContainerTypeId,getContainerTypeName (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition,getPosition,createContainer"
+                ]
+              },
+              "containerTypeName": {
+                "type": "string",
+                "writeOnly": true,
+                "description": "Auto-create the storage container: container type name, alternative to `containerTypeId`. Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getContainerLocation,getContainerTypeId,getContainerTypeName (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition,getPosition,createContainer"
+                ]
+              },
+              "specimensPool": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SpecimenPoolItem"
+                },
+                "description": "Input: specimens to pool into this new specimen. Output: the pooled source specimens, each with the full SpecimenInfo properties."
+              },
+              "closeParent": {
+                "type": "boolean",
+                "description": "Close the parent specimen after creating this one.",
+                "default": false,
+                "writeOnly": true
+              },
+              "incrParentFreezeThaw": {
+                "type": "integer",
+                "description": "Increment the parent's freeze/thaw count by this amount.",
+                "format": "int32",
+                "writeOnly": true
+              },
+              "checkout": {
+                "type": "boolean",
+                "description": "Create checked-out: storageLocation is ignored.",
+                "writeOnly": true
+              },
+              "transferUser": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UserSummary"
+                  }
+                ],
+                "writeOnly": true,
+                "description": "User recorded on the storage transfer (looked up by `id`, else `emailAddress`). Never returned.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java#getTransferUser (@JsonIgnore)",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenFactoryImpl.java#setSpecimenPosition"
+                ]
+              },
+              "transferTime": {
+                "type": "integer",
+                "description": "Time recorded on the storage transfer. Epoch milliseconds (UTC).",
+                "format": "int64",
+                "writeOnly": true,
+                "x-source": "java.util.Date (Jackson default: epoch ms)"
+              },
+              "transferComments": {
+                "type": "string",
+                "description": "Comments recorded on the storage transfer.",
+                "writeOnly": true
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SpecimenDetail"
+                },
+                "description": "Child specimens (aliquots and derivatives). Input only for POST /visits/collect and POST /specimens/collect, which creates them recursively under this specimen; POST /specimens and PUT /specimens/{id} ignore it. In responses, for requirement-based specimens it also lists anticipated (not yet created) children.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#collectSpecimen",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java (from)"
+                ]
+              },
+              "labelFmt": {
+                "type": "string",
+                "description": "Label format applicable to the specimen.",
+                "readOnly": true
+              },
+              "reserved": {
+                "type": "boolean",
+                "description": "Reserved for distribution.",
+                "readOnly": true
+              },
+              "checkedOut": {
+                "type": "boolean",
+                "description": "Currently checked out.",
+                "readOnly": true
+              },
+              "update": {
+                "type": "boolean",
+                "default": false,
+                "description": "POST /visits/collect and POST /specimens/collect only: `true` updates a specimen that is already collected (otherwise it is left unchanged). Always `false` in responses.",
+                "x-source": [
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#collectSpecimen",
+                  "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java (isUpdate (primitive boolean, always serialised))"
+                ]
+              },
+              "closeAfterChildrenCreation": {
+                "type": "boolean",
+                "writeOnly": true,
+                "description": "POST /visits/collect and POST /specimens/collect only: close this specimen after its `children` are created.",
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenServiceImpl.java#collectSpecimen"
+              }
+            }
+          }
+        ],
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenDetail.java (extends SpecimenInfo)"
+        ]
+      },
+      "ProblemDetail": {
+        "type": "object",
+        "description": "RFC 7807 problem document (media type `application/problem+json`). Used only for errors detected before the request reaches OpenSpecimen: an unknown URL (404), an unsupported HTTP method (405) or a missing required query parameter (400).",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Problem type URI; always `about:blank`.",
+            "example": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "description": "HTTP reason phrase, e.g. `Bad Request`.",
+            "example": "Bad Request"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code.",
+            "format": "int32",
+            "example": 400
+          },
+          "detail": {
+            "type": "string",
+            "description": "Human-readable explanation."
+          },
+          "instance": {
+            "type": "string",
+            "description": "Request path (including the web-application context path)."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleExceptionInternal",
+          "org.springframework.http.ProblemDetail (Spring Framework 7.0.9 default body)"
+        ]
+      },
+      "ParticipantDetail": {
+        "type": "object",
+        "description": "Participant demographics. Null properties are omitted. Without PHI access, `firstName`, `lastName`, `middleName`, `emailAddress`, `phoneNumber`, `empi`, `uid` and each MRN are returned as `###`, `birthDate`/`deathDate` are omitted, PHI custom fields are left out and `phiAccess` is `false`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Participant ID. When registering: omit it (or send -1) to create a new participant; send an existing ID to register that participant.",
+            "format": "int64",
+            "example": 701
+          },
+          "source": {
+            "type": "string",
+            "description": "Source system of the record.",
+            "example": "OpenSpecimen"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name. Returned as `###` when the caller has no PHI access.",
+            "example": "Alex"
+          },
+          "middleName": {
+            "type": "string",
+            "description": "Middle name. Returned as `###` when the caller has no PHI access."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name. Returned as `###` when the caller has no PHI access.",
+            "example": "Sample"
+          },
+          "emailAddress": {
+            "type": "string",
+            "description": "Email address. Returned as `###` when the caller has no PHI access."
+          },
+          "emailOptIn": {
+            "type": "boolean",
+            "description": "Opted in to email."
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "Phone number. Returned as `###` when the caller has no PHI access."
+          },
+          "textOptIn": {
+            "type": "boolean",
+            "description": "Opted in to text messages."
+          },
+          "textOptInConsent": {
+            "type": "boolean",
+            "description": "Consent to text messages recorded."
+          },
+          "birthDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Birth date. Omitted without PHI access. Epoch milliseconds (UTC).",
+            "example": 315532800000,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "deathDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Death date. Omitted without PHI access. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "gender": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `gender`. Validate via `GET /permissible-values?attribute=gender`.",
+            "example": "Unspecified"
+          },
+          "races": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Each item is a permissible value (PV) of attribute `race`. Validate via `GET /permissible-values?attribute=race`.",
+            "example": [
+              "Unknown"
+            ]
+          },
+          "ethnicities": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Each item is a permissible value (PV) of attribute `ethnicity`. Validate via `GET /permissible-values?attribute=ethnicity`.",
+            "example": [
+              "Unknown"
+            ]
+          },
+          "vitalStatus": {
+            "type": "string",
+            "description": "Permissible value (PV) of attribute `vital_status`. Validate via `GET /permissible-values?attribute=vital_status`.",
+            "example": "Unknown"
+          },
+          "sexGenotype": {
+            "type": "string",
+            "description": "Sex genotype. Returned when stored; not set by these operations.",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "description": "National identification number. Returned as `###` when the caller has no PHI access."
+          },
+          "empi": {
+            "type": "string",
+            "description": "Enterprise master patient index. Returned as `###` when the caller has no PHI access."
+          },
+          "pmis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PmiDetail"
+            },
+            "description": "Medical record numbers, one per site."
+          },
+          "activityStatus": {
+            "type": "string",
+            "description": "Activity status.",
+            "example": "Active"
+          },
+          "phiAccess": {
+            "type": "boolean",
+            "description": "`true` when the caller can see PHI and the PHI properties above are real values.",
+            "readOnly": true
+          },
+          "registeredCps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CprSummary"
+            },
+            "readOnly": true,
+            "description": "Registrations of this participant. Filled by GET /collection-protocol-registrations/{id} (the other registrations) and by POST /participants/match for callers with participant create/update rights."
+          },
+          "extensionDetail": {
+            "$ref": "#/components/schemas/ExtensionDetail"
+          },
+          "opComments": {
+            "type": "string",
+            "description": "Comments recorded in the audit trail.",
+            "writeOnly": true
+          },
+          "birthDateStr": {
+            "type": "string",
+            "description": "Birth date as `yyyy-MM-dd`; present when `birthDate` is returned.",
+            "readOnly": true,
+            "example": "1980-01-01"
+          },
+          "deathDateStr": {
+            "type": "string",
+            "description": "Death date as `yyyy-MM-dd`; present when `deathDate` is returned.",
+            "readOnly": true
+          },
+          "stagedId": {
+            "type": "integer",
+            "description": "ID of a staged participant record.",
+            "format": "int64"
+          },
+          "dataEntryStatus": {
+            "type": "string",
+            "description": "Data-entry status."
+          },
+          "cpId": {
+            "type": "integer",
+            "description": "CP whose participant custom fields apply. Responses carry `-1`.",
+            "format": "int64",
+            "example": -1
+          },
+          "reqRegInfo": {
+            "type": "boolean",
+            "description": "Always `false` in responses (POST /participants/match sets it on the search criteria).",
+            "readOnly": true,
+            "example": false
+          },
+          "forceDelete": {
+            "type": "boolean",
+            "description": "Always `false` in responses; not used by these operations.",
+            "readOnly": true,
+            "example": false
+          },
+          "pmi": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PmiDetail"
+              }
+            ],
+            "description": "Single MRN; replaces `pmis` with this one entry.",
+            "writeOnly": true,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ParticipantDetail.java (setPmi: pmis = singletonList(pmi))"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ParticipantDetail.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ParticipantDetail.java (from(participant, excludePhi, cprs))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/PmiDetail.java (from(pmi, excludePhi))"
+        ]
+      },
+      "PmiDetail": {
+        "type": "object",
+        "description": "Medical record number (MRN) of the participant at one site. Properties without a value are returned as `null`.",
+        "properties": {
+          "siteName": {
+            "type": "string",
+            "description": "Site name; must be an existing site.",
+            "example": "Demo Hospital",
+            "nullable": true
+          },
+          "mrn": {
+            "type": "string",
+            "description": "Medical record number. Returned as `###` when the caller has no PHI access.",
+            "example": "MRN-000123",
+            "nullable": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/PmiDetail.java (no @JsonInclude: nulls are serialised)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/PmiDetail.java (from(pmi, excludePhi))"
+        ]
+      },
+      "CprSummary": {
+        "type": "object",
+        "description": "Another registration of the same participant. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Registration ID.",
+            "format": "int64"
+          },
+          "cprId": {
+            "type": "integer",
+            "description": "Registration ID.",
+            "format": "int64"
+          },
+          "ppid": {
+            "type": "string",
+            "description": "Participant protocol ID in that CP."
+          },
+          "registrationDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Registration date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "cpId": {
+            "type": "integer",
+            "description": "CP ID.",
+            "format": "int64"
+          },
+          "cpShortTitle": {
+            "type": "string",
+            "description": "CP short title."
+          },
+          "site": {
+            "type": "string",
+            "description": "Registration site name."
+          },
+          "scgCount": {
+            "type": "integer",
+            "description": "Number of visits.",
+            "format": "int64"
+          },
+          "specimenCount": {
+            "type": "integer",
+            "description": "Number of specimens.",
+            "format": "int64"
+          },
+          "participant": {
+            "$ref": "#/components/schemas/ParticipantSummary"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CprSummary.java (@JsonInclude(NON_NULL))"
+        ]
+      },
+      "ParticipantSummary": {
+        "type": "object",
+        "description": "Short participant record inside `registeredCps`. Properties without a value are returned as `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Participant ID.",
+            "format": "int64",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "description": "Source system of the record.",
+            "nullable": true
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name.",
+            "nullable": true
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name.",
+            "nullable": true
+          },
+          "empi": {
+            "type": "string",
+            "description": "Enterprise master patient index.",
+            "nullable": true
+          },
+          "uid": {
+            "type": "string",
+            "description": "National identification number.",
+            "nullable": true
+          },
+          "emailAddress": {
+            "type": "string",
+            "description": "Email address.",
+            "nullable": true
+          },
+          "emailOptIn": {
+            "type": "boolean",
+            "description": "Opted in to email.",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "Phone number.",
+            "nullable": true
+          },
+          "textOptIn": {
+            "type": "boolean",
+            "description": "Opted in to text messages.",
+            "nullable": true
+          },
+          "textOptInConsent": {
+            "type": "boolean",
+            "description": "Consent to text messages recorded.",
+            "nullable": true
+          },
+          "birthDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Birth date. Epoch milliseconds (UTC).",
+            "nullable": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ParticipantSummary.java (no @JsonInclude: nulls are serialised)"
+        ]
+      },
+      "PermissibleValueDetails": {
+        "type": "object",
+        "description": "Permissible value as created, updated or deleted, and as embedded in other records (e.g. a visit's `diagnosisList`). Null properties are omitted; `props` is always present (`{}` when empty) and `activityStatus` defaults to `Active`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "example": 401,
+            "description": "Permissible value ID, assigned by the server. On update the ID comes from the path."
+          },
+          "attribute": {
+            "type": "string",
+            "example": "specimen_biohazard",
+            "description": "Attribute (vocabulary) name, e.g. `specimen_type`. Required on create; ignored on update."
+          },
+          "value": {
+            "type": "string",
+            "example": "Radioactive",
+            "description": "The value. Required on create and update; unique within the attribute."
+          },
+          "conceptCode": {
+            "type": "string",
+            "description": "Concept code. On update an omitted code clears it."
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Parent value ID, when the value has a parent. Not settable through this API."
+          },
+          "parentValue": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Parent value, when the value has a parent. Not settable through this API."
+          },
+          "activityStatus": {
+            "type": "string",
+            "default": "Active",
+            "example": "Active",
+            "description": "Activity status. Omitted or blank on create means `Active`."
+          },
+          "props": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Extra properties of the value (name to value). Ignored on create. On update the whole map is replaced; an omitted `props` clears all properties."
+          },
+          "propMap": {
+            "type": "array",
+            "writeOnly": true,
+            "description": "Alternative input for `props` as a list of name/value pairs. Never returned.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Property name."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Property value."
+                }
+              }
+            }
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PermissibleValueDetails.java (@JsonInclude(NON_NULL); props defaults to an empty map; activityStatus defaults to \"Active\"; propMap is WRITE_ONLY and its setter fills props)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/PermissibleValueDetails.java#fromDomain"
+        ]
+      },
+      "CollectionProtocolSummary": {
+        "type": "object",
+        "description": "Collection protocol (CP) summary. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "CP ID.",
+            "format": "int64",
+            "example": 10
+          },
+          "shortTitle": {
+            "type": "string",
+            "description": "Short title.",
+            "example": "DEMO-CP"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title.",
+            "example": "Demo Collection Protocol"
+          },
+          "code": {
+            "type": "string",
+            "description": "CP code."
+          },
+          "principalInvestigator": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Principal investigator. In the list, returned only with `includePi=true` or `detailedList=true`."
+          },
+          "startDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "endDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "End date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "participantCount": {
+            "type": "integer",
+            "description": "Registered participants. In the list, returned only with `includeStats=true` or `detailedList=true`.",
+            "format": "int64"
+          },
+          "specimenCount": {
+            "type": "integer",
+            "description": "Specimens. In the list, returned only with `includeStats=true` or `detailedList=true`.",
+            "format": "int64"
+          },
+          "ppidFmt": {
+            "type": "string",
+            "description": "PPID format; when set, PPIDs are generated."
+          },
+          "manualPpidEnabled": {
+            "type": "boolean",
+            "description": "Manual PPIDs allowed although a PPID format is set."
+          },
+          "specimenCentric": {
+            "type": "boolean",
+            "description": "Specimen-centric CP (specimens without participants or visits)."
+          },
+          "catalogId": {
+            "type": "integer",
+            "description": "Specimen catalog ID.",
+            "format": "int64"
+          },
+          "starred": {
+            "type": "boolean",
+            "description": "Starred by the caller (list with `orderByStarred=true`)."
+          },
+          "draftMode": {
+            "type": "boolean",
+            "description": "CP is in draft mode."
+          },
+          "groupWorkflowsInherited": {
+            "type": "boolean",
+            "description": "Workflows inherited from the CP group (list with `includeWfInheritance=true`)."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolSummary.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolSummary.java (copy)"
+        ]
+      },
+      "RequestManagerGroupSummary": {
+        "type": "object",
+        "description": "Request manager group. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Request manager group ID. Lookup key on input."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name. Lookup key on input when `id` is absent."
+          },
+          "userGroupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID of the user group whose members manage requests.",
+            "readOnly": true
+          },
+          "userGroupName": {
+            "type": "string",
+            "description": "Name of that user group.",
+            "readOnly": true
+          },
+          "cpCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of CPs using the group, when counted.",
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/RequestManagerGroupSummary.java (@JsonInclude(NON_NULL))"
+        ]
+      },
+      "CollectionProtocolGroupSummary": {
+        "type": "object",
+        "description": "Collection protocol group. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Group ID.",
+            "example": 5
+          },
+          "name": {
+            "type": "string",
+            "description": "Group name, unique.",
+            "example": "Demo CP Group"
+          },
+          "cpsCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of CPs in the group. Not returned by every operation."
+          },
+          "cps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionProtocolSummary"
+            },
+            "description": "Member CPs."
+          },
+          "requestManagerGroup": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RequestManagerGroupSummary"
+              }
+            ],
+            "description": "Request manager group of the group's CPs, looked up by `id` or `name` on input. `null` removes it.",
+            "nullable": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/CollectionProtocolGroupSummary.java (@JsonInclude(NON_NULL))"
+        ]
+      },
+      "DistributionProtocolSummary": {
+        "type": "object",
+        "description": "Distribution protocol (DP) summary. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "DP ID.",
+            "example": 3
+          },
+          "title": {
+            "type": "string",
+            "description": "Title, unique among DPs. Required on input.",
+            "example": "Demo Distribution Protocol"
+          },
+          "shortTitle": {
+            "type": "string",
+            "description": "Short title, unique among DPs. Required on input.",
+            "example": "DEMO-DP"
+          },
+          "principalInvestigator": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Principal investigator; must belong to the receiving institute. Required on input."
+          },
+          "startDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "endDate": {
+            "type": "integer",
+            "format": "int64",
+            "description": "End date. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "instituteName": {
+            "type": "string",
+            "description": "Receiving institute. Required on input.",
+            "example": "Demo Institute"
+          },
+          "defReceivingSiteName": {
+            "type": "string",
+            "description": "Default receiving site; must belong to the receiving institute.",
+            "example": "Demo Hospital"
+          },
+          "distributedSpecimensCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Not computed by the operations that return this object: 0. Always present.",
+            "readOnly": true
+          },
+          "starred": {
+            "type": "boolean",
+            "description": "Starred by the caller; not set by the operations that return this object.",
+            "readOnly": true
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolSummary.java (@JsonInclude(NON_NULL); distributedSpecimensCount is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolSummary.java#copy"
+        ]
+      },
+      "FormSummary": {
+        "type": "object",
+        "description": "Form reference. Null properties are omitted. Input: identified by `formId`, else `name`.",
+        "properties": {
+          "formId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Form ID.",
+            "example": 41
+          },
+          "name": {
+            "type": "string",
+            "description": "Form name.",
+            "example": "demoOrderExtension"
+          },
+          "caption": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Form caption."
+          },
+          "createdBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Creator."
+          },
+          "creationTime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Creation time. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "modificationTime": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last change. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "associations": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Number of places the form is used."
+          },
+          "sysForm": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "System form. Always present."
+          },
+          "entityType": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Entity type the form is attached to."
+          },
+          "multipleRecords": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "More than one record allowed. Always present."
+          },
+          "notifEnabled": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Notifications enabled. Always present."
+          },
+          "dataInNotif": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Data included in notifications. Always present."
+          },
+          "notifUserGroups": {
+            "type": "array",
+            "readOnly": true,
+            "description": "User groups notified. Always present (may be empty).",
+            "items": {
+              "type": "object",
+              "description": "User group.",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "institute": {
+                  "type": "string"
+                },
+                "noOfUsers": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "activityStatus": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "formCtxtId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Form context ID."
+          },
+          "cpId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "CP ID of the form context."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/FormSummary.java (@JsonInclude(NON_NULL); sysForm, multipleRecords, notifEnabled, dataInNotif are primitives; notifUserGroups defaults to an empty list)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/UserGroupSummary.java"
+        ]
+      },
+      "SavedQuerySummary": {
+        "type": "object",
+        "description": "Saved query reference. Null properties are omitted. Input: identified by `id`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Saved query ID.",
+            "example": 61
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Title."
+          },
+          "createdBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Creator."
+          },
+          "lastModifiedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "readOnly": true,
+            "description": "Last changed by."
+          },
+          "lastModifiedOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last change. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "starred": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Starred by the caller."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/SavedQuerySummary.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/SavedQuerySummary.java#fromSavedQuery"
+        ]
+      },
+      "DistributionProtocolDetail": {
+        "description": "Distribution protocol: all DistributionProtocolSummary properties plus the ones below. Null properties are omitted.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DistributionProtocolSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "coordinators": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/UserSummary"
+                },
+                "description": "Coordinators."
+              },
+              "irbId": {
+                "type": "string",
+                "description": "Ethics (IRB) ID.",
+                "example": "DP-IRB-01"
+              },
+              "activityStatus": {
+                "type": "string",
+                "enum": [
+                  "Active",
+                  "Closed",
+                  "Disabled"
+                ],
+                "default": "Active",
+                "description": "Status."
+              },
+              "report": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SavedQuerySummary"
+                  }
+                ],
+                "description": "Saved query used for the distribution report. Input: `id` only."
+              },
+              "orderExtnForm": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/FormSummary"
+                  }
+                ],
+                "description": "Form for custom fields of the DP's orders. Input: `formId`, else `name` (FORMS_NOT_FOUND when unknown)."
+              },
+              "disableEmailNotifs": {
+                "type": "boolean",
+                "description": "Order emails are not sent."
+              },
+              "attachmentType": {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "CSV_REPORT",
+                  "MANIFEST",
+                  "BOTH"
+                ],
+                "description": "Attachment of order emails.",
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DistributionProtocol.java#NotifAttachmentType"
+              },
+              "orderItemLabelFormat": {
+                "type": "string",
+                "description": "Label format of distributed items."
+              },
+              "distributingSites": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "description": "Institute name -> names of its distributing sites; an empty list means all its sites. Required on input (or `distributingSitesMapList`). Always returned.",
+                "example": {
+                  "Demo Institute": [
+                    "Demo Hospital"
+                  ]
+                },
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/DpDistributionSite.java#getInstituteSitesMap"
+              },
+              "distributingSitesMapList": {
+                "type": "array",
+                "writeOnly": true,
+                "description": "Input alternative to `distributingSites`: one entry per institute.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "institute": {
+                      "type": "string"
+                    },
+                    "site": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolDetail.java#setDistributingSitesMapList"
+              },
+              "extensionDetail": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ExtensionDetail"
+                  }
+                ],
+                "description": "Custom fields of the DP."
+              }
+            }
+          }
+        ],
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolDetail.java (inherits @JsonInclude(NON_NULL); @ListenAttributeChanges)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/DistributionProtocolDetail.java#from"
+        ]
+      },
+      "SpecimenListSummary": {
+        "type": "object",
+        "description": "Specimen list (cart) summary. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "List ID.",
+            "example": 71
+          },
+          "name": {
+            "type": "string",
+            "description": "Name.",
+            "example": "Pilot study cart"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description."
+          },
+          "createdOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Creation time. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "lastUpdatedOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last change. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "Owner."
+          },
+          "defaultList": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "The owner's default cart. Always present."
+          },
+          "specimenCount": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Number of specimens; 0 when not computed. Always present."
+          },
+          "starred": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Starred by the caller."
+          },
+          "sendDigestNotifs": {
+            "type": "boolean",
+            "description": "Send digest notifications."
+          },
+          "sourceEntityType": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Type of the object the list was made from."
+          },
+          "sourceEntityId": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "ID of that object."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListSummary.java (@JsonInclude(NON_NULL); defaultList and specimenCount are primitives)"
+        ]
+      },
+      "QueryDataExportResult": {
+        "type": "object",
+        "required": [
+          "completed"
+        ],
+        "description": "Result of a data export.",
+        "properties": {
+          "dataFile": {
+            "type": "string",
+            "nullable": true,
+            "description": "File ID of the export; download it with GET /query/export?fileId=<dataFile>.",
+            "example": "order_401_3f2b9c1e-0000-0000-0000-000000000000"
+          },
+          "completed": {
+            "type": "boolean",
+            "description": "`false` when the export was still running when the call returned; it goes on in the background."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/QueryDataExportResult.java (no @JsonInclude; completed is a primitive)"
+        ]
+      },
+      "SiteDetail": {
+        "type": "object",
+        "description": "A site. All properties are present in responses; unset ones are `null`.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Site ID. Ignored on input to the sites operations (the path ID is used).",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "description": "Name; unique. Input: required.",
+            "example": "Demo Hospital Lab"
+          },
+          "instituteName": {
+            "type": "string",
+            "description": "Name of the institute. Input: required.",
+            "example": "Demo University"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code; unique when given. Trimmed on input.",
+            "example": "DHL"
+          },
+          "type": {
+            "type": "string",
+            "description": "Site type. Input: required. Permissible value (PV) of attribute `site_type`. Validate via `GET /permissible-values?attribute=site_type`.",
+            "example": "Collection Site"
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "Status; case-sensitive. `Disabled` means deleted."
+          },
+          "cpCount": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true,
+            "description": "Number of CPs at the site; 0 unless the site list is asked for statistics."
+          },
+          "opComments": {
+            "type": "string",
+            "nullable": true,
+            "description": "Not used by the site operations."
+          },
+          "coordinators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummary"
+            },
+            "description": "Coordinators; they must belong to the site's institute. Input: each by `id`, else `emailAddress`."
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "description": "Address."
+          },
+          "extensionDetail": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExtensionDetail"
+              }
+            ],
+            "nullable": true,
+            "description": "Values of the site extension form; `null` when none."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SiteDetail.java (no @JsonInclude; cpCount is a primitive)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SiteSummary.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/AttributeModifiedSupport.java (opComments)",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/SiteDetail.java#from",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/SiteFactoryImpl.java#createSite"
+        ]
       }
     },
     "responses": {

@@ -1,0 +1,1687 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Specimen Lists module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Specimen Lists",
+      "description": "Specimen lists (carts): named lists of specimens that a user owns and can share with users and groups.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/specimen-lists": {
+      "get": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "getSpecimenLists",
+        "summary": "List specimen lists",
+        "description": "Returns specimen lists, most recently updated first; deleted lists are left out. Admins see all lists; other users see lists they own, lists shared with them directly or through a group, and lists in folders they own or share. `specimenCount` is computed only with `includeStats=true`.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text that the list name, or the owner's first or last name, contains.",
+            "example": "pilot",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenListDaoImpl.java#getSpecimenListsQuery (like with % wildcards)"
+          },
+          {
+            "name": "folderId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Only lists in this folder.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getSpecimenLists (@RequestParam folderId)"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first list; a negative value means 0.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getSpecimenLists (@RequestParam startAt)"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size; 0 or less means 100.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getSpecimenLists (@RequestParam maxResults)"
+          },
+          {
+            "name": "includeStats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Compute `specimenCount` for each list.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenListDaoImpl.java#getSpecimenLists"
+          },
+          {
+            "name": "orderByStarred",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Put the lists the caller starred first, with `starred` true.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenLists"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Specimen lists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "openapi-core.json#/components/schemas/SpecimenListSummary"
+                  }
+                },
+                "examples": {
+                  "lists": {
+                    "summary": "One list",
+                    "value": [
+                      {
+                        "id": 71,
+                        "name": "Pilot study cart",
+                        "description": "Specimens for the pilot",
+                        "createdOn": 1733650200000,
+                        "lastUpdatedOn": 1733736600000,
+                        "owner": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "defaultList": false,
+                        "specimenCount": 2,
+                        "sendDigestNotifs": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad query parameter. Branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "folderNotInteger": {
+                    "summary": "folderId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"folderId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "statsNotBoolean": {
+                    "summary": "includeStats is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeStats\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getSpecimenLists",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenLists,addSpecimenListsCriteria",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenListDaoImpl.java#getSpecimenLists,getSpecimenListsQuery"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "createSpecimenList",
+        "summary": "Create a specimen list",
+        "description": "Creates a list owned by the caller, shares it with `sharedWith` and `sharedWithGroups` and adds `specimenIds`. The caller must be able to read specimens; each specimen must exist and be readable by the caller. A name that looks like a default cart name (\"<name>'s Default Cart (<number>)\") is refused as a duplicate. Users the list is shared with are notified.\n\nChecks: specimen read access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); `name` (SPECIMEN_LIST_NAME_REQUIRED, SPECIMEN_LIST_DUP_NAME); users and groups (SPECIMEN_LIST_INVALID_USERS_LIST, SPECIMEN_LIST_INVALID_GROUPS_LIST); specimens (SPECIMEN_LIST_INVALID_SPECIMENS).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecimenListDetail"
+              },
+              "examples": {
+                "create": {
+                  "summary": "New list",
+                  "value": {
+                    "name": "Pilot study cart",
+                    "description": "Specimens for the pilot",
+                    "sharedWith": [
+                      {
+                        "id": 14
+                      }
+                    ],
+                    "sharedWithGroups": [
+                      {
+                        "id": 3
+                      }
+                    ],
+                    "specimenIds": [
+                      5001,
+                      5002
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenListDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 71,
+                      "name": "Pilot study cart",
+                      "description": "Specimens for the pilot",
+                      "createdOn": 1733650200000,
+                      "owner": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "defaultList": false,
+                      "specimenCount": 0,
+                      "sendDigestNotifs": false,
+                      "sharedWith": [
+                        {
+                          "id": 14,
+                          "type": "NONE",
+                          "firstName": "Sam",
+                          "lastName": "Roe",
+                          "loginName": "sroe",
+                          "domain": "openspecimen",
+                          "emailAddress": "sam.roe@example.org"
+                        }
+                      ],
+                      "sharedWithGroups": [
+                        {
+                          "id": 3,
+                          "name": "Demo Lab Team",
+                          "institute": "Demo University",
+                          "activityStatus": "Active"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "noSpecimenAccess": {
+                    "summary": "Caller cannot read any specimens",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#createSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NAME_REQUIRED",
+                        "message": "Specimen cart name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_name_required)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use, or in the form of a default cart name",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_DUP_NAME",
+                        "message": "A specimen cart with same name Pilot study cart already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_dup_name)"
+                    ]
+                  },
+                  "badUsers": {
+                    "summary": "Unknown user in `sharedWith`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_USERS_LIST",
+                        "message": "One or more users do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setSharedUsers",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_users_list)"
+                    ]
+                  },
+                  "badGroups": {
+                    "summary": "Unknown group in `sharedWithGroups`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_GROUPS_LIST",
+                        "message": "One or more user groups do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setSharedGroups",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_groups_list)"
+                    ]
+                  },
+                  "badSpecimens": {
+                    "summary": "Unknown or unreadable specimen in `specimenIds`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_SPECIMENS",
+                        "message": "One or more specimens do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureValidSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_specimens)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#createSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#createSpecimenList,ensureUniqueName,ensureValidSpecimensAndUsers",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#createSpecimenList"
+        ]
+      }
+    },
+    "/specimen-lists/{id}": {
+      "get": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "getSpecimenList",
+        "summary": "Get a specimen list",
+        "description": "Returns the list with its sharing. ID 0 returns the caller's default cart, creating it if needed. The caller must be an admin, the owner, or a user the list is shared with (directly, through a group, or through a folder).\n\nChecks: the list exists (SPECIMEN_LIST_NOT_FOUND); access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen list ID; 0 means the caller's default cart.",
+            "example": 71,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getSpecimenList (@PathVariable(\"listId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenListDetail"
+                },
+                "examples": {
+                  "list": {
+                    "summary": "List",
+                    "value": {
+                      "id": 71,
+                      "name": "Pilot study cart",
+                      "description": "Specimens for the pilot",
+                      "createdOn": 1733650200000,
+                      "owner": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "defaultList": false,
+                      "specimenCount": 0,
+                      "sendDigestNotifs": false,
+                      "sharedWith": [
+                        {
+                          "id": 14,
+                          "type": "NONE",
+                          "firstName": "Sam",
+                          "lastName": "Roe",
+                          "loginName": "sroe",
+                          "domain": "openspecimen",
+                          "emailAddress": "sam.roe@example.org"
+                        }
+                      ],
+                      "sharedWithGroups": [
+                        {
+                          "id": 3,
+                          "name": "Demo Lab Team",
+                          "institute": "Demo University",
+                          "activityStatus": "Active"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown list ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller neither owns the list nor has it shared, and is not an admin",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#canUserAccess",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "listId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList,getDefaultList"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "updateSpecimenList",
+        "summary": "Update a specimen list",
+        "description": "Replaces the name, description, digest setting and sharing (`sharedWith` and `sharedWithGroups`; omitted means none) and adds `specimenIds` not yet in the list. Specimens are not added to a list made from another object. A default cart cannot be renamed. The caller must be an admin, the owner, or a user the list is shared with (directly, through a group, or through a folder). Users added to or removed from the sharing are notified.\n\nChecks: the list exists (SPECIMEN_LIST_NOT_FOUND); access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); `name` (SPECIMEN_LIST_NAME_REQUIRED, SPECIMEN_LIST_DEF_LIST_RENAME_NA, SPECIMEN_LIST_DUP_NAME); users and groups (SPECIMEN_LIST_INVALID_USERS_LIST, SPECIMEN_LIST_INVALID_GROUPS_LIST); specimens (SPECIMEN_LIST_INVALID_SPECIMENS).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen list ID; 0 means the caller's default cart.",
+            "example": 71,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#updateSpecimenList (@PathVariable(\"listId\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpecimenListDetail"
+              },
+              "examples": {
+                "update": {
+                  "summary": "Rename and share",
+                  "value": {
+                    "name": "Pilot study cart v2",
+                    "description": "Specimens for the pilot",
+                    "sharedWith": [
+                      {
+                        "id": 14
+                      }
+                    ],
+                    "sharedWithGroups": [
+                      {
+                        "id": 3
+                      }
+                    ],
+                    "specimenIds": [
+                      5003
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenListDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 71,
+                      "name": "Pilot study cart v2",
+                      "description": "Specimens for the pilot",
+                      "createdOn": 1733650200000,
+                      "owner": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "defaultList": false,
+                      "specimenCount": 0,
+                      "sendDigestNotifs": false,
+                      "sharedWith": [
+                        {
+                          "id": 14,
+                          "type": "NONE",
+                          "firstName": "Sam",
+                          "lastName": "Roe",
+                          "loginName": "sroe",
+                          "domain": "openspecimen",
+                          "emailAddress": "sam.roe@example.org"
+                        }
+                      ],
+                      "sharedWithGroups": [
+                        {
+                          "id": 3,
+                          "name": "Demo Lab Team",
+                          "institute": "Demo University",
+                          "activityStatus": "Active"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown list ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller neither owns the list nor has it shared, and is not an admin",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#canUserAccess",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "defaultRename": {
+                    "summary": "Rename of a default cart",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_DEF_LIST_RENAME_NA",
+                        "message": "Default cart name cannot be changed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureDefaultCartNameUnchanged",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_def_list_rename_na)"
+                    ]
+                  },
+                  "nameRequired": {
+                    "summary": "`name` missing",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NAME_REQUIRED",
+                        "message": "Specimen cart name is required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setName",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_name_required)"
+                    ]
+                  },
+                  "dupName": {
+                    "summary": "Name in use, or in the form of a default cart name",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_DUP_NAME",
+                        "message": "A specimen cart with same name Pilot study cart already exists."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureUniqueName",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_dup_name)"
+                    ]
+                  },
+                  "badUsers": {
+                    "summary": "Unknown user in `sharedWith`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_USERS_LIST",
+                        "message": "One or more users do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setSharedUsers",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_users_list)"
+                    ]
+                  },
+                  "badGroups": {
+                    "summary": "Unknown group in `sharedWithGroups`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_GROUPS_LIST",
+                        "message": "One or more user groups do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setSharedGroups",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_groups_list)"
+                    ]
+                  },
+                  "badSpecimens": {
+                    "summary": "Unknown or unreadable specimen in `specimenIds`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_SPECIMENS",
+                        "message": "One or more specimens do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureValidSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_specimens)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "listId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#updateSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#updateSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#update"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "deleteSpecimenList",
+        "summary": "Delete a specimen list",
+        "description": "Deletes the list: it is marked deleted and its name gets the suffix `_<epoch ms>`, so the name can be used again. Returns the list as deleted. The caller must be an admin, the owner, or a user the list is shared with (directly, through a group, or through a folder). Users it was shared with are notified.\n\nChecks: the list exists (SPECIMEN_LIST_NOT_FOUND); access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen list ID; 0 means the caller's default cart.",
+            "example": 71,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#deleteSpecimenList (@PathVariable(\"listId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenListDetail"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": {
+                      "id": 71,
+                      "name": "Pilot study cart_1733736600000",
+                      "description": "Specimens for the pilot",
+                      "createdOn": 1733650200000,
+                      "owner": {
+                        "id": 12,
+                        "type": "NONE",
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen",
+                        "emailAddress": "jane.doe@example.org"
+                      },
+                      "defaultList": false,
+                      "specimenCount": 0,
+                      "sendDigestNotifs": false,
+                      "sharedWith": [
+                        {
+                          "id": 14,
+                          "type": "NONE",
+                          "firstName": "Sam",
+                          "lastName": "Roe",
+                          "loginName": "sroe",
+                          "domain": "openspecimen",
+                          "emailAddress": "sam.roe@example.org"
+                        }
+                      ],
+                      "sharedWithGroups": [
+                        {
+                          "id": 3,
+                          "name": "Demo Lab Team",
+                          "institute": "Demo University",
+                          "activityStatus": "Active"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown list ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller neither owns the list nor has it shared, and is not an admin",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#canUserAccess",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "listId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#deleteSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#deleteSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#delete"
+        ]
+      }
+    },
+    "/specimen-lists/{id}/specimens": {
+      "get": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "getListSpecimens",
+        "summary": "List the specimens in a list",
+        "description": "Returns the list's specimens that the caller can read, in the order they were added. The caller must be an admin, the owner, or a user the list is shared with (directly, through a group, or through a folder).\n\nChecks: the list exists (SPECIMEN_LIST_NOT_FOUND); access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); the caller can read some specimens (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen list ID; 0 means the caller's default cart.",
+            "example": 71,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getListSpecimens (@PathVariable(\"listId\"))"
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text the label contains (case-insensitive).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#addLabelCond (ilike)"
+          },
+          {
+            "name": "cpId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Collection protocol ID.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getListSpecimens (@RequestParam cpId)"
+          },
+          {
+            "name": "ppid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text the PPID contains (case-insensitive).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#addPpidCond"
+          },
+          {
+            "name": "lineage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Lineage: New, Aliquot or Derived.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#getSpecimenIdsQuery"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Specimen type (exact).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#getSpecimenIdsQuery"
+          },
+          {
+            "name": "anatomicSite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Anatomic site (exact).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#getSpecimenIdsQuery"
+          },
+          {
+            "name": "container",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name of the container the specimen is in (exact).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#getSpecimenIdsQuery"
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only specimens with available quantity above 0 or not set.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#addAvailableSpecimenCond"
+          },
+          {
+            "name": "noQty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only specimens with available quantity 0 or not set.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#addNoQtySpecimenCond"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first specimen.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getListSpecimens (@RequestParam startAt)"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getListSpecimens (@RequestParam maxResults)"
+          },
+          {
+            "name": "includeListCount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Accepted but has no effect on this response.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getListSpecimens (includeStat is not read when listing specimens)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Specimens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "openapi-core.json#/components/schemas/SpecimenInfo"
+                  }
+                },
+                "examples": {
+                  "specimens": {
+                    "summary": "One specimen",
+                    "value": [
+                      {
+                        "id": 5001,
+                        "eventId": 21,
+                        "eventCode": "V1",
+                        "eventLabel": "Baseline",
+                        "label": "DEMO-0001-WB",
+                        "type": "Whole Blood",
+                        "specimenClass": "Fluid",
+                        "lineage": "New",
+                        "anatomicSite": "Not Specified",
+                        "laterality": "Not Specified",
+                        "status": "Collected",
+                        "pathology": "Not Specified",
+                        "initialQty": 5,
+                        "availableQty": 5,
+                        "storageLocation": {
+                          "id": -1
+                        },
+                        "activityStatus": "Active",
+                        "availabilityStatus": "Available",
+                        "createdOn": 1733650200000,
+                        "visitId": 1001,
+                        "visitName": "VIS-0001",
+                        "visitStatus": "Complete",
+                        "visitDate": 1733650200000,
+                        "cprId": 801,
+                        "ppid": "DEMO-0001",
+                        "cpId": 10,
+                        "cpShortTitle": "DEMO-CP",
+                        "externalIds": [],
+                        "collector": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "collectionContainer": "Not Specified",
+                        "collectionDate": 1733650200000,
+                        "receiver": {
+                          "id": 12,
+                          "type": "NONE",
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen",
+                          "emailAddress": "jane.doe@example.org"
+                        },
+                        "preBarcodedTube": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown list ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller neither owns the list nor has it shared, and is not an admin",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#canUserAccess",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "noSpecimenAccess": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getListSpecimensCriteria",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "listId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "availableNotBoolean": {
+                    "summary": "available is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"available\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#getListSpecimens",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getListSpecimens,getListSpecimensCriteria",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/repository/impl/SpecimenDaoImpl.java#getSpecimens"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "updateListSpecimens",
+        "summary": "Add or remove specimens",
+        "description": "Body: specimen IDs. With `operation=ADD` (default) adds those not yet in the list; with `REMOVE` removes them. Returns the number of specimens added or removed; an empty body returns 0 without other checks. Each specimen must exist and be readable by the caller. A list made from another object (one with `sourceEntityType`) cannot be changed. Any other `operation` value is a 500 error, not a 400 error. The caller must be an admin, the owner, or a user the list is shared with (directly, through a group, or through a folder).\n\nChecks: the list exists (SPECIMEN_LIST_NOT_FOUND); access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); not linked to another object (SPECIMEN_LIST_ADD_RM_SPMNS_NA); specimens (SPECIMEN_LIST_INVALID_SPECIMENS).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen list ID; 0 means the caller's default cart.",
+            "example": 71,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#updateListSpecimens (@PathVariable(\"listId\"))"
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADD",
+                "REMOVE"
+              ],
+              "default": "ADD"
+            },
+            "description": "Add or remove.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#updateListSpecimens (UpdateListSpecimensOp.Operation.valueOf)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "examples": {
+                "ids": {
+                  "summary": "Two specimens",
+                  "value": [
+                    5001,
+                    5002
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Number of specimens added or removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "Specimens added or removed."
+                    }
+                  },
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#updateListSpecimens (singletonMap(\"count\", ...))"
+                },
+                "examples": {
+                  "added": {
+                    "summary": "Added",
+                    "value": {
+                      "count": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown list ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller neither owns the list nor has it shared, and is not an admin",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#canUserAccess",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "linked": {
+                    "summary": "List made from another object",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ADD_RM_SPMNS_NA",
+                        "message": "You cannot add or remove specimens from the cart DEMO-SHIP-1 cart because it is linked to shipment #81"
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#updateListSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_add_rm_spmns_na)"
+                    ]
+                  },
+                  "badSpecimens": {
+                    "summary": "Unknown or unreadable specimen",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_SPECIMENS",
+                        "message": "One or more specimens do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureValidSpecimens",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_specimens)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "listId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#updateListSpecimens",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#updateListSpecimens,saveListItems,deleteListItems"
+        ]
+      }
+    },
+    "/specimen-lists/{id}/users": {
+      "put": {
+        "tags": [
+          "Specimen Lists"
+        ],
+        "operationId": "shareSpecimenList",
+        "summary": "Share a specimen list with users",
+        "description": "Body: user IDs. `operation=UPDATE` (default) makes them the list's users, `ADD` adds them, `REMOVE` removes them; an empty body with UPDATE removes all. Returns the users the list is now shared with. Any other `operation` value is a 500 error, not a 400 error. The caller must be an admin, the owner, or a user the list is shared with (directly, through a group, or through a folder).\n\nChecks: the list exists (SPECIMEN_LIST_NOT_FOUND); access (SPECIMEN_LIST_ACCESS_NOT_ALLOWED); users (SPECIMEN_LIST_INVALID_USERS_LIST).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Specimen list ID; 0 means the caller's default cart.",
+            "example": 71,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#shareSpecimenList (@PathVariable(\"listId\"))"
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADD",
+                "UPDATE",
+                "REMOVE"
+              ],
+              "default": "UPDATE"
+            },
+            "description": "How to apply the users.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#shareSpecimenList (ShareSpecimenListOp.Operation.valueOf)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "examples": {
+                "ids": {
+                  "summary": "One user",
+                  "value": [
+                    14
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Users the list is shared with.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                  }
+                },
+                "examples": {
+                  "shared": {
+                    "summary": "Shared",
+                    "value": [
+                      {
+                        "id": 14,
+                        "type": "NONE",
+                        "firstName": "Sam",
+                        "lastName": "Roe",
+                        "loginName": "sroe",
+                        "domain": "openspecimen",
+                        "emailAddress": "sam.roe@example.org"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown list ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_NOT_FOUND",
+                        "message": "Specimen cart 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller neither owns the list nor has it shared, and is not an admin",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_ACCESS_NOT_ALLOWED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#getSpecimenList",
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/SpecimenList.java#canUserAccess",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_access_not_allowed)"
+                    ]
+                  },
+                  "badUsers": {
+                    "summary": "Unknown user ID",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_LIST_INVALID_USERS_LIST",
+                        "message": "One or more users do not exist or you do not have access to them."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#ensureValidUsers",
+                      "WEB-INF/resources/errors/messages.properties (specimen_list_invalid_users_list)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "listId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"listId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/SpecimenListsController.java#shareSpecimenList",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/SpecimenListServiceImpl.java#shareSpecimenList,ensureValidUsers"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SpecimenListDetail": {
+        "allOf": [
+          {
+            "$ref": "openapi-core.json#/components/schemas/SpecimenListSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "sharedWith": {
+                "type": "array",
+                "items": {
+                  "$ref": "openapi-core.json#/components/schemas/UserSummary"
+                },
+                "description": "Users the list is shared with. Input: `id` of each user; the owner is skipped."
+              },
+              "sharedWithGroups": {
+                "type": "array",
+                "description": "User groups the list is shared with. Input: `id` of each group.",
+                "items": {
+                  "type": "object",
+                  "description": "User group. Null properties are omitted.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Group ID."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Group name."
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Description."
+                    },
+                    "institute": {
+                      "type": "string",
+                      "description": "Institute name."
+                    },
+                    "noOfUsers": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "Number of users; not set here."
+                    },
+                    "activityStatus": {
+                      "type": "string",
+                      "description": "Activity status."
+                    }
+                  },
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/administrative/events/UserGroupSummary.java#from (@JsonInclude(NON_NULL))"
+                }
+              },
+              "specimenIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                },
+                "writeOnly": true,
+                "description": "Specimen IDs to add to the list. Never returned."
+              }
+            }
+          }
+        ],
+        "description": "Specimen list with its sharing. Null properties are omitted. In responses `specimenCount` is 0 and `lastUpdatedOn`, `sourceEntityType` and `sourceEntityId` are not set. On input the owner is always the caller (create) or the existing owner (update), whatever `owner` says.",
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/SpecimenListDetail.java#from (@ListenAttributeChanges; inherits @JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenListFactoryImpl.java#setSpecimenListAttributes"
+        ]
+      }
+    }
+  }
+}

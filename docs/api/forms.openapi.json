@@ -1,0 +1,1099 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Forms module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Forms",
+      "description": "Records of custom (dynamic) forms attached to registrations, visits, specimens, users and other objects.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/forms/{id}/data": {
+      "post": {
+        "tags": [
+          "Forms"
+        ],
+        "operationId": "saveFormData",
+        "summary": "Add or update a form record",
+        "description": "Body: the record, with `appData.formCtxtId` and `appData.objectId`. Whether the record is added or updated depends on the body's `id`, not the method: POST and PUT behave the same. The caller needs data-update rights on the object the record belongs to. With `formStatus` COMPLETE (the default) the form's mandatory fields are checked and a failure is FORMS_INVALID_DATA. A system form record can only be updated for the event forms whose editable fields are configured, and then only those fields change. A single-record form takes one record per object.\n\nThe response is the saved record, keyed like the request; with `appData.includeMetadata` true it carries field metadata. In `appData`, `objectType` is added and keys starting with `$` are removed.\n\nAn unknown form ID, or a body with no form ID at all, is a 500 error, not a 400 error: the form is looked up before the service runs.\n\nChecks: `appData.formCtxtId` and `appData.objectId` (FORMS_INVALID_DATA); `appData.formStatus` (FORMS_INV_DATA_STATUS); system records (FORMS_SYS_REC_EDIT_NOT_ALLOWED); the object exists (CPR_M_NOT_FOUND, VISIT_NOT_FOUND, SPECIMEN_NOT_FOUND, USER_NOT_FOUND); rights (RBAC_ACCESS_DENIED); draft entry (CPR_DRAFT_NOT_ALLOWED); one record per object for single-record forms (FORMS_MULTIPLE_RECS_NOT_ALLOWED); the record to update (FORMS_INVALID_REC_ID).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Form ID.",
+            "example": 42,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#saveFormData (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormRecordInput"
+              },
+              "examples": {
+                "add": {
+                  "summary": "Add a record",
+                  "value": {
+                    "appData": {
+                      "formCtxtId": 7,
+                      "objectId": 1001,
+                      "formStatus": "COMPLETE"
+                    },
+                    "bloodPressure": "120/80"
+                  }
+                },
+                "update": {
+                  "summary": "Update record 501",
+                  "value": {
+                    "appData": {
+                      "formCtxtId": 7,
+                      "objectId": 1001,
+                      "formStatus": "COMPLETE"
+                    },
+                    "bloodPressure": "120/80",
+                    "id": 501
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRecord"
+                },
+                "examples": {
+                  "saved": {
+                    "summary": "Saved",
+                    "value": {
+                      "appData": {
+                        "formCtxtId": 7,
+                        "objectId": 1001,
+                        "formStatus": "COMPLETE",
+                        "objectType": "Participant",
+                        "nextSurveyToken": null
+                      },
+                      "containerId": 42,
+                      "id": 501,
+                      "bloodPressure": "120/80"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missingCtx": {
+                    "summary": "`appData.formCtxtId` or `appData.objectId` missing",
+                    "value": [
+                      {
+                        "code": "FORMS_INVALID_DATA",
+                        "message": "Invalid form data. Reason: Invalid form context id or object id "
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveFormData,saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_invalid_data)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`appData.formStatus` not COMPLETE or DRAFT",
+                    "value": [
+                      {
+                        "code": "FORMS_INV_DATA_STATUS",
+                        "message": "Invalid data entry status PENDING. Valid values are COMPLETE and DRAFT."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_inv_data_status)"
+                    ]
+                  },
+                  "sysForm": {
+                    "summary": "Update of a system form record",
+                    "value": [
+                      {
+                        "code": "FORMS_SYS_REC_EDIT_NOT_ALLOWED",
+                        "message": "System form records cannot be added or edited."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_sys_rec_edit_not_allowed)"
+                    ]
+                  },
+                  "cprNotFound": {
+                    "summary": "Unknown registration ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "visitNotFound": {
+                    "summary": "Unknown visit ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "Unknown specimen ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown user ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "draftNotAllowed": {
+                    "summary": "DRAFT on a protocol without draft data entry",
+                    "value": [
+                      {
+                        "code": "CPR_DRAFT_NOT_ALLOWED",
+                        "message": "Draft data entry not enabled for the collection protocol DEMO-CP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (cpr_draft_not_allowed)"
+                    ]
+                  },
+                  "oneRecordOnly": {
+                    "summary": "Second record of a single-record form",
+                    "value": [
+                      {
+                        "code": "FORMS_MULTIPLE_RECS_NOT_ALLOWED",
+                        "message": "Multiple form records not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_multiple_recs_not_allowed)"
+                    ]
+                  },
+                  "badRecordId": {
+                    "summary": "`id` not an active record of this object",
+                    "value": [
+                      {
+                        "code": "FORMS_INVALID_REC_ID",
+                        "message": "Invalid record ID 999,999."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_invalid_rec_id)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#saveFormData,saveOrUpdateFormData",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveFormData,saveOrUpdateFormData",
+          "lib/os-dynamic-forms-trunk.jar (edu.common.dynamicextensions.napi.FormData#fromValueMap)"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Forms"
+        ],
+        "operationId": "updateFormData",
+        "summary": "Update or add a form record",
+        "description": "Body: the record, with `appData.formCtxtId` and `appData.objectId`. Whether the record is added or updated depends on the body's `id`, not the method: POST and PUT behave the same. The caller needs data-update rights on the object the record belongs to. With `formStatus` COMPLETE (the default) the form's mandatory fields are checked and a failure is FORMS_INVALID_DATA. A system form record can only be updated for the event forms whose editable fields are configured, and then only those fields change. A single-record form takes one record per object.\n\nThe response is the saved record, keyed like the request; with `appData.includeMetadata` true it carries field metadata. In `appData`, `objectType` is added and keys starting with `$` are removed.\n\nAn unknown form ID, or a body with no form ID at all, is a 500 error, not a 400 error: the form is looked up before the service runs.\n\nChecks: `appData.formCtxtId` and `appData.objectId` (FORMS_INVALID_DATA); `appData.formStatus` (FORMS_INV_DATA_STATUS); system records (FORMS_SYS_REC_EDIT_NOT_ALLOWED); the object exists (CPR_M_NOT_FOUND, VISIT_NOT_FOUND, SPECIMEN_NOT_FOUND, USER_NOT_FOUND); rights (RBAC_ACCESS_DENIED); draft entry (CPR_DRAFT_NOT_ALLOWED); one record per object for single-record forms (FORMS_MULTIPLE_RECS_NOT_ALLOWED); the record to update (FORMS_INVALID_REC_ID).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Form ID.",
+            "example": 42,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#updateFormData (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormRecordInput"
+              },
+              "examples": {
+                "add": {
+                  "summary": "Add a record",
+                  "value": {
+                    "appData": {
+                      "formCtxtId": 7,
+                      "objectId": 1001,
+                      "formStatus": "COMPLETE"
+                    },
+                    "bloodPressure": "120/80"
+                  }
+                },
+                "update": {
+                  "summary": "Update record 501",
+                  "value": {
+                    "appData": {
+                      "formCtxtId": 7,
+                      "objectId": 1001,
+                      "formStatus": "COMPLETE"
+                    },
+                    "bloodPressure": "120/80",
+                    "id": 501
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRecord"
+                },
+                "examples": {
+                  "saved": {
+                    "summary": "Saved",
+                    "value": {
+                      "appData": {
+                        "formCtxtId": 7,
+                        "objectId": 1001,
+                        "formStatus": "COMPLETE",
+                        "objectType": "Participant",
+                        "nextSurveyToken": null
+                      },
+                      "containerId": 42,
+                      "id": 501,
+                      "bloodPressure": "120/80"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missingCtx": {
+                    "summary": "`appData.formCtxtId` or `appData.objectId` missing",
+                    "value": [
+                      {
+                        "code": "FORMS_INVALID_DATA",
+                        "message": "Invalid form data. Reason: Invalid form context id or object id "
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveFormData,saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_invalid_data)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`appData.formStatus` not COMPLETE or DRAFT",
+                    "value": [
+                      {
+                        "code": "FORMS_INV_DATA_STATUS",
+                        "message": "Invalid data entry status PENDING. Valid values are COMPLETE and DRAFT."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_inv_data_status)"
+                    ]
+                  },
+                  "sysForm": {
+                    "summary": "Update of a system form record",
+                    "value": [
+                      {
+                        "code": "FORMS_SYS_REC_EDIT_NOT_ALLOWED",
+                        "message": "System form records cannot be added or edited."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_sys_rec_edit_not_allowed)"
+                    ]
+                  },
+                  "cprNotFound": {
+                    "summary": "Unknown registration ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "visitNotFound": {
+                    "summary": "Unknown visit ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "Unknown specimen ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "Unknown user ID in `objectId`",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "draftNotAllowed": {
+                    "summary": "DRAFT on a protocol without draft data entry",
+                    "value": [
+                      {
+                        "code": "CPR_DRAFT_NOT_ALLOWED",
+                        "message": "Draft data entry not enabled for the collection protocol DEMO-CP."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (cpr_draft_not_allowed)"
+                    ]
+                  },
+                  "oneRecordOnly": {
+                    "summary": "Second record of a single-record form",
+                    "value": [
+                      {
+                        "code": "FORMS_MULTIPLE_RECS_NOT_ALLOWED",
+                        "message": "Multiple form records not allowed."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_multiple_recs_not_allowed)"
+                    ]
+                  },
+                  "badRecordId": {
+                    "summary": "`id` not an active record of this object",
+                    "value": [
+                      {
+                        "code": "FORMS_INVALID_REC_ID",
+                        "message": "Invalid record ID 999,999."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData",
+                      "WEB-INF/resources/errors/messages.properties (forms_invalid_rec_id)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#updateFormData,saveOrUpdateFormData",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveFormData,saveOrUpdateFormData",
+          "lib/os-dynamic-forms-trunk.jar (edu.common.dynamicextensions.napi.FormData#fromValueMap)"
+        ]
+      }
+    },
+    "/forms/{id}/data/{recordId}": {
+      "get": {
+        "tags": [
+          "Forms"
+        ],
+        "operationId": "getFormData",
+        "summary": "Get a form record",
+        "description": "Returns one record of the form. The caller needs read rights on the object the record belongs to. PHI fields are masked when the caller may not see PHI of that object.\n\nChecks: the form exists (FORMS_NOT_FOUND); the record exists (FORMS_REC_NOT_FOUND); rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Form ID.",
+            "example": 42,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#getFormData (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Form record ID.",
+            "example": 501,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#getFormData (@PathVariable(\"recordId\"))"
+          },
+          {
+            "name": "includeUdn",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "false"
+            },
+            "description": "With `true` (exactly), field keys are user-defined names instead of field names. Ignored with `includeMetadata=true`.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#getFormData (@RequestParam includeUdn)"
+          },
+          {
+            "name": "includeMetadata",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return field metadata (`fields`) instead of name-value pairs.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#getFormData (@RequestParam includeMetadata)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormRecord"
+                },
+                "examples": {
+                  "record": {
+                    "summary": "Record",
+                    "value": {
+                      "appData": {
+                        "formCtxtId": 7,
+                        "objectId": 1001,
+                        "sysForm": false,
+                        "multiRecord": true,
+                        "formStatus": "COMPLETE"
+                      },
+                      "containerId": 42,
+                      "id": 501,
+                      "bloodPressure": "120/80"
+                    }
+                  },
+                  "withMetadata": {
+                    "summary": "With includeMetadata=true",
+                    "value": {
+                      "appData": {
+                        "formCtxtId": 7,
+                        "objectId": 1001,
+                        "sysForm": false,
+                        "multiRecord": true,
+                        "formStatus": "COMPLETE"
+                      },
+                      "containerId": 42,
+                      "caption": "Demo Vitals",
+                      "name": "demoVitals",
+                      "id": 501,
+                      "fields": [
+                        {
+                          "name": "bloodPressure",
+                          "udn": "bloodPressure",
+                          "caption": "Blood pressure",
+                          "type": "textField",
+                          "value": "120/80"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "formNotFound": {
+                    "summary": "Unknown form ID",
+                    "value": [
+                      {
+                        "code": "FORMS_NOT_FOUND",
+                        "message": "Form 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getContainer",
+                      "WEB-INF/resources/errors/messages.properties (forms_not_found)"
+                    ]
+                  },
+                  "recordNotFound": {
+                    "summary": "Unknown record ID",
+                    "value": [
+                      {
+                        "code": "FORMS_REC_NOT_FOUND",
+                        "message": "Form record does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getRecord",
+                      "WEB-INF/resources/errors/messages.properties (forms_rec_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getRecord",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "metadataNotBoolean": {
+                    "summary": "includeMetadata is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"includeMetadata\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#getFormData",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getFormData,getRecord,getContainer"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Forms"
+        ],
+        "operationId": "deleteRecords",
+        "summary": "Delete a form record",
+        "description": "Deletes the record (soft delete) and returns its ID. The caller needs data-update rights on the object the record belongs to. System form records cannot be deleted.\n\nChecks: the record exists for this form (FORMS_REC_NOT_FOUND); not a system record (FORMS_SYS_REC_DEL_NOT_ALLOWED); the object exists (CPR_M_NOT_FOUND, VISIT_NOT_FOUND, SPECIMEN_NOT_FOUND, USER_NOT_FOUND); rights (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Form ID.",
+            "example": 42,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#deleteRecords (@PathVariable(\"id\"))"
+          },
+          {
+            "name": "recordId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Form record ID.",
+            "example": 501,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#deleteRecords (@PathVariable(\"recordId\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ID of the deleted record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord"
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": 501
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "recordNotFound": {
+                    "summary": "Unknown record ID for this form",
+                    "value": [
+                      {
+                        "code": "FORMS_REC_NOT_FOUND",
+                        "message": "Form record does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord",
+                      "WEB-INF/resources/errors/messages.properties (forms_rec_not_found)"
+                    ]
+                  },
+                  "sysRecord": {
+                    "summary": "System form record",
+                    "value": [
+                      {
+                        "code": "FORMS_SYS_REC_DEL_NOT_ALLOWED",
+                        "message": "System form records cannot be deleted."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord",
+                      "WEB-INF/resources/errors/messages.properties (forms_sys_rec_del_not_allowed)"
+                    ]
+                  },
+                  "cprNotFound": {
+                    "summary": "Registration of the record no longer exists",
+                    "value": [
+                      {
+                        "code": "CPR_M_NOT_FOUND",
+                        "message": "Participant 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord",
+                      "WEB-INF/resources/errors/messages.properties (cpr_m_not_found)"
+                    ]
+                  },
+                  "visitNotFound": {
+                    "summary": "Visit of the record no longer exists",
+                    "value": [
+                      {
+                        "code": "VISIT_NOT_FOUND",
+                        "message": "Visit 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord",
+                      "WEB-INF/resources/errors/messages.properties (visit_not_found)"
+                    ]
+                  },
+                  "specimenNotFound": {
+                    "summary": "Specimen of the record no longer exists",
+                    "value": [
+                      {
+                        "code": "SPECIMEN_NOT_FOUND",
+                        "message": "Specimen 999,999 does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getSpecimen",
+                      "WEB-INF/resources/errors/messages.properties (specimen_not_found)"
+                    ]
+                  },
+                  "userNotFound": {
+                    "summary": "User of the record no longer exists",
+                    "value": [
+                      {
+                        "code": "USER_NOT_FOUND",
+                        "message": "User does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord",
+                      "WEB-INF/resources/errors/messages.properties (user_not_found)"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "idNotInteger": {
+                    "summary": "recordId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"recordId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#deleteRecords",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#deleteRecord"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FormRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "One form record. Besides the keys below, each field of the form appears under its name (or, with `includeUdn=true`, its user-defined name). Simple values are returned as strings; multi-select values as arrays; sub-form values as a record object or a list of them; file fields as an object.",
+        "properties": {
+          "appData": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Application data. Read responses carry `formCtxtId`, `objectId` (ID of the registration, visit, specimen or other object the record belongs to), `sysForm`, `multiRecord` and `formStatus` (COMPLETE or DRAFT).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#getRecord"
+          },
+          "containerId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Form ID."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Record ID."
+          },
+          "caption": {
+            "type": "string",
+            "description": "Form caption. Only with metadata."
+          },
+          "name": {
+            "type": "string",
+            "description": "Form name. Only with metadata."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Only with metadata: one entry per field with `name`, `udn`, `caption`, `type` and `value`, plus `showWhen`, `format`, `url`, `displayValue` or `codedValue` where they apply.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Field name."
+                },
+                "udn": {
+                  "type": "string",
+                  "description": "User-defined name."
+                },
+                "caption": {
+                  "type": "string",
+                  "description": "Field label."
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Field type."
+                },
+                "showWhen": {
+                  "type": "string",
+                  "description": "Display condition, when set."
+                },
+                "format": {
+                  "type": "string",
+                  "description": "Date format, for date fields."
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Record link of the field, when set."
+                },
+                "value": {
+                  "description": "Field value."
+                },
+                "displayValue": {
+                  "description": "Display value, when it is set."
+                },
+                "codedValue": {
+                  "description": "Coded value, when it is set."
+                }
+              }
+            }
+          }
+        },
+        "x-source": [
+          "lib/os-dynamic-forms-trunk.jar (edu.common.dynamicextensions.napi.FormData#getFieldNameValueMap,getFieldValueMap)"
+        ]
+      },
+      "FormRecordInput": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "appData"
+        ],
+        "description": "Record to save. Each field of the form goes under its name (or its user-defined name when `appData.useUdn` is true).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Record ID. Omit to add a record; send it to update one."
+          },
+          "appData": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "formCtxtId",
+              "objectId"
+            ],
+            "description": "How to save the record.",
+            "properties": {
+              "formCtxtId": {
+                "type": "integer",
+                "format": "int64",
+                "description": "ID of the form context (the form attached to a protocol and object type)."
+              },
+              "objectId": {
+                "type": "integer",
+                "format": "int64",
+                "description": "ID of the registration, visit, specimen, user or other object the record belongs to."
+              },
+              "formStatus": {
+                "type": "string",
+                "enum": [
+                  "COMPLETE",
+                  "DRAFT"
+                ],
+                "default": "COMPLETE",
+                "description": "COMPLETE checks mandatory fields; DRAFT does not and needs draft data entry enabled on the protocol."
+              },
+              "useUdn": {
+                "type": "boolean",
+                "default": false,
+                "description": "Field keys are user-defined names, in the request and in the response. Also accepts \"true\" or 1."
+              },
+              "includeMetadata": {
+                "type": "boolean",
+                "default": false,
+                "description": "Return the record with field metadata."
+              },
+              "pde": {
+                "type": "boolean",
+                "default": false,
+                "description": "Save as participant data entry. Also accepts \"true\" or 1."
+              }
+            },
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/rest/controller/FormsController.java#saveOrUpdateFormData",
+              "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/FormServiceImpl.java#saveOrUpdateFormData,getBoolean"
+            ]
+          }
+        },
+        "x-source": [
+          "lib/os-dynamic-forms-trunk.jar (edu.common.dynamicextensions.napi.FormData#fromValueMap,prepareFormData)"
+        ]
+      }
+    }
+  }
+}

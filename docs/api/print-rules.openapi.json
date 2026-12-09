@@ -1,0 +1,1421 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Print Rules module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Print Rules",
+      "description": "Label print rules: which labels are printed, with which data, for which specimens, visits, containers or order items.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/print-rules": {
+      "get": {
+        "tags": [
+          "Print Rules"
+        ],
+        "operationId": "getConfigPrintRules",
+        "summary": "List print rules",
+        "description": "Returns print rules, newest first, one page at a time. Deleted (Disabled) rules are not returned.\n\n**Access:** administrators, or users with read rights on print rules (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "objectType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only rules of this object type (exact).",
+            "example": "SPECIMEN",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/repository/impl/PrintRuleConfigDaoImpl.java#addObjectTypeRestriction"
+          },
+          {
+            "name": "instituteName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only rules of the institute with this exact name.",
+            "example": "Demo University",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/repository/impl/PrintRuleConfigDaoImpl.java#addInstituteRestriction"
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Substring of the description (case-insensitive on Oracle; otherwise as the database compares text).",
+            "example": "blood",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/repository/impl/PrintRuleConfigDaoImpl.java#addDescriptionRestriction"
+          },
+          {
+            "name": "userName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive substring of the first name, last name or login name of the user who last changed the rule.",
+            "example": "doe",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/common/repository/impl/PrintRuleConfigDaoImpl.java#addUserNameRestriction"
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#getConfigPrintRules"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#getConfigPrintRules"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Print rules.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrintRuleConfigDetail"
+                  }
+                },
+                "examples": {
+                  "list": {
+                    "summary": "One rule",
+                    "value": [
+                      {
+                        "id": 41,
+                        "objectType": "SPECIMEN",
+                        "instituteId": 3,
+                        "instituteName": "Demo University",
+                        "updatedBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        },
+                        "updatedOn": 1765275300000,
+                        "activityStatus": "Active",
+                        "description": "Whole blood labels",
+                        "rule": {
+                          "labelType": "Std",
+                          "ipAddressMatcher": null,
+                          "users": [],
+                          "userGroups": [],
+                          "$$users": "[]",
+                          "$$userGroups": "[]",
+                          "printerName": "default",
+                          "cmdFilesDir": null,
+                          "labelDesign": null,
+                          "dataTokens": "specimen_label,specimen_type",
+                          "dataTokensList": [
+                            "specimen_label",
+                            "specimen_type"
+                          ],
+                          "cmdFileFmt": "key-value",
+                          "lineEnding": null,
+                          "fileExtn": null,
+                          "createFile": true,
+                          "cps": [
+                            "DEMO-CP"
+                          ],
+                          "visitSite": null,
+                          "specimenClasses": [],
+                          "specimenTypes": [
+                            "Whole Blood"
+                          ],
+                          "lineage": null
+                        },
+                        "sortOrder": 1
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadPrintRuleRights,ensurePrintRuleRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#getConfigPrintRules",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#getPrintRuleConfigs",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/repository/impl/PrintRuleConfigDaoImpl.java#getPrintRules,addSearchConditions"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Print Rules"
+        ],
+        "operationId": "createConfigPrintRule",
+        "summary": "Create a print rule",
+        "description": "Creates a print rule and returns it.\n\nInput rules: `objectType` (one of the schema values; case-sensitive) and `description` are required; `institute` by `instituteId`, else `instituteName` (optional); `activityStatus` defaults to `Active`; `sortOrder` must not be negative; `rule` is required and is described in the schema. Errors in the top-level properties are returned together; errors inside `rule` (PRINT_RULE_CFG_LABEL_TOKENS_REQ, PRINT_RULE_CFG_LABEL_TOKEN_NOT_FOUND, PRINT_RULE_CFG_INVALID_CMD_FILES_DIR, PRINT_RULE_CFG_INVALID_IP_RANGE, PRINT_RULE_CFG_INVALID_USERS, PRINT_RULE_CFG_INVALID_USER_GROUPS, CP_DOES_NOT_EXIST and other unknown criteria values) are returned together and without the others. An unknown `cmdFileFmt` gives a 500 error.\n\nChecks, in order: the caller is an administrator or has create rights on print rules (RBAC_ACCESS_DENIED); the input (PRINT_RULE_CFG_OBJECT_TYPE_REQ, INSTITUTE_NOT_FOUND, ACTIVITY_STATUS_INVALID, PRINT_RULE_CFG_DESC_REQ, PRINT_RULE_CFG_INV_SORT_ORDER, PRINT_RULE_CFG_RULES_REQ, PRINT_RULE_CFG_INVALID_OBJECT_TYPE).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintRuleConfigDetail"
+              },
+              "examples": {
+                "specimen": {
+                  "summary": "Whole blood labels of one CP",
+                  "value": {
+                    "objectType": "SPECIMEN",
+                    "instituteName": "Demo University",
+                    "description": "Whole blood labels",
+                    "sortOrder": 1,
+                    "rule": {
+                      "cps": [
+                        "DEMO-CP"
+                      ],
+                      "specimenTypes": [
+                        "Whole Blood"
+                      ],
+                      "dataTokens": "specimen_label,specimen_type"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new print rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintRuleConfigDetail"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "Created",
+                    "value": {
+                      "id": 41,
+                      "objectType": "SPECIMEN",
+                      "instituteId": 3,
+                      "instituteName": "Demo University",
+                      "updatedBy": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "updatedOn": 1765275300000,
+                      "activityStatus": "Active",
+                      "description": "Whole blood labels",
+                      "rule": {
+                        "labelType": "Std",
+                        "ipAddressMatcher": null,
+                        "users": [],
+                        "userGroups": [],
+                        "$$users": "[]",
+                        "$$userGroups": "[]",
+                        "printerName": "default",
+                        "cmdFilesDir": null,
+                        "labelDesign": null,
+                        "dataTokens": "specimen_label,specimen_type",
+                        "dataTokensList": [
+                          "specimen_label",
+                          "specimen_type"
+                        ],
+                        "cmdFileFmt": "key-value",
+                        "lineEnding": null,
+                        "fileExtn": null,
+                        "createFile": true,
+                        "cps": [
+                          "DEMO-CP"
+                        ],
+                        "visitSite": null,
+                        "specimenClasses": [],
+                        "specimenTypes": [
+                          "Whole Blood"
+                        ],
+                        "lineage": null
+                      },
+                      "sortOrder": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureCreatePrintRuleRights,ensurePrintRuleRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`objectType` missing",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_OBJECT_TYPE_REQ",
+                        "message": "Print rule object type required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setObjectType",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_object_type_req)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute (only the name is passed, so the choice placeholders show as {1})",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " {1} Demo College {1}."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "descRequired": {
+                    "summary": "`description` missing",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_DESC_REQ",
+                        "message": "Print rule description required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setDescription",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_desc_req)"
+                    ]
+                  },
+                  "badSortOrder": {
+                    "summary": "Negative `sortOrder`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INV_SORT_ORDER",
+                        "message": "Invalid sort order -1. Sort order cannot be negative. Allowed values are >= 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setSortOrder",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_inv_sort_order)"
+                    ]
+                  },
+                  "ruleRequired": {
+                    "summary": "`rule` missing or empty",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_RULES_REQ",
+                        "message": "Print rule criteria required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setRule",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_rules_req)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `objectType`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_OBJECT_TYPE",
+                        "message": "Invalid print rule object type BOX."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setRule",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_object_type)"
+                    ]
+                  },
+                  "tokensRequired": {
+                    "summary": "No `dataTokens`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_LABEL_TOKENS_REQ",
+                        "message": "Print rule label tokens required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setDataTokens",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_label_tokens_req)"
+                    ]
+                  },
+                  "tokenNotFound": {
+                    "summary": "Unknown token (shown in brackets)",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_LABEL_TOKEN_NOT_FOUND",
+                        "message": "Print rule label token  [specimen_colour] does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setDataTokens",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_label_token_not_found)"
+                    ]
+                  },
+                  "badDir": {
+                    "summary": "Folder cannot be created",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_CMD_FILES_DIR",
+                        "message": "Invalid label print output directory /opt/labels/out. Please contact the administrator for help."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setCmdFilesDir",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_cmd_files_dir)"
+                    ]
+                  },
+                  "badIpRange": {
+                    "summary": "Invalid `ipAddressMatcher`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_IP_RANGE",
+                        "message": "IP range 10.0.0.300/24 is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setIpAddressMatcher",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_ip_range)"
+                    ]
+                  },
+                  "badUsers": {
+                    "summary": "Unknown user ID or email address",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_USERS",
+                        "message": "One or more users nobody@example.org are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setUsers,getList",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_users)"
+                    ]
+                  },
+                  "badGroups": {
+                    "summary": "Unknown user group",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_USER_GROUPS",
+                        "message": "One or more user groups Demo Printers are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setUserGroups,getList",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_user_groups)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown CP in `cps` (SPECIMEN, VISIT)",
+                    "value": [
+                      {
+                        "code": "CP_DOES_NOT_EXIST",
+                        "message": "Collection protocols DEMO-XX do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenLabelPrintRuleFactoryImpl.java#setCps",
+                      "WEB-INF/resources/errors/messages.properties (cp_does_not_exist)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#createConfigPrintRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#createPrintRuleConfig",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#createPrintRuleConfig",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#createLabelPrintRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenLabelPrintRuleFactoryImpl.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitNamePrintRuleFactoryImpl.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionLabelPrintRuleFactoryImpl.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerLabelPrintRuleFactoryImpl.java",
+          "WEB-INF/applicationContext.xml (labelPrintRuleFactoryRegistrar: VISIT, SPECIMEN, ORDER_ITEM, CONTAINER)"
+        ]
+      }
+    },
+    "/print-rules/{id}": {
+      "get": {
+        "tags": [
+          "Print Rules"
+        ],
+        "operationId": "getConfigPrintRule",
+        "summary": "Get a print rule",
+        "description": "Returns the print rule. Deleted (Disabled) rules read as not found.\n\nChecks, in order: the caller is an administrator or has read rights on print rules (RBAC_ACCESS_DENIED); the rule exists (PRINT_RULE_CFG_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Print rule ID.",
+            "example": 41,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#getConfigPrintRule (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The print rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintRuleConfigDetail"
+                },
+                "examples": {
+                  "found": {
+                    "summary": "Found",
+                    "value": {
+                      "id": 41,
+                      "objectType": "SPECIMEN",
+                      "instituteId": 3,
+                      "instituteName": "Demo University",
+                      "updatedBy": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "updatedOn": 1765275300000,
+                      "activityStatus": "Active",
+                      "description": "Whole blood labels",
+                      "rule": {
+                        "labelType": "Std",
+                        "ipAddressMatcher": null,
+                        "users": [],
+                        "userGroups": [],
+                        "$$users": "[]",
+                        "$$userGroups": "[]",
+                        "printerName": "default",
+                        "cmdFilesDir": null,
+                        "labelDesign": null,
+                        "dataTokens": "specimen_label,specimen_type",
+                        "dataTokensList": [
+                          "specimen_label",
+                          "specimen_type"
+                        ],
+                        "cmdFileFmt": "key-value",
+                        "lineEnding": null,
+                        "fileExtn": null,
+                        "createFile": true,
+                        "cps": [
+                          "DEMO-CP"
+                        ],
+                        "visitSite": null,
+                        "specimenClasses": [],
+                        "specimenTypes": [
+                          "Whole Blood"
+                        ],
+                        "lineage": null
+                      },
+                      "sortOrder": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureReadPrintRuleRights,ensurePrintRuleRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted print rule ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_NOT_FOUND",
+                        "message": "Print rule  999,999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#getPrintRuleConfig",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#getConfigPrintRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#getPrintRuleConfig",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/PrintRuleConfigDetail.java#from"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Print Rules"
+        ],
+        "operationId": "updateConfigPrintRule",
+        "summary": "Replace a print rule",
+        "description": "Replaces all properties of the print rule in the path (an `id` in the body is ignored) and returns it. Properties left out are cleared or set to their defaults; `activityStatus` `Disabled` deletes the rule.\n\nInput rules: `objectType` (one of the schema values; case-sensitive) and `description` are required; `institute` by `instituteId`, else `instituteName` (optional); `activityStatus` defaults to `Active`; `sortOrder` must not be negative; `rule` is required and is described in the schema. Errors in the top-level properties are returned together; errors inside `rule` (PRINT_RULE_CFG_LABEL_TOKENS_REQ, PRINT_RULE_CFG_LABEL_TOKEN_NOT_FOUND, PRINT_RULE_CFG_INVALID_CMD_FILES_DIR, PRINT_RULE_CFG_INVALID_IP_RANGE, PRINT_RULE_CFG_INVALID_USERS, PRINT_RULE_CFG_INVALID_USER_GROUPS, CP_DOES_NOT_EXIST and other unknown criteria values) are returned together and without the others. An unknown `cmdFileFmt` gives a 500 error.\n\nChecks, in order: the caller is an administrator or has create and update rights on print rules (RBAC_ACCESS_DENIED); the rule exists (PRINT_RULE_CFG_NOT_FOUND); the input (as for create).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Print rule ID.",
+            "example": 41,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#updateConfigPrintRule (@PathVariable(\"id\"))"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintRuleConfigDetail"
+              },
+              "examples": {
+                "replace": {
+                  "summary": "Add the PPID token",
+                  "value": {
+                    "objectType": "SPECIMEN",
+                    "instituteName": "Demo University",
+                    "description": "Whole blood labels",
+                    "sortOrder": 1,
+                    "rule": {
+                      "cps": [
+                        "DEMO-CP"
+                      ],
+                      "specimenTypes": [
+                        "Whole Blood"
+                      ],
+                      "dataTokens": "specimen_label,specimen_type,specimen_ppid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated print rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintRuleConfigDetail"
+                },
+                "examples": {
+                  "updated": {
+                    "summary": "Updated",
+                    "value": {
+                      "id": 41,
+                      "objectType": "SPECIMEN",
+                      "instituteId": 3,
+                      "instituteName": "Demo University",
+                      "updatedBy": {
+                        "id": 12,
+                        "firstName": "Jane",
+                        "lastName": "Doe",
+                        "loginName": "jdoe",
+                        "domain": "openspecimen"
+                      },
+                      "updatedOn": 1765275300000,
+                      "activityStatus": "Active",
+                      "description": "Whole blood labels",
+                      "rule": {
+                        "labelType": "Std",
+                        "ipAddressMatcher": null,
+                        "users": [],
+                        "userGroups": [],
+                        "$$users": "[]",
+                        "$$userGroups": "[]",
+                        "printerName": "default",
+                        "cmdFilesDir": null,
+                        "labelDesign": null,
+                        "dataTokens": "specimen_label,specimen_type,specimen_ppid",
+                        "dataTokensList": [
+                          "specimen_label",
+                          "specimen_type",
+                          "specimen_ppid"
+                        ],
+                        "cmdFileFmt": "key-value",
+                        "lineEnding": null,
+                        "fileExtn": null,
+                        "createFile": true,
+                        "cps": [
+                          "DEMO-CP"
+                        ],
+                        "visitSite": null,
+                        "specimenClasses": [],
+                        "specimenTypes": [
+                          "Whole Blood"
+                        ],
+                        "lineage": null
+                      },
+                      "sortOrder": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureUpdatePrintRuleRights,ensurePrintRuleRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted print rule ID (the ID is shown with digit grouping)",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_NOT_FOUND",
+                        "message": "Print rule  999,999 does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#updatePrintRuleConfig",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_not_found)"
+                    ]
+                  },
+                  "typeRequired": {
+                    "summary": "`objectType` missing",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_OBJECT_TYPE_REQ",
+                        "message": "Print rule object type required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setObjectType",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_object_type_req)"
+                    ]
+                  },
+                  "instituteNotFound": {
+                    "summary": "Unknown institute (only the name is passed, so the choice placeholders show as {1})",
+                    "value": [
+                      {
+                        "code": "INSTITUTE_NOT_FOUND",
+                        "message": " {1} Demo College {1}."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setInstitute",
+                      "WEB-INF/resources/errors/messages.properties (institute_not_found)"
+                    ]
+                  },
+                  "badStatus": {
+                    "summary": "`activityStatus` not Active, Closed or Disabled",
+                    "value": [
+                      {
+                        "code": "ACTIVITY_STATUS_INVALID",
+                        "message": "Invalid activity status."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setActivityStatus",
+                      "WEB-INF/resources/errors/messages.properties (activity_status_invalid)"
+                    ]
+                  },
+                  "descRequired": {
+                    "summary": "`description` missing",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_DESC_REQ",
+                        "message": "Print rule description required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setDescription",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_desc_req)"
+                    ]
+                  },
+                  "badSortOrder": {
+                    "summary": "Negative `sortOrder`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INV_SORT_ORDER",
+                        "message": "Invalid sort order -1. Sort order cannot be negative. Allowed values are >= 0."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setSortOrder",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_inv_sort_order)"
+                    ]
+                  },
+                  "ruleRequired": {
+                    "summary": "`rule` missing or empty",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_RULES_REQ",
+                        "message": "Print rule criteria required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setRule",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_rules_req)"
+                    ]
+                  },
+                  "badType": {
+                    "summary": "Unknown `objectType`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_OBJECT_TYPE",
+                        "message": "Invalid print rule object type BOX."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#setRule",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_object_type)"
+                    ]
+                  },
+                  "tokensRequired": {
+                    "summary": "No `dataTokens`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_LABEL_TOKENS_REQ",
+                        "message": "Print rule label tokens required."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setDataTokens",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_label_tokens_req)"
+                    ]
+                  },
+                  "tokenNotFound": {
+                    "summary": "Unknown token (shown in brackets)",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_LABEL_TOKEN_NOT_FOUND",
+                        "message": "Print rule label token  [specimen_colour] does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setDataTokens",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_label_token_not_found)"
+                    ]
+                  },
+                  "badDir": {
+                    "summary": "Folder cannot be created",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_CMD_FILES_DIR",
+                        "message": "Invalid label print output directory /opt/labels/out. Please contact the administrator for help."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setCmdFilesDir",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_cmd_files_dir)"
+                    ]
+                  },
+                  "badIpRange": {
+                    "summary": "Invalid `ipAddressMatcher`",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_IP_RANGE",
+                        "message": "IP range 10.0.0.300/24 is invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setIpAddressMatcher",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_ip_range)"
+                    ]
+                  },
+                  "badUsers": {
+                    "summary": "Unknown user ID or email address",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_USERS",
+                        "message": "One or more users nobody@example.org are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setUsers,getList",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_users)"
+                    ]
+                  },
+                  "badGroups": {
+                    "summary": "Unknown user group",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_INVALID_USER_GROUPS",
+                        "message": "One or more user groups Demo Printers are invalid."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#setUserGroups,getList",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_invalid_user_groups)"
+                    ]
+                  },
+                  "cpNotFound": {
+                    "summary": "Unknown CP in `cps` (SPECIMEN, VISIT)",
+                    "value": [
+                      {
+                        "code": "CP_DOES_NOT_EXIST",
+                        "message": "Collection protocols DEMO-XX do not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenLabelPrintRuleFactoryImpl.java#setCps",
+                      "WEB-INF/resources/errors/messages.properties (cp_does_not_exist)"
+                    ]
+                  },
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#updateConfigPrintRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#updatePrintRuleConfig",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/PrintRuleConfig.java#update",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/PrintRuleConfigFactoryImpl.java#createPrintRuleConfig",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#createLabelPrintRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenLabelPrintRuleFactoryImpl.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitNamePrintRuleFactoryImpl.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionLabelPrintRuleFactoryImpl.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerLabelPrintRuleFactoryImpl.java",
+          "WEB-INF/applicationContext.xml (labelPrintRuleFactoryRegistrar: VISIT, SPECIMEN, ORDER_ITEM, CONTAINER)"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Print Rules"
+        ],
+        "operationId": "deleteConfigPrintRule",
+        "summary": "Delete a print rule",
+        "description": "Deletes the print rule (its status becomes `Disabled`) and returns a list with the deleted rule.\n\nChecks, in order: the caller is an administrator or has delete rights on print rules (RBAC_ACCESS_DENIED); the rule exists (PRINT_RULE_CFG_NOT_FOUND).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Print rule ID.",
+            "example": 41,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#deleteConfigPrintRule (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A list with the deleted rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrintRuleConfigDetail"
+                  }
+                },
+                "examples": {
+                  "deleted": {
+                    "summary": "Deleted",
+                    "value": [
+                      {
+                        "id": 41,
+                        "objectType": "SPECIMEN",
+                        "instituteId": 3,
+                        "instituteName": "Demo University",
+                        "updatedBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        },
+                        "updatedOn": 1765275300000,
+                        "activityStatus": "Disabled",
+                        "description": "Whole blood labels",
+                        "rule": {
+                          "labelType": "Std",
+                          "ipAddressMatcher": null,
+                          "users": [],
+                          "userGroups": [],
+                          "$$users": "[]",
+                          "$$userGroups": "[]",
+                          "printerName": "default",
+                          "cmdFilesDir": null,
+                          "labelDesign": null,
+                          "dataTokens": "specimen_label,specimen_type",
+                          "dataTokensList": [
+                            "specimen_label",
+                            "specimen_type"
+                          ],
+                          "cmdFileFmt": "key-value",
+                          "lineEnding": null,
+                          "fileExtn": null,
+                          "createFile": true,
+                          "cps": [
+                            "DEMO-CP"
+                          ],
+                          "visitSite": null,
+                          "specimenClasses": [],
+                          "specimenTypes": [
+                            "Whole Blood"
+                          ],
+                          "lineage": null
+                        },
+                        "sortOrder": 1
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/access/AccessCtrlMgr.java#ensureDeletePrintRuleRights,ensurePrintRuleRights",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  },
+                  "notFound": {
+                    "summary": "Unknown or deleted print rule ID (shown in brackets)",
+                    "value": [
+                      {
+                        "code": "PRINT_RULE_CFG_NOT_FOUND",
+                        "message": "Print rule  [999999] does not exist ."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#deletePrintRuleConfigs",
+                      "WEB-INF/resources/errors/messages.properties (print_rule_cfg_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/PrintRuleConfigsController.java#deleteConfigPrintRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/service/impl/PrintRuleConfigServiceImpl.java#deletePrintRuleConfigs,deleteRule",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/PrintRuleConfig.java#delete"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PrintRuleConfigDetail": {
+        "type": "object",
+        "description": "A print rule. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true,
+            "description": "Rule ID.",
+            "example": 41
+          },
+          "objectType": {
+            "type": "string",
+            "enum": [
+              "SPECIMEN",
+              "VISIT",
+              "CONTAINER",
+              "ORDER_ITEM"
+            ],
+            "description": "What the rule prints labels for. Input: required.",
+            "x-source": "WEB-INF/applicationContext.xml (labelPrintRuleFactoryRegistrar)"
+          },
+          "instituteId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Institute the rule applies to."
+          },
+          "instituteName": {
+            "type": "string",
+            "description": "Institute name; used for input when `instituteId` is not given."
+          },
+          "updatedBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User who last changed the rule; set by the server.",
+            "readOnly": true
+          },
+          "updatedOn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last change; set by the server. Epoch milliseconds (UTC).",
+            "readOnly": true,
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "activityStatus": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Closed",
+              "Disabled"
+            ],
+            "default": "Active",
+            "description": "Status; `Disabled` means deleted."
+          },
+          "description": {
+            "type": "string",
+            "description": "Description. Input: required.",
+            "example": "Whole blood labels"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "Order in which rules are tried."
+          },
+          "rule": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Rule definition. In responses users, user groups, CPs, DPs, sites and PVs are shown by name (email address for users), and `$$users` and `$$userGroups` hold the same as JSON text. Criteria lists accept IDs or names, as JSON arrays or comma-separated text.",
+            "properties": {
+              "dataTokens": {
+                "type": "string",
+                "description": "Comma-separated label tokens printed, such as `specimen_label`; a token may take arguments in brackets. Required, unless `dataTokensList` is given."
+              },
+              "dataTokensList": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Label tokens, as a list; read when `dataTokens` is blank."
+              },
+              "labelType": {
+                "type": "string",
+                "description": "Label type.",
+                "default": "Std"
+              },
+              "labelDesign": {
+                "type": "string",
+                "description": "Label design file."
+              },
+              "printerName": {
+                "type": "string",
+                "description": "Printer.",
+                "default": "default"
+              },
+              "cmdFilesDir": {
+                "type": "string",
+                "description": "Folder for the label files; `*` means the default folder under the data folder. Output: `null` when not given."
+              },
+              "cmdFileFmt": {
+                "type": "string",
+                "description": "Label file format.",
+                "enum": [
+                  "csv",
+                  "key-value",
+                  "key-q-value"
+                ],
+                "default": "key-value"
+              },
+              "lineEnding": {
+                "type": "string",
+                "description": "Line ending of label files."
+              },
+              "fileExtn": {
+                "type": "string",
+                "description": "Extension of label files."
+              },
+              "createFile": {
+                "type": "boolean",
+                "default": true,
+                "description": "Write label files."
+              },
+              "ipAddressMatcher": {
+                "type": "string",
+                "description": "Only for clients in this IP range (CIDR).",
+                "example": "10.0.0.0/24"
+              },
+              "users": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Only for these users: IDs or email addresses."
+              },
+              "userGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Only for these user groups: IDs or names."
+              },
+              "cps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "SPECIMEN, VISIT: only for these CPs (IDs or short titles)."
+              },
+              "visitSite": {
+                "type": "string",
+                "description": "SPECIMEN, VISIT: only for visits at this site (ID or name)."
+              },
+              "specimenClasses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "SPECIMEN: only for these specimen classes."
+              },
+              "specimenTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "SPECIMEN: only for these specimen types."
+              },
+              "lineage": {
+                "type": "string",
+                "description": "SPECIMEN: only for this lineage (`New`, `Derived` or `Aliquot`)."
+              },
+              "dps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "ORDER_ITEM: only for these DPs (IDs or short titles)."
+              },
+              "site": {
+                "type": "string",
+                "description": "CONTAINER: only for containers of this site (ID or name)."
+              }
+            },
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/factory/impl/AbstractLabelPrintRuleFactory.java#createLabelPrintRule",
+              "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/LabelPrintRule.java#toDefMap",
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/SpecimenLabelPrintRuleFactoryImpl.java",
+              "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/domain/factory/impl/VisitNamePrintRuleFactoryImpl.java",
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/DistributionLabelPrintRuleFactoryImpl.java",
+              "WEB-INF/src/com/krishagni/catissueplus/core/administrative/domain/factory/impl/ContainerLabelPrintRuleFactoryImpl.java"
+            ]
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/PrintRuleConfigDetail.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/events/PrintRuleConfigDetail.java#from",
+          "WEB-INF/src/com/krishagni/catissueplus/core/common/domain/PrintRuleConfig.java#getRuleDef(ufn=true)"
+        ]
+      }
+    }
+  }
+}

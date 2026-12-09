@@ -1,0 +1,300 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Query Audit Logs module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Query Audit Logs",
+      "description": "Read the log of query runs.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/query-audit-logs": {
+      "get": {
+        "tags": [
+          "Query Audit Logs"
+        ],
+        "operationId": "getAuditLogs",
+        "summary": "List query audit logs",
+        "description": "Returns query runs, newest first by default, one page at a time. Administrators see all runs; institute administrators see the runs of users of their institute; other users see only their own runs (`userId` is ignored for them).",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Saved query: its ID (when numeric) or text contained in its title, ignoring case. Runs of unsaved queries are left out when this is given.",
+            "example": "Whole blood",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/de/repository/impl/QueryAuditLogDaoImpl.java#getLogsQuery"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Only runs by this user.",
+            "example": 12,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs"
+          },
+          {
+            "name": "failed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only failed runs (record count -1 with an error message).",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/core/de/repository/impl/QueryAuditLogDaoImpl.java#getLogsQuery"
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only runs on or after this day (yyyy-MM-dd, from the start of the day).",
+            "example": "2026-12-01",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs"
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only runs on or before this day (yyyy-MM-dd, to the end of the day).",
+            "example": "2026-12-09",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs"
+          },
+          {
+            "name": "orderDirection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "desc"
+            },
+            "description": "Sort by log ID: `asc` (ignoring case) for oldest first; any other value sorts newest first.",
+            "x-source": [
+              "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs",
+              "WEB-INF/src/com/krishagni/catissueplus/core/de/repository/impl/QueryAuditLogDaoImpl.java#getLogs"
+            ]
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "description": "Offset of the first result.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs"
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            },
+            "description": "Page size.",
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QueryAuditLogSummary"
+                  }
+                },
+                "examples": {
+                  "logs": {
+                    "summary": "A run of a saved query and a failed run",
+                    "value": [
+                      {
+                        "id": 9001,
+                        "queryId": 31,
+                        "queryTitle": "Whole blood by CP",
+                        "runBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        },
+                        "timeOfExecution": 1765275300000,
+                        "timeToFinish": 412,
+                        "runType": "Data",
+                        "recordCount": 2
+                      },
+                      {
+                        "id": 9002,
+                        "runBy": {
+                          "id": 12,
+                          "firstName": "Jane",
+                          "lastName": "Doe",
+                          "loginName": "jdoe",
+                          "domain": "openspecimen"
+                        },
+                        "timeOfExecution": 1765275900000,
+                        "timeToFinish": 55012,
+                        "runType": "Data",
+                        "recordCount": -1,
+                        "error": "ERROR: canceling statement due to statement timeout"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: a parameter of the wrong type.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "userNotInteger": {
+                    "summary": "userId is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"userId\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "failedNotBoolean": {
+                    "summary": "failed is not a boolean",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"failed\" must be a boolean (true or false)."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "badDate": {
+                    "summary": "startDate is not a yyyy-MM-dd date",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"startDate\" has an invalid value."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/QueryAuditLogsController.java#getAuditLogs",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/services/impl/QueryServiceImpl.java#getAuditLogs",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/repository/impl/QueryAuditLogDaoImpl.java#getLogs,getLogsQuery",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/QueryAuditLogSummary.java#copyTo"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "QueryAuditLogSummary": {
+        "type": "object",
+        "description": "A query run. Null properties are omitted.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Log ID.",
+            "example": 9001
+          },
+          "queryId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Saved query ID; omitted for unsaved queries."
+          },
+          "queryTitle": {
+            "type": "string",
+            "description": "Saved query title; omitted for unsaved queries."
+          },
+          "runBy": {
+            "allOf": [
+              {
+                "$ref": "openapi-core.json#/components/schemas/UserSummary"
+              }
+            ],
+            "description": "User who ran the query."
+          },
+          "timeOfExecution": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start of the run. Epoch milliseconds (UTC).",
+            "x-source": "java.util.Date (Jackson default: epoch ms)"
+          },
+          "timeToFinish": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Run time in milliseconds."
+          },
+          "runType": {
+            "type": "string",
+            "description": "Kind of run, such as `Data`, `Count` or `Export`."
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of records; -1 for a failed run."
+          },
+          "error": {
+            "type": "string",
+            "description": "Error message of a failed run, often the database's own text."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/QueryAuditLogSummary.java (@JsonInclude(NON_NULL))",
+          "WEB-INF/src/com/krishagni/catissueplus/core/de/events/QueryAuditLogSummary.java#copyTo"
+        ]
+      }
+    }
+  }
+}

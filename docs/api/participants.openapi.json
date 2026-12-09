@@ -1,0 +1,345 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OpenSpecimen REST API - Participants module",
+    "version": "2026.10.30-c196570"
+  },
+  "tags": [
+    {
+      "name": "Participants",
+      "description": "Read participants and find existing participants by demographics.",
+      "x-source": [
+        "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ParticipantController.java"
+      ]
+    }
+  ],
+  "paths": {
+    "/participants/{id}": {
+      "get": {
+        "tags": [
+          "Participants"
+        ],
+        "operationId": "getParticipant",
+        "summary": "Get a participant by ID",
+        "description": "Returns the participant. Without PHI access the PHI properties are masked (see ParticipantDetail).\n\nAn unknown ID fails with PARTICIPANT_NOT_FOUND.\n\n**Access:** read rights on the participant (RBAC_ACCESS_DENIED).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Participant ID.",
+            "example": 701,
+            "x-source": "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ParticipantController.java#getParticipantById (@PathVariable(\"id\"))"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The participant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ParticipantDetail"
+                },
+                "examples": {
+                  "withPhi": {
+                    "summary": "Caller with PHI access",
+                    "value": {
+                      "id": 701,
+                      "source": "OpenSpecimen",
+                      "firstName": "Alex",
+                      "lastName": "Sample",
+                      "emailOptIn": false,
+                      "textOptIn": false,
+                      "activityStatus": "Active",
+                      "birthDate": 315532800000,
+                      "birthDateStr": "1980-01-01",
+                      "ethnicities": [
+                        "Unknown"
+                      ],
+                      "gender": "Unspecified",
+                      "pmis": [
+                        {
+                          "siteName": "Demo Hospital",
+                          "mrn": "MRN-000123"
+                        }
+                      ],
+                      "races": [
+                        "Unknown"
+                      ],
+                      "vitalStatus": "Unknown",
+                      "phiAccess": true,
+                      "registeredCps": [],
+                      "cpId": -1,
+                      "reqRegInfo": false,
+                      "forceDelete": false
+                    }
+                  },
+                  "withoutPhi": {
+                    "summary": "Caller without PHI access",
+                    "value": {
+                      "id": 701,
+                      "source": "OpenSpecimen",
+                      "firstName": "###",
+                      "lastName": "###",
+                      "emailOptIn": false,
+                      "textOptIn": false,
+                      "activityStatus": "Active",
+                      "ethnicities": [
+                        "Unknown"
+                      ],
+                      "gender": "Unspecified",
+                      "pmis": [
+                        {
+                          "siteName": "Demo Hospital",
+                          "mrn": "###"
+                        }
+                      ],
+                      "races": [
+                        "Unknown"
+                      ],
+                      "vitalStatus": "Unknown",
+                      "phiAccess": false,
+                      "registeredCps": [],
+                      "cpId": -1,
+                      "reqRegInfo": false,
+                      "forceDelete": false
+                    },
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/ParticipantDetail.java (from(participant, excludePhi=true))"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Unknown participant ID",
+                    "value": [
+                      {
+                        "code": "PARTICIPANT_NOT_FOUND",
+                        "message": "Participant specified in request does not exist."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/ParticipantServiceImpl.java#getParticipant",
+                      "WEB-INF/resources/errors/messages.properties (participant_not_found)"
+                    ]
+                  },
+                  "notInteger": {
+                    "summary": "id is not an integer",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "The parameter \"id\" must be an integer."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/rest/RestErrorController.java#handleTypeMismatch,getTypeMismatchMessage"
+                    ]
+                  },
+                  "accessDenied": {
+                    "summary": "Caller lacks the required rights (returned as 400, not 403)",
+                    "value": [
+                      {
+                        "code": "RBAC_ACCESS_DENIED",
+                        "message": "User does not have sufficient rights."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/ParticipantServiceImpl.java#getParticipant",
+                      "WEB-INF/resources/errors/messages.properties (rbac_access_denied)"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ParticipantController.java#getParticipantById",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/ParticipantServiceImpl.java#getParticipant"
+        ]
+      }
+    },
+    "/participants/match": {
+      "post": {
+        "tags": [
+          "Participants"
+        ],
+        "operationId": "matchParticipants",
+        "summary": "Find existing participants that match demographics",
+        "description": "Looks up existing participants that match the participant in the body, typically before registering a new one. The built-in lookup matches on `empi`, `uid`, any MRN in `pmis` (same site) and `lastName` plus `birthDate`; each match lists the criteria that matched in `matchedAttrs`.\n\nCallers with participant create or update rights get every match, with `registeredCps` filled. Other callers get only the matches they can read, with PHI masked when they lack PHI access.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "openapi-core.json#/components/schemas/ParticipantDetail"
+              },
+              "examples": {
+                "byMrn": {
+                  "summary": "Match by MRN",
+                  "value": {
+                    "pmis": [
+                      {
+                        "siteName": "Demo Hospital",
+                        "mrn": "MRN-000123"
+                      }
+                    ]
+                  }
+                },
+                "byNameAndDob": {
+                  "summary": "Match by last name and birth date",
+                  "value": {
+                    "lastName": "Sample",
+                    "birthDate": 315532800000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matches; an empty array when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MatchedParticipant"
+                  }
+                },
+                "examples": {
+                  "oneMatch": {
+                    "summary": "Matched by MRN",
+                    "value": [
+                      {
+                        "participant": {
+                          "id": 701,
+                          "source": "OpenSpecimen",
+                          "firstName": "Alex",
+                          "lastName": "Sample",
+                          "emailOptIn": false,
+                          "textOptIn": false,
+                          "activityStatus": "Active",
+                          "birthDate": 315532800000,
+                          "birthDateStr": "1980-01-01",
+                          "ethnicities": [
+                            "Unknown"
+                          ],
+                          "gender": "Unspecified",
+                          "pmis": [
+                            {
+                              "siteName": "Demo Hospital",
+                              "mrn": "MRN-000123"
+                            }
+                          ],
+                          "races": [
+                            "Unknown"
+                          ],
+                          "vitalStatus": "Unknown",
+                          "phiAccess": true,
+                          "registeredCps": [],
+                          "cpId": -1,
+                          "reqRegInfo": false,
+                          "forceDelete": false
+                        },
+                        "matchedAttrs": [
+                          "pmi"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User error: validation failure, a referenced object that does not exist, or insufficient rights (RBAC_ACCESS_DENIED). Missing records and access denial are 400 with an ErrorResponse, never 404 or 403; branch on `code`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "openapi-core.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "badJson": {
+                    "summary": "Malformed JSON body",
+                    "value": [
+                      {
+                        "code": "INVALID_REQUEST",
+                        "message": "Invalid JSON: expected a comma between values or fields. Line 1, column 34."
+                      }
+                    ],
+                    "x-source": [
+                      "WEB-INF/src/com/krishagni/catissueplus/core/common/util/JsonErrorUtil.java"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "openapi-core.json#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "openapi-core.json#/components/responses/ServerError"
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/rest/controller/ParticipantController.java#getMatchedParticipants",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/services/impl/ParticipantServiceImpl.java#getMatchingParticipants",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/matching/LocalDbParticipantLookupImpl.java#getMatchingParticipants"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MatchedParticipant": {
+        "type": "object",
+        "description": "One participant that matched the criteria.",
+        "properties": {
+          "participant": {
+            "$ref": "openapi-core.json#/components/schemas/ParticipantDetail"
+          },
+          "matchedAttrs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "empi",
+                "uid",
+                "pmi",
+                "lnameAndDob"
+              ]
+            },
+            "description": "Criteria that matched (built-in lookup): `empi`, `uid`, `pmi` (an MRN at the same site) or `lnameAndDob` (last name and birth date)."
+          }
+        },
+        "x-source": [
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/events/MatchedParticipant.java",
+          "WEB-INF/src/com/krishagni/catissueplus/core/biospecimen/matching/LocalDbParticipantLookupImpl.java#getMatchingParticipants"
+        ]
+      }
+    }
+  }
+}
